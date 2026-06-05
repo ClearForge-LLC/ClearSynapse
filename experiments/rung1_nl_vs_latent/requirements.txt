@@ -1,0 +1,4 @@
+# CPU PyTorch (install separately, not from default PyPI):
+#   pip install --index-url https://download.pytorch.org/whl/cpu torch
+torch
+transformers>=4.40
