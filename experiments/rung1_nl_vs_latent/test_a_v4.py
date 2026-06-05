@@ -53,8 +53,7 @@ def build_prefill(tok, q, mode):
         content = (q + "\nThink step by step, then state the final numeric answer."
                    if mode == "cot" else
                    q + "\nReply with only the final number, no explanation.")
-        return tok.apply_chat_template([{"role": "user", "content": content}],
-                                       add_generation_prompt=True, return_tensors="pt")
+        enc = tok.apply_chat_template([{"role": "user", "content": content}], add_generation_prompt=True, return_tensors="pt"); return enc["input_ids"] if hasattr(enc, "keys") else enc
     suffix = "\nThink step by step:" if mode == "cot" else "\nFinal answer (just the value): "
     return tok(q + suffix, return_tensors="pt").input_ids
 
