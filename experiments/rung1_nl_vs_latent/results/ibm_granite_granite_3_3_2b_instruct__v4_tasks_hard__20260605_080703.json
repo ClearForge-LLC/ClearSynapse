@@ -1,0 +1,122 @@
+{
+  "summary": {
+    "model": "ibm-granite/granite-3.3-2b-instruct",
+    "tasks": "tasks_hard.json",
+    "chat_templated": true,
+    "n": 4,
+    "config": {
+      "handoff": "soft",
+      "halt": "fixed",
+      "max_new": 160,
+      "max_latent": 32
+    },
+    "A_nl_acc": 0.75,
+    "B_latent_acc": 0.25,
+    "C_direct_acc": 0.0,
+    "reasoning_gain_A_minus_C": 0.75,
+    "latent_gain_B_minus_C": 0.25,
+    "interpretation": "UNDERPOWERED/INCONCLUSIVE (n=4, A=0.75, C=0.0, A-C=0.75). Not enough headroom to judge latent reasoning."
+  },
+  "rows": [
+    {
+      "task": "A store had 120 apples. They sold a third in the morning and a quarter of what remained in the afternoon. How many apples are left?",
+      "ref": "60",
+      "A_nl": {
+        "out_tokens": 156,
+        "latent_steps": 0,
+        "seconds": 117.56,
+        "answer": "1. The store initially had 120 apples.\n2. In the morning, they sold a third of the apples: 120 * (1/3) = 40 apples.\n3. After the morning sale, the remaining apples are: 120 - 40 = 80 apples.\n4. In the afternoon, they sold a quarter of the remaining apples: 80 * (1/4) = 20 apples.\n5. The final number of apples left in the store is: 80 - 20 = 60 apples.\n\nFinal answer: There are 60 apples left in the store.",
+        "correct": true
+      },
+      "B_latent": {
+        "out_tokens": 48,
+        "latent_steps": 32,
+        "seconds": 60.529,
+        "answer": "20 * (1/3) = 40 apples.\n3. After the morning, the remaining apples are: 120 - 40 = 80 apples.\n4. In the",
+        "correct": false
+      },
+      "C_direct": {
+        "out_tokens": 2,
+        "latent_steps": 0,
+        "seconds": 3.136,
+        "answer": "84",
+        "correct": false
+      }
+    },
+    {
+      "task": "Tom has twice as many marbles as Jen. Jen has 4 more than Sam. Sam has 6. How many marbles does Tom have?",
+      "ref": "20",
+      "A_nl": {
+        "out_tokens": 92,
+        "latent_steps": 0,
+        "seconds": 70.243,
+        "answer": "1. We are given that Sam has 6 marbles.\n2. Jen has 4 more marbles than Sam, so Jen has 6 + 4 = 10 marbles.\n3. Tom has twice as many marbles as Jen, so Tom has 2 * 10 = 20 marbles.\n\nFinal answer: Tom has 20 marbles.",
+        "correct": true
+      },
+      "B_latent": {
+        "out_tokens": 48,
+        "latent_steps": 32,
+        "seconds": 60.387,
+        "answer": ":\n\n1. Sam has 6 marbles.\n2. Jen has 6 + 4 = 10 marbles.\n3. Tom has 2 * 10 = 20 m",
+        "correct": true
+      },
+      "C_direct": {
+        "out_tokens": 2,
+        "latent_steps": 0,
+        "seconds": 3.146,
+        "answer": "12",
+        "correct": false
+      }
+    },
+    {
+      "task": "A rectangle is 8 by 5. If you increase each side by 2, by how much does the area increase?",
+      "ref": "30",
+      "A_nl": {
+        "out_tokens": 160,
+        "latent_steps": 0,
+        "seconds": 120.122,
+        "answer": "Step 1: Calculate the original area of the rectangle.\nThe original area (A_original) is given by the formula:\nA_original = length \u00d7 width\nA_original = 8 inches \u00d7 5 inches\nA_original = 40 square inches\n\nStep 2: Determine the new dimensions after increasing each side by 2.\nNew length = original length + 2\nNew length = 8 inches + 2 inches\nNew length = 10 inches\n\nNew width = original width + 2\nNew width = 5 inches + 2 in inches\nNew width = 7 inches\n\nStep 3: Calculate the new area of the rectangle.\nA_new =",
+        "correct": false
+      },
+      "B_latent": {
+        "out_tokens": 48,
+        "latent_steps": 32,
+        "seconds": 60.352,
+        "answer": "So, for the original rectangle with dimensions 8 and 5, the area is:\nArea_original = 8 \u00d7 5 = 40 square units.\n\nStep 2: Calculate the new dimensions after increasing each",
+        "correct": false
+      },
+      "C_direct": {
+        "out_tokens": 5,
+        "latent_steps": 0,
+        "seconds": 5.192,
+        "answer": "16 square units.",
+        "correct": false
+      }
+    },
+    {
+      "task": "I think of a number, multiply it by 3, then add 6, and the result is 21. What was the number?",
+      "ref": "5",
+      "A_nl": {
+        "out_tokens": 146,
+        "latent_steps": 0,
+        "seconds": 110.224,
+        "answer": "Let's call the number you thought of \"x\".\n\nAccording to your description, you multiplied this number by 3, so we have 3x.\nThen you added 6 to the result, giving us 3x + 6.\n\nWe know that the final result is 21, so we can set up the following equation:\n\n3x + 6 = 21\n\nNow, let's solve for x:\n\n1. Subtract 6 from both sides:\n   3x = 15\n\n2. Divide both sides by 3:\n   x = 5\n\nSo, the number you thought of was 5.",
+        "correct": true
+      },
+      "B_latent": {
+        "out_tokens": 48,
+        "latent_steps": 32,
+        "seconds": 60.495,
+        "answer": "3x.\nThen you added 6, resulting in the equation: 3x + 6 = 21.\n\nTo find x, follow these steps:\n\n1. Subtract 6 from both sides of",
+        "correct": false
+      },
+      "C_direct": {
+        "out_tokens": 1,
+        "latent_steps": 0,
+        "seconds": 2.363,
+        "answer": "2",
+        "correct": false
+      }
+    }
+  ]
+}

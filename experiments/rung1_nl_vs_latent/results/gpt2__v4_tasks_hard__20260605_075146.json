@@ -1,0 +1,72 @@
+{
+  "summary": {
+    "model": "gpt2",
+    "tasks": "tasks_hard.json",
+    "chat_templated": false,
+    "n": 2,
+    "config": {
+      "handoff": "soft",
+      "halt": "fixed",
+      "max_new": 40,
+      "max_latent": 16
+    },
+    "A_nl_acc": 0.0,
+    "B_latent_acc": 0.0,
+    "C_direct_acc": 0.0,
+    "reasoning_gain_A_minus_C": 0.0,
+    "latent_gain_B_minus_C": 0.0,
+    "interpretation": "UNDERPOWERED/INCONCLUSIVE (n=2, A=0.0, C=0.0, A-C=0.0). Not enough headroom to judge latent reasoning."
+  },
+  "rows": [
+    {
+      "task": "A store had 120 apples. They sold a third in the morning and a quarter of what remained in the afternoon. How many apples are left?",
+      "ref": "60",
+      "A_nl": {
+        "out_tokens": 40,
+        "latent_steps": 0,
+        "seconds": 4.768,
+        "answer": "1. The apples are sold at a store.\n2. The apples are sold at a store.\n3. The apples are sold at a store.\n4. The apples are sold",
+        "correct": false
+      },
+      "B_latent": {
+        "out_tokens": 16,
+        "latent_steps": 16,
+        "seconds": 3.4,
+        "answer": "the the the the the the the the the the the the the the the the",
+        "correct": false
+      },
+      "C_direct": {
+        "out_tokens": 16,
+        "latent_steps": 0,
+        "seconds": 1.547,
+        "answer": "The average price of apples in the United States is $1.50 per",
+        "correct": false
+      }
+    },
+    {
+      "task": "Tom has twice as many marbles as Jen. Jen has 4 more than Sam. Sam has 6. How many marbles does Tom have?",
+      "ref": "20",
+      "A_nl": {
+        "out_tokens": 40,
+        "latent_steps": 0,
+        "seconds": 4.053,
+        "answer": "1. The number of marbles in the bag.\n2. The number of marbles in the bag. 3. The number of marbles in the bag. 4. The number of",
+        "correct": false
+      },
+      "B_latent": {
+        "out_tokens": 16,
+        "latent_steps": 16,
+        "seconds": 3.283,
+        "answer": "by step:\nStep step by step:\nStep step by step:",
+        "correct": false
+      },
+      "C_direct": {
+        "out_tokens": 16,
+        "latent_steps": 0,
+        "seconds": 1.413,
+        "answer": "4.5\nFinal answer (just the value): \u00a04.",
+        "correct": false
+      }
+    }
+  ]
+}

@@ -78,3 +78,21 @@ HARD set (8 multi-step tasks): **A_nl=0.125, B_soft=0.125, C_direct=0.0** — al
 - WHAT STILL STANDS: v2's result -> soft-token handoff PRESERVES competence (B 0.0 -> 0.75 on easy) where raw destroys it. The direct-vs-CoT and latent-reasoning claims require a fair harness first.
 
 NEXT (v4): chat-templated prompting for A + answer cue; re-run the control with adequate think/latent budget and tasks calibrated to the model's actual CoT band. The clean "does latent reason" test is partly model-capability-bound -> revisit on a stronger model once GPU lands.
+
+## v4 — fair (chat-templated) harness — 2026-06-05, Granite 3.3 2b, CPU
+
+v3 floored because RAW prompting handicaps an instruct model. v4 builds the prefill with the tokenizer chat template so A (NL CoT) is a FAIR baseline. All three conditions share the same templated user turn + assistant generation prompt:
+- A = think in TEXT then answer; B = think in LATENT (soft-token) steps then answer (decoded straight from the last latent logits, NO cue); C = answer directly (no thinking).
+Robust scoring = last-number match (was a brittle lookaround regex). Auto-interpretation now has an N / floor guard (v3's heuristic had misfired on noise).
+
+HARD set (8 multi-step, reasoning-required): A=0.75 | B(latent,no-cue)=0.375 | C(direct)=0.25 ; reasoning_gain A-C=0.5 ; latent_gain B-C=0.125.
+EASY set (8 one-step): A=0.875 | B=0.5 | C=0.875 ; A-C=0.0.
+
+FINDINGS:
+1. The fair harness WORKS: on hard tasks CoT gives a real +0.5 over direct answering. The v3 floor was a harness artifact (raw-prompting an instruct model), now confirmed and fixed.
+2. Zero-train soft-token latent (no-cue) recovers almost none of the reasoning gain: B sits far closer to C (direct) than to A (CoT). Robust claim: B != A (multi-task gap; and A is if anything UNDERcounted -- it lost 2 hard tasks to the 160-token generation cap, not to bad reasoning). The "B slightly > C" margin rests on ~1 task; treat as noise.
+3. EASY set: C (direct) is high -> easy tasks are directly answerable and do NOT require reasoning. This confirms the v2 reading that easy-task "parity" was competence-preservation, not reasoning.
+
+CONCLUSION (this rung, zero-train): soft-token latent handoff PRESERVES competence but does NOT replicate chain-of-thought reasoning. This is the empirical case FOR a trained bridge (Rung 2 / ClearAxon) -- independently echoing why RecursiveMAS trained their projection rather than reading raw latents.
+
+OPEN CONFOUND -> addressed by the v4 cue-restored control (next): v4 changed TWO things vs v2 (chat template AND removal of the "Final answer:" cue). So B's drop vs v2 cannot be cleanly attributed -- it may be "latent does not reason" OR "decoding straight from the latent state without a re-anchoring cue is a weak readout." The control restores ONLY the cue (fair harness held fixed) to isolate the cause.

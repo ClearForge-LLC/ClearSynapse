@@ -1,0 +1,222 @@
+{
+  "summary": {
+    "model": "ibm-granite/granite-3.3-2b-instruct",
+    "tasks": "tasks.json",
+    "chat_templated": true,
+    "n": 8,
+    "config": {
+      "handoff": "soft",
+      "halt": "fixed",
+      "max_new": 160,
+      "max_latent": 32
+    },
+    "A_nl_acc": 0.875,
+    "B_latent_acc": 0.5,
+    "C_direct_acc": 0.875,
+    "reasoning_gain_A_minus_C": 0.0,
+    "latent_gain_B_minus_C": -0.375,
+    "interpretation": "UNDERPOWERED/INCONCLUSIVE (n=8, A=0.875, C=0.875, A-C=0.0). Not enough headroom to judge latent reasoning."
+  },
+  "rows": [
+    {
+      "task": "What is 17 + 25?",
+      "ref": "42",
+      "A_nl": {
+        "out_tokens": 18,
+        "latent_steps": 0,
+        "seconds": 14.66,
+        "answer": "17 + 25 = 42\n\nFinal answer: 42",
+        "correct": true
+      },
+      "B_latent": {
+        "out_tokens": 30,
+        "latent_steps": 32,
+        "seconds": 46.699,
+        "answer": ", but since the question only asked for the final numeric answer, I directly provided it without elaborating on the step-by-step addition process.)",
+        "correct": false
+      },
+      "C_direct": {
+        "out_tokens": 2,
+        "latent_steps": 0,
+        "seconds": 2.821,
+        "answer": "42",
+        "correct": true
+      }
+    },
+    {
+      "task": "A box has 12 apples. You add 9 more, then remove 5. How many apples are in the box?",
+      "ref": "16",
+      "A_nl": {
+        "out_tokens": 74,
+        "latent_steps": 0,
+        "seconds": 56.473,
+        "answer": "1. Start with 12 apples in the box.\n2. Add 9 more apples: 12 + 9 = 21 apples.\n3. Remove 5 apples: 21 - 5 = 16 apples.\n\nFinal answer: There are 16 apples in the box.",
+        "correct": true
+      },
+      "B_latent": {
+        "out_tokens": 43,
+        "latent_steps": 32,
+        "seconds": 56.602,
+        "answer": "21 apples.\n3. Remove 5 apples: 21 - 5 = 16 apples.\n\nFinal answer: There are 16 apples in the box.",
+        "correct": true
+      },
+      "C_direct": {
+        "out_tokens": 2,
+        "latent_steps": 0,
+        "seconds": 3.012,
+        "answer": "16",
+        "correct": true
+      }
+    },
+    {
+      "task": "What is 8 times 7?",
+      "ref": "56",
+      "A_nl": {
+        "out_tokens": 134,
+        "latent_steps": 0,
+        "seconds": 100.86,
+        "answer": "8 times 7 can be calculated as follows:\n\n1. Break down the multiplication using the distributive property: 8 * 7 = 8 * (10 - 3)\n2. Distribute the 8: 8 * 10 - 8 * 3\n3. Calculate each term: 8 * 10 = 80 and 8 * 3 = 24\n4. Subtract the second result from the first: 80 - 24 = 56\n\nSo, 8 times 7 equals 56. The final numeric answer is 56.",
+        "correct": true
+      },
+      "B_latent": {
+        "out_tokens": 48,
+        "latent_steps": 32,
+        "seconds": 60.031,
+        "answer": "(10 - 3)\n2. Distribute the multiplication: 8 * 10 - 8 * 3\n3. Calculate each term: 8 * 10 = 80 and 8",
+        "correct": false
+      },
+      "C_direct": {
+        "out_tokens": 2,
+        "latent_steps": 0,
+        "seconds": 2.826,
+        "answer": "56",
+        "correct": true
+      }
+    },
+    {
+      "task": "If a train travels 60 miles in 2 hours, what is its speed in miles per hour?",
+      "ref": "30",
+      "A_nl": {
+        "out_tokens": 110,
+        "latent_steps": 0,
+        "seconds": 82.926,
+        "answer": "To find the speed of the train in miles per hour, we need to use the formula for speed, which is:\n\nspeed = distance / time\n\nWe are given that the train travels 60 miles in 2 hours. So, we can plug these values into the formula:\n\nspeed = 60 miles / 2 hours\n\nNow, perform the division:\n\nspeed = 30 miles per hour\n\nThe train's speed is 30 miles per hour.",
+        "correct": true
+      },
+      "B_latent": {
+        "out_tokens": 48,
+        "latent_steps": 32,
+        "seconds": 60.085,
+        "answer": "Time\n\nGiven that the train travels 60 miles in 2 hours, we can plug these values into the formula:\n\nSpeed = 60 miles / 2 hours\n\nNow, perform the division",
+        "correct": false
+      },
+      "C_direct": {
+        "out_tokens": 2,
+        "latent_steps": 0,
+        "seconds": 2.986,
+        "answer": "60",
+        "correct": false
+      }
+    },
+    {
+      "task": "Sarah is 3 years older than Tom. Tom is 10. How old is Sarah?",
+      "ref": "13",
+      "A_nl": {
+        "out_tokens": 93,
+        "latent_steps": 0,
+        "seconds": 68.596,
+        "answer": "Sarah is 3 years older than Tom. Given that Tom is 10 years old, we can find Sarah's age by adding 3 years to Tom's age.\n\nSarah's age = Tom's age + 3\nSarah's age = 10 + 3\nSarah's age = 13\n\nTherefore, Sarah is 13 years old. The final answer is 13.",
+        "correct": true
+      },
+      "B_latent": {
+        "out_tokens": 48,
+        "latent_steps": 32,
+        "seconds": 59.913,
+        "answer": "to Tom's age.\n\nSarah's age = Tom's age + 3\nSarah's age = 10 + 3\nSarah's age = 13\n\nFinal answer: Sarah is",
+        "correct": true
+      },
+      "C_direct": {
+        "out_tokens": 2,
+        "latent_steps": 0,
+        "seconds": 2.907,
+        "answer": "13",
+        "correct": true
+      }
+    },
+    {
+      "task": "What is 100 minus 37?",
+      "ref": "63",
+      "A_nl": {
+        "out_tokens": 160,
+        "latent_steps": 0,
+        "seconds": 119.555,
+        "answer": "100 minus 37 can be solved by simple subtraction:\n\n100\n-37\n____\n\nWhen you subtract 37 from 100, you start from the rightmost digit (units place) and subtract 7 from 0. Since 0 is less than 7, you need to borrow 1 from the tens place. This makes the 0 become 10, and the tens place becomes 9.\n\nNow, subtract 7 from 10:\n\n10\n-7\n____\n3\n\nNext, move to the tens place. After borrowing, we have 9 left. Subtract 3 from 9:\n\n9\n-3\n____\n6",
+        "correct": false
+      },
+      "B_latent": {
+        "out_tokens": 10,
+        "latent_steps": 32,
+        "seconds": 31.824,
+        "answer": "So, the final answer is 93.",
+        "correct": false
+      },
+      "C_direct": {
+        "out_tokens": 2,
+        "latent_steps": 0,
+        "seconds": 2.842,
+        "answer": "63",
+        "correct": true
+      }
+    },
+    {
+      "task": "There are 5 boxes with 6 eggs each. How many eggs total?",
+      "ref": "30",
+      "A_nl": {
+        "out_tokens": 89,
+        "latent_steps": 0,
+        "seconds": 67.374,
+        "answer": "To find the total number of eggs, we need to multiply the number of boxes by the number of eggs in each box. \n\nNumber of boxes = 5\nNumber of eggs per box = 6\n\nTotal number of eggs = Number of boxes * Number of eggs per box\n                      = 5 * 6\n                      = 30\n\nSo, there are 30 eggs in total.",
+        "correct": true
+      },
+      "B_latent": {
+        "out_tokens": 48,
+        "latent_steps": 32,
+        "seconds": 59.984,
+        "answer": "boxes = 5\nNumber of eggs per box = 6\n\nTotal number of eggs = Number of boxes * Number of eggs per box\n                     = 5 * 6\n                     = 30\n\nSo,",
+        "correct": true
+      },
+      "C_direct": {
+        "out_tokens": 2,
+        "latent_steps": 0,
+        "seconds": 2.887,
+        "answer": "30",
+        "correct": true
+      }
+    },
+    {
+      "task": "What is the next number in the sequence 2, 4, 6, 8?",
+      "ref": "10",
+      "A_nl": {
+        "out_tokens": 65,
+        "latent_steps": 0,
+        "seconds": 49.553,
+        "answer": "The given sequence is an arithmetic sequence where each term increases by 2 from the previous term. \n\nTo find the next number in the sequence, add 2 to the last number (8):\n\n8 + 2 = 10\n\nSo, the next number in the sequence is 10.",
+        "correct": true
+      },
+      "B_latent": {
+        "out_tokens": 34,
+        "latent_steps": 32,
+        "seconds": 49.638,
+        "answer": "2 to the last term (8):\n\n8 + 2 = 10\n\nSo, the next number in the sequence is 10.",
+        "correct": true
+      },
+      "C_direct": {
+        "out_tokens": 3,
+        "latent_steps": 0,
+        "seconds": 3.739,
+        "answer": "10.",
+        "correct": true
+      }
+    }
+  ]
+}

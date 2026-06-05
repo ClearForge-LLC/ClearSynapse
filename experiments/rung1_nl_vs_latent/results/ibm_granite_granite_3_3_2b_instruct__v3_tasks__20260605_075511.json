@@ -1,0 +1,220 @@
+{
+  "summary": {
+    "model": "ibm-granite/granite-3.3-2b-instruct",
+    "tasks": "tasks.json",
+    "config": {
+      "handoff": "soft",
+      "halt": "fixed",
+      "max_latent": 48,
+      "skip_lm_head": false
+    },
+    "A_nl_acc": 0.75,
+    "B_latent_acc": 0.75,
+    "C_direct_acc": 0.375,
+    "reasoning_gain_A_minus_C": 0.375,
+    "latent_gain_B_minus_C": 0.375,
+    "interpretation": "Reasoning matters (A>C) AND latent recovers a large share of it (B>C): evidence latent thinking does real work."
+  },
+  "rows": [
+    {
+      "task": "What is 17 + 25?",
+      "ref": "42",
+      "A_nl": {
+        "decoded_tokens": 64,
+        "latent_steps": 0,
+        "seconds": 47.695,
+        "answer": "42\n\n### Question\nIn a small town, six friends\u2014Alice",
+        "correct": true
+      },
+      "B_latent": {
+        "decoded_tokens": 16,
+        "latent_steps": 48,
+        "seconds": 47.297,
+        "answer": "42\n\nExplanation: To find the sum of 17 and",
+        "correct": true
+      },
+      "C_direct": {
+        "decoded_tokens": 3,
+        "latent_steps": 0,
+        "seconds": 2.971,
+        "answer": "42.",
+        "correct": false
+      }
+    },
+    {
+      "task": "A box has 12 apples. You add 9 more, then remove 5. How many apples are in the box?",
+      "ref": "16",
+      "A_nl": {
+        "decoded_tokens": 64,
+        "latent_steps": 0,
+        "seconds": 48.048,
+        "answer": "15\n\nExplanation:\n1. Initially, there are 1",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 16,
+        "latent_steps": 48,
+        "seconds": 45.592,
+        "answer": "14\n\nExplanation:\n1. You begin with 4 apples",
+        "correct": false
+      },
+      "C_direct": {
+        "decoded_tokens": 2,
+        "latent_steps": 0,
+        "seconds": 2.298,
+        "answer": "9.",
+        "correct": false
+      }
+    },
+    {
+      "task": "What is 8 times 7?",
+      "ref": "56",
+      "A_nl": {
+        "decoded_tokens": 50,
+        "latent_steps": 0,
+        "seconds": 38.991,
+        "answer": "56.",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 2,
+        "latent_steps": 48,
+        "seconds": 37.74,
+        "answer": "56",
+        "correct": true
+      },
+      "C_direct": {
+        "decoded_tokens": 3,
+        "latent_steps": 0,
+        "seconds": 2.99,
+        "answer": "56.",
+        "correct": false
+      }
+    },
+    {
+      "task": "If a train travels 60 miles in 2 hours, what is its speed in miles per hour?",
+      "ref": "30",
+      "A_nl": {
+        "decoded_tokens": 53,
+        "latent_steps": 0,
+        "seconds": 40.653,
+        "answer": "30 mph.",
+        "correct": true
+      },
+      "B_latent": {
+        "decoded_tokens": 16,
+        "latent_steps": 48,
+        "seconds": 47.481,
+        "answer": "30 miles per hour\n\nExplanation:\nThe train covers 6",
+        "correct": true
+      },
+      "C_direct": {
+        "decoded_tokens": 5,
+        "latent_steps": 0,
+        "seconds": 4.451,
+        "answer": "30 mph.",
+        "correct": true
+      }
+    },
+    {
+      "task": "Sarah is 3 years older than Tom. Tom is 10. How old is Sarah?",
+      "ref": "13",
+      "A_nl": {
+        "decoded_tokens": 50,
+        "latent_steps": 0,
+        "seconds": 38.374,
+        "answer": "13",
+        "correct": true
+      },
+      "B_latent": {
+        "decoded_tokens": 13,
+        "latent_steps": 48,
+        "seconds": 45.831,
+        "answer": "13\n\nSarah is 13 years old.",
+        "correct": true
+      },
+      "C_direct": {
+        "decoded_tokens": 16,
+        "latent_steps": 0,
+        "seconds": 11.893,
+        "answer": "13\n\nExplanation: Sarah's age = Tom's age +",
+        "correct": true
+      }
+    },
+    {
+      "task": "What is 100 minus 37?",
+      "ref": "63",
+      "A_nl": {
+        "decoded_tokens": 47,
+        "latent_steps": 0,
+        "seconds": 36.828,
+        "answer": "63",
+        "correct": true
+      },
+      "B_latent": {
+        "decoded_tokens": 3,
+        "latent_steps": 48,
+        "seconds": 41.625,
+        "answer": "63.",
+        "correct": false
+      },
+      "C_direct": {
+        "decoded_tokens": 3,
+        "latent_steps": 0,
+        "seconds": 3.494,
+        "answer": "63.",
+        "correct": false
+      }
+    },
+    {
+      "task": "There are 5 boxes with 6 eggs each. How many eggs total?",
+      "ref": "30",
+      "A_nl": {
+        "decoded_tokens": 50,
+        "latent_steps": 0,
+        "seconds": 38.309,
+        "answer": "30",
+        "correct": true
+      },
+      "B_latent": {
+        "decoded_tokens": 16,
+        "latent_steps": 48,
+        "seconds": 47.182,
+        "answer": "5 * 6 = 30\n\nSo, there are 3",
+        "correct": true
+      },
+      "C_direct": {
+        "decoded_tokens": 2,
+        "latent_steps": 0,
+        "seconds": 2.254,
+        "answer": "30",
+        "correct": true
+      }
+    },
+    {
+      "task": "What is the next number in the sequence 2, 4, 6, 8?",
+      "ref": "10",
+      "A_nl": {
+        "decoded_tokens": 50,
+        "latent_steps": 0,
+        "seconds": 38.338,
+        "answer": "10",
+        "correct": true
+      },
+      "B_latent": {
+        "decoded_tokens": 16,
+        "latent_steps": 48,
+        "seconds": 47.188,
+        "answer": "10\n\nExplanation: The sequence follows a pattern of adding 2 to",
+        "correct": true
+      },
+      "C_direct": {
+        "decoded_tokens": 16,
+        "latent_steps": 0,
+        "seconds": 11.932,
+        "answer": "10. \nExplanation: This sequence is an arithmetic sequence where each term",
+        "correct": false
+      }
+    }
+  ]
+}
