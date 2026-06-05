@@ -27,3 +27,7 @@ This does **not escape the readout crux.** "Decode a stored vector into a faithf
 ## Security inversion (do not skip)
 
 "Latent = opaque = safe" is false. A faithfully-decodable store of all agent cognition is the **crown jewels**, not a safe opaque bus -- opaque to a casual reader, transparent to anyone with the base model + a decoder (cf. vec2vec, unsupervised embedding translation). The store's sensitivity *grows* as the bridge improves. So retention limits, purge, encryption at rest, and access control are **load-bearing security**, not housekeeping -- and the bounded retention above is a security control as much as a storage one.
+
+## Credit & lineage
+
+The shared-field / latent-transfer ideas here build on **RecursiveMAS** (the **RecursiveLink** module, arXiv:2604.25917); **ClearAxon** is our purpose-specific descendant of that mechanism. See `CREDITS.md`. The cross-model case -- a *real* model-to-model ClearAxon -- is the harder problem: a trained bridge is **bespoke to one model / version / parameter size**, so multi-model comms requires either a bridge trained per ordered model-pair or a learned shared interlingua (Rung-0 Procrustes / vec2vec-style alignment is the feasibility probe). The same-model bridge (Rung 1.5) is the cheap first proof; the cross-model bridge is the destination.

@@ -1,22 +1,27 @@
 #!/usr/bin/env python3
 """ClearSynapse Rung 1.5 -- TRAINED readout (the ClearAxon mechanism proof).
 
-Question Rung-1 left open: does a TRAINED readout beat the zero-train one? Freeze
-the model; train a small residual-MLP bridge that maps the sender's final latent
-state h into a soft input-embedding for the SAME model, so the model emits the
-gold answer. This is a MECHANISM proof, not a perf result: if a trained bridge
-lifts accuracy above the zero-train no-cue floor on a tiny model on CPU, the
-ClearAxon bet is sound and the GPU is just for scale. If it cannot, the approach
-is suspect -- and we learned that for free.
+Train a small residual-MLP bridge mapping the sender's final latent h into a soft
+input-embedding so the SAME frozen model emits the gold answer. Mechanism proof:
+if a trained bridge clears the zero-train no-cue floor, the ClearAxon bet is sound
+and the GPU is just for scale.
 
-Objectives:
-  ce      : teacher-forced cross-entropy through the frozen model (meaningful).
-  regress : MSE(bridge(h), mean gold-token embedding) -- no model fwd in train (cheap).
-Eval (both): inject bridge(h), greedy-decode, last-number match -> trained-B acc,
-to be read against the recorded zero-train B for the same model/corpus."""
+OBJECTIVE LADDER (by what must be RESIDENT -- this is the unlock that lets a
+capable/8B model train cheaply: cache once, then the base evaporates):
+  regress  : MSE(bridge(h), gold first-token input-embedding).      BASE-FREE (cache only).
+  head_ce  : CE(LM_head(bridge(h)), gold first-token id).            BASE-FREE (cache + cached head).
+             The sweet spot -- a meaningful single-token readout with no base loaded.
+  full_ce  : teacher-forced CE through the frozen base over the whole answer.
+             BASE RESIDENT -> use --int8 (QLoRA-style: frozen int8 base + fp16 bridge,
+             ~5-7GB, fits the A1000 at <=4B). 8B cannot be resident on 8GB -> use the
+             base-free lanes for 8B.
+EVAL:
+  head    : argmax(LM_head(bridge(h))) == gold first id.             BASE-FREE.
+  decode  : inject bridge(h), greedy-decode, last-number match.      BASE RESIDENT.
+Read the eval accuracy against the recorded zero-train no-cue B for the same model."""
 import argparse, json, os, sys, time, random
 import torch, torch.nn as nn
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers import AutoTokenizer
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data"))
 from scoring import score_answer
 
@@ -25,7 +30,7 @@ class Bridge(nn.Module):
         super().__init__()
         hidden = hidden or d
         self.w1 = nn.Linear(d, hidden); self.act = nn.GELU(); self.w2 = nn.Linear(hidden, d)
-        nn.init.zeros_(self.w2.weight); nn.init.zeros_(self.w2.bias)  # start near identity (residual)
+        nn.init.zeros_(self.w2.weight); nn.init.zeros_(self.w2.bias)  # start at identity (residual)
     def forward(self, h):
         return h + self.w2(self.act(self.w1(h)))
 
@@ -36,17 +41,32 @@ def decode_from_soft(model, emb, soft, max_ans, eos):
         out = model(inputs_embeds=cur, past_key_values=past, use_cache=True); past = out.past_key_values
         nxt = int(out.logits[:, -1, :].argmax(-1))
         if eos is not None and nxt == eos: break
-        ids.append(nxt); cur = emb(torch.tensor([[nxt]]))
+        ids.append(nxt); cur = emb(torch.tensor([[nxt]], device=cur.device))
     return ids
+
+def load_base(model_name, int8):
+    from transformers import AutoModelForCausalLM
+    kw = {}
+    if int8:
+        from transformers import BitsAndBytesConfig
+        kw["quantization_config"] = BitsAndBytesConfig(load_in_8bit=True)
+        kw["device_map"] = "auto"
+    else:
+        kw["dtype"] = torch.float32
+    m = AutoModelForCausalLM.from_pretrained(model_name, **kw).eval()
+    for p in m.parameters(): p.requires_grad_(False)
+    return m
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache", required=True)
-    ap.add_argument("--model", default="gpt2")  # MUST match the cache's model
-    ap.add_argument("--objective", choices=["ce", "regress"], default="ce")
-    ap.add_argument("--epochs", type=int, default=3)
+    ap.add_argument("--model", default="gpt2")          # MUST match the cache's model
+    ap.add_argument("--objective", choices=["regress", "head_ce", "full_ce"], default="head_ce")
+    ap.add_argument("--eval", choices=["head", "decode"], default="head")
+    ap.add_argument("--int8", action="store_true")      # GPU only; QLoRA-style frozen int8 base for full_ce/decode
+    ap.add_argument("--epochs", type=int, default=5)
     ap.add_argument("--lr", type=float, default=1e-3)
-    ap.add_argument("--bridge-hidden", type=int, default=0)  # 0 -> = hidden_size
+    ap.add_argument("--bridge-hidden", type=int, default=0)
     ap.add_argument("--val-frac", type=float, default=0.2)
     ap.add_argument("--max-ans", type=int, default=16)
     ap.add_argument("--threads", type=int, default=8)
@@ -55,55 +75,72 @@ def main():
     args = ap.parse_args()
     torch.set_num_threads(args.threads); torch.manual_seed(0); random.seed(0)
 
-    blob = torch.load(args.cache); rows = blob["rows"]
+    blob = torch.load(args.cache); rows = blob["rows"]; meta = blob.get("meta", {})
     if args.limit: rows = rows[:args.limit]
     H = rows[0]["h"].numel()
+    HW = meta.get("head_w"); HB = meta.get("head_b")
+    HW = HW.float() if HW is not None else None
+    HB = HB.float() if HB is not None else None
+
+    need_base = (args.objective == "full_ce") or (args.eval == "decode")
+    if (args.objective == "head_ce" or args.eval == "head") and HW is None:
+        raise SystemExit("head_ce/head-eval need the cached LM head; re-run cache_states without --no-cache-head")
     tok = AutoTokenizer.from_pretrained(args.model)
-    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.float32).eval()
-    for p in model.parameters(): p.requires_grad_(False)  # frozen receiver
-    emb = model.get_input_embeddings(); eos = tok.eos_token_id
+    model = emb = eos = None
+    if need_base:
+        model = load_base(args.model, args.int8)
+        emb = model.get_input_embeddings(); eos = tok.eos_token_id
+        print(f"[base] loaded {args.model} int8={args.int8} (resident)")
+    else:
+        print("[base] NOT loaded -- base-free lane (cache + head only)")
 
     random.shuffle(rows); nval = max(1, int(len(rows) * args.val_frac))
-    val, train = rows[:nval], rows[nval:]
+    val, train = rows[:nval], rows[:nval] and rows[nval:] or rows
+    if args.objective == "full_ce":
+        for r in train + val:
+            r["gold_ids"] = tok(" " + r["gold"], return_tensors="pt").input_ids
     bridge = Bridge(H, args.bridge_hidden or None)
     opt = torch.optim.Adam(bridge.parameters(), lr=args.lr)
 
-    # precompute gold token ids (leading space for BPE) and regress targets
-    for r in train + val:
-        r["gold_ids"] = tok(" " + r["gold"], return_tensors="pt").input_ids  # [1,L]
-        if args.objective == "regress":
-            with torch.no_grad():
-                r["tgt"] = emb(r["gold_ids"]).mean(1).float()  # [1,H]
+    def head_logits(soft2d):  # [N,H] -> [N,V]
+        return soft2d @ HW.t() + (HB if HB is not None else 0.0)
 
-    t0 = time.perf_counter()
+    t0 = time.perf_counter(); acc = 0.0
     for ep in range(args.epochs):
         bridge.train(); random.shuffle(train); tot = 0.0
         for r in train:
-            h = r["h"].float().view(1, 1, H)
-            soft = bridge(h)
+            h = r["h"].float().view(1, 1, H); soft = bridge(h)
             if args.objective == "regress":
-                loss = ((soft.view(1, H) - r["tgt"]) ** 2).mean()
-            else:
-                gold = r["gold_ids"]
-                inp = torch.cat([soft, emb(gold[:, :-1])], dim=1) if gold.shape[1] > 1 else soft
-                logits = model(inputs_embeds=inp).logits  # [1,L,V]
-                loss = nn.functional.cross_entropy(logits.view(-1, logits.size(-1)), gold.view(-1))
+                loss = ((soft.view(1, H) - r["gold_in_emb"].float().view(1, H)) ** 2).mean()
+            elif args.objective == "head_ce":
+                loss = nn.functional.cross_entropy(head_logits(soft.view(1, H)),
+                                                   torch.tensor([r["gold_first_id"]]))
+            else:  # full_ce
+                g = r["gold_ids"].to(emb.weight.device)
+                inp = torch.cat([soft.to(emb.weight.device), emb(g[:, :-1])], 1) if g.shape[1] > 1 else soft.to(emb.weight.device)
+                logits = model(inputs_embeds=inp).logits
+                loss = nn.functional.cross_entropy(logits.view(-1, logits.size(-1)), g.view(-1))
             opt.zero_grad(); loss.backward(); opt.step(); tot += float(loss)
         # eval
         bridge.eval(); cor = 0
         with torch.no_grad():
             for r in val:
                 soft = bridge(r["h"].float().view(1, 1, H))
-                ids = decode_from_soft(model, emb, soft, args.max_ans, eos)
-                cor += int(score_answer(tok.decode(ids), r["gold"]))
-        print(f"[ep {ep+1}/{args.epochs}] train_loss={tot/max(1,len(train)):.4f} "
-              f"val_trained_B_acc={cor/len(val):.3f} ({cor}/{len(val)}) {time.perf_counter()-t0:.0f}s", flush=True)
+                if args.eval == "head":
+                    cor += int(int(head_logits(soft.view(1, H)).argmax(-1)) == r["gold_first_id"])
+                else:
+                    ids = decode_from_soft(model, emb, soft.to(emb.weight.device), args.max_ans, eos)
+                    cor += int(score_answer(tok.decode(ids), r["gold"]))
+        acc = cor / len(val)
+        print(f"[ep {ep+1}/{args.epochs}] loss={tot/max(1,len(train)):.4f} "
+              f"{args.eval}_acc={acc:.3f} ({cor}/{len(val)}) {time.perf_counter()-t0:.0f}s", flush=True)
 
-    s = {"model": args.model, "objective": args.objective, "n_train": len(train), "n_val": len(val),
-         "epochs": args.epochs, "hidden_size": H, "val_trained_B_acc": round(cor / len(val), 3),
-         "note": "compare to recorded zero-train no-cue B for same model/corpus; this is a mechanism proof"}
+    s = {"model": args.model, "objective": args.objective, "eval": args.eval, "int8": args.int8,
+         "base_resident": need_base, "n_train": len(train), "n_val": len(val), "epochs": args.epochs,
+         "hidden_size": H, "val_acc": round(acc, 3),
+         "note": "mechanism proof: compare val_acc to the recorded zero-train no-cue B for this model/corpus"}
     print("\n=== SUMMARY ==="); print(json.dumps(s, indent=2))
-    out = args.out or f"results_bridge_{args.objective}.json"
+    out = args.out or f"results_bridge_{args.objective}_{args.eval}.json"
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     json.dump(s, open(out, "w"), indent=2)
     torch.save(bridge.state_dict(), out.replace(".json", ".pt"))

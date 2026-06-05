@@ -26,10 +26,13 @@ Then the headline experiment is a single clean swap: same task set, NL vs latent
 
 ## Model
 
-White-box (raw hidden states + embedding injection -> PyTorch/transformers, not Ollama). 8GB A1000 is the binding wall:
-- **Bridge mechanism training:** small **fp16** fit (gpt2 now -> a ~1.5-2B fp16 such as Qwen3-1.7B) for clean signal + room for activations/grads.
-- **Deliverable loop:** **Qwen3-4B at int8** (~4GB weights; activations stay fp16 so white-box latent still works) for the stronger reasoner. (4B fp16 = ~8GB = does NOT fit with training/KV overhead.)
-The corpus is model-independent, so the model can be finalized at GPU time without rework.
+White-box (raw hidden states + embedding injection -> PyTorch/transformers, not Ollama). The 8GB A1000 is the binding wall, resolved by splitting *capability* (cache lane) from *trainability* (training lane):
+
+- **Cache lane (capability):** cache from the **largest model we can RUN** -- fp16 Qwen3-4B or 8B with layers split VRAM/RAM via accelerate offload. Caching is **inference-only**, so offload is fine and there is **zero quantization noise**. The model's capability is baked into the cached vectors; bigger here = a richer latent for the bridge to read.
+- **Training lane (trainability):** the bridge trains on the cache. With `regress` / `head_ce` the **base is not resident at all** -> an 8B-derived bridge trains on CPU or a sliver of VRAM, and the harness evaporates once the cache exists. `full_ce` (strongest) needs the base resident -> int8 (QLoRA-style: frozen int8 base + fp16 bridge, ~5-7GB) fits **<=4B** on 8GB; **8B cannot be resident**, so 8B uses the base-free lanes.
+
+A trained bridge is **bespoke to one model/version/size**; the cross-model bridge (the real ClearAxon) is a separate problem (`docs/north-star.md`). Credit: this builds on RecursiveMAS / RecursiveLink -- see `CREDITS.md`.
+
 
 ## Built so far (pre-hardware, this session)
 
