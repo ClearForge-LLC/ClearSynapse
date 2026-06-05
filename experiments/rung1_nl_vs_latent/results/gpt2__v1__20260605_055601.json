@@ -1,0 +1,170 @@
+{
+  "summary": {
+    "model": "gpt2",
+    "params": {
+      "max_think": 32,
+      "n_latent": 32,
+      "max_ans": 12,
+      "skip_lm_head": false
+    },
+    "A_nl": {
+      "mean_decoded_tokens": 44.0,
+      "mean_seconds": 1.679,
+      "accuracy": 0.0
+    },
+    "B_latent": {
+      "mean_decoded_tokens": 12.0,
+      "mean_latent_steps": 32,
+      "mean_seconds": 1.655,
+      "accuracy": 0.0
+    },
+    "token_reduction_x": 3.67,
+    "speedup_x": 1.01
+  },
+  "rows": [
+    {
+      "task": "What is 17 + 25?",
+      "ref": "42",
+      "A_nl": {
+        "decoded_tokens": 44,
+        "latent_steps": 0,
+        "seconds": 1.698,
+        "answer": "\"I'm not sure what the answer is, but",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 12,
+        "latent_steps": 32,
+        "seconds": 1.655,
+        "answer": "(just the value of the value of the value of",
+        "correct": false
+      }
+    },
+    {
+      "task": "A box has 12 apples. You add 9 more, then remove 5. How many apples are in the box?",
+      "ref": "16",
+      "A_nl": {
+        "decoded_tokens": 44,
+        "latent_steps": 0,
+        "seconds": 1.705,
+        "answer": "1. Add apples to the box.\n2.",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 12,
+        "latent_steps": 32,
+        "seconds": 1.66,
+        "answer": "(The value is the value of the value of the",
+        "correct": false
+      }
+    },
+    {
+      "task": "What is 8 times 7?",
+      "ref": "56",
+      "A_nl": {
+        "decoded_tokens": 44,
+        "latent_steps": 0,
+        "seconds": 1.661,
+        "answer": "!!!\n\n2. Create a new folder called \"C",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 12,
+        "latent_steps": 32,
+        "seconds": 1.652,
+        "answer": "(just the value of the value of the value of",
+        "correct": false
+      }
+    },
+    {
+      "task": "If a train travels 60 miles in 2 hours, what is its speed in miles per hour?",
+      "ref": "30",
+      "A_nl": {
+        "decoded_tokens": 44,
+        "latent_steps": 0,
+        "seconds": 1.686,
+        "answer": "The speed of the train is measured in miles per hour",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 12,
+        "latent_steps": 32,
+        "seconds": 1.657,
+        "answer": "(The value of the value of the value of the",
+        "correct": false
+      }
+    },
+    {
+      "task": "Sarah is 3 years older than Tom. Tom is 10. How old is Sarah?",
+      "ref": "13",
+      "A_nl": {
+        "decoded_tokens": 44,
+        "latent_steps": 0,
+        "seconds": 1.677,
+        "answer": "Tom is 3 years older than Tom. Tom is 10",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 12,
+        "latent_steps": 32,
+        "seconds": 1.655,
+        "answer": "(The value of the value of the value of the",
+        "correct": false
+      }
+    },
+    {
+      "task": "What is 100 minus 37?",
+      "ref": "63",
+      "A_nl": {
+        "decoded_tokens": 44,
+        "latent_steps": 0,
+        "seconds": 1.657,
+        "answer": "1. Find the number of steps you need to complete",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 12,
+        "latent_steps": 32,
+        "seconds": 1.649,
+        "answer": "(just the value of the value of the value of",
+        "correct": false
+      }
+    },
+    {
+      "task": "There are 5 boxes with 6 eggs each. How many eggs total?",
+      "ref": "30",
+      "A_nl": {
+        "decoded_tokens": 44,
+        "latent_steps": 0,
+        "seconds": 1.673,
+        "answer": "1. Place the eggs in a bowl.2.",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 12,
+        "latent_steps": 32,
+        "seconds": 1.652,
+        "answer": "(The value of the value of the value of the",
+        "correct": false
+      }
+    },
+    {
+      "task": "What is the next number in the sequence 2, 4, 6, 8?",
+      "ref": "10",
+      "A_nl": {
+        "decoded_tokens": 44,
+        "latent_steps": 0,
+        "seconds": 1.677,
+        "answer": "1, 2, 3, 4, 5, 6",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 12,
+        "latent_steps": 32,
+        "seconds": 1.66,
+        "answer": "(The value of the value of the value of the",
+        "correct": false
+      }
+    }
+  ]
+}

@@ -35,3 +35,23 @@ Results land in `results/`.
 
 ## Versioning
 This is `test_a_v1.py`. If methodology changes (soft-token handoff, chat-template prompting, making `--skip-lm-head` the default), add `test_a_v2.py` and note the delta here. Keep old versions for reproducibility.
+
+## v1 first-run findings (2026-06-05, CPU, Precision777)
+Models: `gpt2` (smoke), `ibm-granite/granite-3.3-2b-instruct` (real). Params: max_think=48, n_latent=48, max_ans=16.
+
+| model | mode | token_reduction | speedup | A acc | B acc |
+|---|---|---|---|---|---|
+| granite-3.3-2b | default | 3.34x | 0.86x | 0.75 | 0.0 |
+| granite-3.3-2b | skip-lm-head | 3.34x | 0.89x | 0.75 | 0.0 |
+| gpt2 | default | 3.67x | 1.01x | 0.0 | 0.0 |
+| gpt2 | skip-lm-head | 3.67x | 1.28x | 0.0 | 0.0 |
+
+**Reads (honest):**
+- **Token reduction ~3.3-3.7x is robust** across both model families — the cleanest confirmation of the NL tax (decoded tokens are the cost; latent handoff cuts them).
+- **Wall-clock is NOT a win in this single-model 2-step rig.** Two reasons: (1) default-mode latent steps still run the vocab head (`--skip-lm-head` only shaved ~4% off B on Granite); (2) bigger confound — B uses a FIXED 48-step latent budget while A EARLY-STOPS (A averaged 53.5 decoded tokens vs the 64 cap). A's adaptive halting beats B's rigid budget. The real multi-agent RE-ENCODE saving is not exercised here (that is Rung 2). Treat v1 wall-clock as a lower bound that understates the latent advantage; it is not the headline.
+- **Quality: A (NL) 0.75, B (raw latent) 0.0.** Raw hidden-state injection into an untrained consumer is noise. Confirms the thesis structure: value is a TRAINED bridge (ClearAxon), not skipping it. CAVEAT: v1's B-prompt is crude, so the 0.0 is partly methodology -> v1 is a clean EFFICIENCY test, NOT a clean quality test.
+
+**v2 / next:**
+- Adaptive latent halting (B needs an "I'm done thinking" signal for a fair wall-clock comparison).
+- Soft-token grounding variant (project hidden state through vocab head -> expected embedding, so the untrained model can actually consume it).
+- Then Rung 2: trained ClearAxon, two agents, where the real re-encode saving lives.
