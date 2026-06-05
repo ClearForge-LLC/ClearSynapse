@@ -1,0 +1,10 @@
+[
+  {"q": "A store had 120 apples. They sold a third in the morning and a quarter of what remained in the afternoon. How many apples are left?", "a": "60"},
+  {"q": "Tom has twice as many marbles as Jen. Jen has 4 more than Sam. Sam has 6. How many marbles does Tom have?", "a": "20"},
+  {"q": "A rectangle is 8 by 5. If you increase each side by 2, by how much does the area increase?", "a": "30"},
+  {"q": "I think of a number, multiply it by 3, then add 6, and the result is 21. What was the number?", "a": "5"},
+  {"q": "A class has 30 students. 60 percent passed. Of those who passed, half earned an A. How many earned an A?", "a": "9"},
+  {"q": "You buy 3 books at 12 dollars each and get 25 percent off the total. How many dollars do you pay?", "a": "27"},
+  {"q": "A tank holds 200 liters. It is one quarter full, then you add 60 liters. How many liters are in it now?", "a": "110"},
+  {"q": "A train is 50 miles ahead of a second train. The second train gains 25 miles per hour on it. How many hours until the second catches up?", "a": "2"}
+]
