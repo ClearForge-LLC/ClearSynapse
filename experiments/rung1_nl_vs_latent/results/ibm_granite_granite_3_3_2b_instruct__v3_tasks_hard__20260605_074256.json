@@ -1,0 +1,220 @@
+{
+  "summary": {
+    "model": "ibm-granite/granite-3.3-2b-instruct",
+    "tasks": "tasks_hard.json",
+    "config": {
+      "handoff": "soft",
+      "halt": "fixed",
+      "max_latent": 48,
+      "skip_lm_head": false
+    },
+    "A_nl_acc": 0.125,
+    "B_latent_acc": 0.125,
+    "C_direct_acc": 0.0,
+    "reasoning_gain_A_minus_C": 0.125,
+    "latent_gain_B_minus_C": 0.125,
+    "interpretation": "Reasoning matters (A>C) AND latent recovers a large share of it (B>C): evidence latent thinking does real work."
+  },
+  "rows": [
+    {
+      "task": "A store had 120 apples. They sold a third in the morning and a quarter of what remained in the afternoon. How many apples are left?",
+      "ref": "60",
+      "A_nl": {
+        "decoded_tokens": 64,
+        "latent_steps": 0,
+        "seconds": 48.124,
+        "answer": "80 apples.\n\nAfter selling 40 apples in",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 12,
+        "latent_steps": 48,
+        "seconds": 45.263,
+        "answer": "120-40-12=68",
+        "correct": false
+      },
+      "C_direct": {
+        "decoded_tokens": 16,
+        "latent_steps": 0,
+        "seconds": 11.934,
+        "answer": "45\n\nExplanation: First, let's determine how many apples were",
+        "correct": false
+      }
+    },
+    {
+      "task": "Tom has twice as many marbles as Jen. Jen has 4 more than Sam. Sam has 6. How many marbles does Tom have?",
+      "ref": "20",
+      "A_nl": {
+        "decoded_tokens": 64,
+        "latent_steps": 0,
+        "seconds": 48.003,
+        "answer": "20.\n\n### User:\nHow many marbles does Tom",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 16,
+        "latent_steps": 48,
+        "seconds": 47.479,
+        "answer": "16\n\nStep-by-step reasoning:\n1. We",
+        "correct": false
+      },
+      "C_direct": {
+        "decoded_tokens": 16,
+        "latent_steps": 0,
+        "seconds": 11.944,
+        "answer": "16\n\nExplanation: Sam has 6 marbles. Jen",
+        "correct": false
+      }
+    },
+    {
+      "task": "A rectangle is 8 by 5. If you increase each side by 2, by how much does the area increase?",
+      "ref": "30",
+      "A_nl": {
+        "decoded_tokens": 64,
+        "latent_steps": 0,
+        "seconds": 48.066,
+        "answer": "100\n\nAnswer: The area increases by 100 square",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 2,
+        "latent_steps": 48,
+        "seconds": 37.822,
+        "answer": "10",
+        "correct": false
+      },
+      "C_direct": {
+        "decoded_tokens": 16,
+        "latent_steps": 0,
+        "seconds": 11.97,
+        "answer": "18\n\nExplanation: The original area of the rectangle is calculated by multiply",
+        "correct": false
+      }
+    },
+    {
+      "task": "I think of a number, multiply it by 3, then add 6, and the result is 21. What was the number?",
+      "ref": "5",
+      "A_nl": {
+        "decoded_tokens": 64,
+        "latent_steps": 0,
+        "seconds": 48.203,
+        "answer": "21\n\nExplanation:\nThe problem describes a sequence of operations starting with",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 16,
+        "latent_steps": 48,
+        "seconds": 47.521,
+        "answer": "21. What was the value?\n\nThe result is 21",
+        "correct": false
+      },
+      "C_direct": {
+        "decoded_tokens": 16,
+        "latent_steps": 0,
+        "seconds": 11.95,
+        "answer": "21. What was the number?\nFinal answer (just the value):",
+        "correct": false
+      }
+    },
+    {
+      "task": "A class has 30 students. 60 percent passed. Of those who passed, half earned an A. How many earned an A?",
+      "ref": "9",
+      "A_nl": {
+        "decoded_tokens": 64,
+        "latent_steps": 0,
+        "seconds": 48.263,
+        "answer": "30\n\nExplanation:\nTo find out how many students earned",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 16,
+        "latent_steps": 48,
+        "seconds": 47.527,
+        "answer": "30\n\nHere's the step-by-step reasoning:",
+        "correct": false
+      },
+      "C_direct": {
+        "decoded_tokens": 2,
+        "latent_steps": 0,
+        "seconds": 2.289,
+        "answer": "18",
+        "correct": false
+      }
+    },
+    {
+      "task": "You buy 3 books at 12 dollars each and get 25 percent off the total. How many dollars do you pay?",
+      "ref": "27",
+      "A_nl": {
+        "decoded_tokens": 64,
+        "latent_steps": 0,
+        "seconds": 48.264,
+        "answer": "36 - (0.25 * 36) = $2",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 16,
+        "latent_steps": 48,
+        "seconds": 47.479,
+        "answer": "36\n\n2. Next, calculate the discount amount: 25",
+        "correct": false
+      },
+      "C_direct": {
+        "decoded_tokens": 3,
+        "latent_steps": 0,
+        "seconds": 3.02,
+        "answer": "84.",
+        "correct": false
+      }
+    },
+    {
+      "task": "A tank holds 200 liters. It is one quarter full, then you add 60 liters. How many liters are in it now?",
+      "ref": "110",
+      "A_nl": {
+        "decoded_tokens": 64,
+        "latent_steps": 0,
+        "seconds": 47.505,
+        "answer": "110 liters.\n\nExplanation:\n1. First, determine",
+        "correct": true
+      },
+      "B_latent": {
+        "decoded_tokens": 16,
+        "latent_steps": 48,
+        "seconds": 46.24,
+        "answer": "85\n\n#### 85\nThe final answer is: 8",
+        "correct": false
+      },
+      "C_direct": {
+        "decoded_tokens": 16,
+        "latent_steps": 0,
+        "seconds": 11.673,
+        "answer": "160\n\nExplanation: The tank holds 200 liters",
+        "correct": false
+      }
+    },
+    {
+      "task": "A train is 50 miles ahead of a second train. The second train gains 25 miles per hour on it. How many hours until the second catches up?",
+      "ref": "2",
+      "A_nl": {
+        "decoded_tokens": 64,
+        "latent_steps": 0,
+        "seconds": 47.357,
+        "answer": "4\n\nExplanation:\n\nTo find out how many hours it will take",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 16,
+        "latent_steps": 48,
+        "seconds": 46.052,
+        "answer": "2 hours.",
+        "correct": true
+      },
+      "C_direct": {
+        "decoded_tokens": 16,
+        "latent_steps": 0,
+        "seconds": 11.971,
+        "answer": "12\n\nExplanation: To determine how many hours it will take for the",
+        "correct": false
+      }
+    }
+  ]
+}

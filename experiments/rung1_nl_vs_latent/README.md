@@ -70,3 +70,11 @@ Models: `gpt2` (smoke), `ibm-granite/granite-3.3-2b-instruct` (real). Params: ma
 **3. Cosine halting does NOT fire for SOFT.** Soft injects fresh embedding mass each step so the hidden-state trajectory keeps moving and never converges by cosine -> runs to cap. Cosine-of-hidden-states is the wrong halting signal for soft handoff. Fix candidates: soft-token DISTRIBUTION convergence, eos halting, or a tuned lower budget.
 
 **OPEN CONFOUND (drives v3):** these arithmetic tasks are within a 2B model's direct-answer range, so "parity" most defensibly means soft-token PRESERVES competence (vs raw destroying it), NOT yet that latent reasoning matches CoT. v3 adds a no-think DIRECT condition (C) + a harder reasoning-required task set to measure the reasoning GAP (A-C) and whether latent recovers it (B-C).
+
+## v3 control (no-think DIRECT condition + harder tasks) — 2026-06-05, Granite 3.3 2b CPU
+HARD set (8 multi-step tasks): **A_nl=0.125, B_soft=0.125, C_direct=0.0** — all at the FLOOR.
+- The script's built-in interpretation flagged "latent does real work," but that is UNRELIABLE: A=B=0.125 is 1/8 each = noise, not signal. (Lesson: the heuristic needs an N / floor guard.)
+- DIAGNOSIS: A (the NL baseline) fails even simple algebra under CoT (e.g. multiply-by-3-add-6=21 -> 5). Root cause is almost certainly HARNESS UNFAIRNESS: the rig uses RAW prompting (chosen in v1 for gpt2 cross-model uniformity), but Granite-3.3-2b is an INSTRUCT model needing its chat template. Raw-prompted it behaves like a weak base completer -> limps on 1-step arithmetic, collapses on multi-step. So A is not a fair NL baseline on hard tasks, and "does latent reason?" is NOT cleanly answered here.
+- WHAT STILL STANDS: v2's result -> soft-token handoff PRESERVES competence (B 0.0 -> 0.75 on easy) where raw destroys it. The direct-vs-CoT and latent-reasoning claims require a fair harness first.
+
+NEXT (v4): chat-templated prompting for A + answer cue; re-run the control with adequate think/latent budget and tasks calibrated to the model's actual CoT band. The clean "does latent reason" test is partly model-capability-bound -> revisit on a stronger model once GPU lands.
