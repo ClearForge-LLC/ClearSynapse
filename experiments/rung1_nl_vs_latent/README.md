@@ -55,3 +55,18 @@ Models: `gpt2` (smoke), `ibm-granite/granite-3.3-2b-instruct` (real). Params: ma
 - Adaptive latent halting (B needs an "I'm done thinking" signal for a fair wall-clock comparison).
 - Soft-token grounding variant (project hidden state through vocab head -> expected embedding, so the untrained model can actually consume it).
 - Then Rung 2: trained ClearAxon, two agents, where the real re-encode saving lives.
+
+## v2 findings (2026-06-05, CPU, Granite 3.3 2b) — adaptive halting + soft-token grounding
+
+| handoff | halt | A acc | B acc | token_red | speedup | B latent steps |
+|---|---|---|---|---|---|---|
+| raw  | fixed (v1) | 0.75 | 0.00 | 3.34x | 0.86x | 48 |
+| soft | fixed | 0.75 | **0.75** | 4.37x | 0.91x | 48 |
+| raw  | cosine+skip | 0.75 | 0.00 | ~3.3x | **~2.7x** | ~6 |
+| soft | cosine | 0.75 | 0.75 | 4.37x | 0.91x | 48 (never halts) |
+
+**1. Soft-token grounding is the win.** B went 0.00 -> 0.75 (parity with NL CoT). Re-legalizing the latent into embedding space (top-k expected embedding) makes it consumable by an untrained model; raw injection does not.
+**2. Adaptive cosine halting works for RAW** (~6 steps, ~2.7x speedup) but raw quality stays 0.
+**3. Cosine halting does NOT fire for SOFT.** Soft injects fresh embedding mass each step so the hidden-state trajectory keeps moving and never converges by cosine -> runs to cap. Cosine-of-hidden-states is the wrong halting signal for soft handoff. Fix candidates: soft-token DISTRIBUTION convergence, eos halting, or a tuned lower budget.
+
+**OPEN CONFOUND (drives v3):** these arithmetic tasks are within a 2B model's direct-answer range, so "parity" most defensibly means soft-token PRESERVES competence (vs raw destroying it), NOT yet that latent reasoning matches CoT. v3 adds a no-think DIRECT condition (C) + a harder reasoning-required task set to measure the reasoning GAP (A-C) and whether latent recovers it (B-C).

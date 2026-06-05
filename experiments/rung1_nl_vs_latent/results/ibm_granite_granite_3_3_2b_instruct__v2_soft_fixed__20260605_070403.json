@@ -1,0 +1,176 @@
+{
+  "summary": {
+    "model": "ibm-granite/granite-3.3-2b-instruct",
+    "config": {
+      "handoff": "soft",
+      "halt": "fixed",
+      "max_think": 48,
+      "max_latent": 48,
+      "max_ans": 16,
+      "cos_thr": 0.95,
+      "patience": 2,
+      "soft_topk": 50,
+      "soft_temp": 1.0,
+      "skip_lm_head": false
+    },
+    "A_nl": {
+      "mean_decoded_tokens": 53.5,
+      "mean_seconds": 40.894,
+      "accuracy": 0.75
+    },
+    "B_latent": {
+      "mean_decoded_tokens": 12.25,
+      "mean_latent_steps": 48.0,
+      "mean_seconds": 44.778,
+      "accuracy": 0.75
+    },
+    "token_reduction_x": 4.37,
+    "speedup_x": 0.91
+  },
+  "rows": [
+    {
+      "task": "What is 17 + 25?",
+      "ref": "42",
+      "A_nl": {
+        "decoded_tokens": 64,
+        "latent_steps": 0,
+        "seconds": 47.61,
+        "answer": "42\n\n### Question\nIn a small town, six friends\u2014Alice",
+        "correct": true
+      },
+      "B_latent": {
+        "decoded_tokens": 16,
+        "latent_steps": 48,
+        "seconds": 47.185,
+        "answer": "42\n\nExplanation: To find the sum of 17 and",
+        "correct": true
+      }
+    },
+    {
+      "task": "A box has 12 apples. You add 9 more, then remove 5. How many apples are in the box?",
+      "ref": "16",
+      "A_nl": {
+        "decoded_tokens": 64,
+        "latent_steps": 0,
+        "seconds": 48.084,
+        "answer": "15\n\nExplanation:\n1. Initially, there are 1",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 16,
+        "latent_steps": 48,
+        "seconds": 47.313,
+        "answer": "14\n\nExplanation:\n1. You begin with 4 apples",
+        "correct": false
+      }
+    },
+    {
+      "task": "What is 8 times 7?",
+      "ref": "56",
+      "A_nl": {
+        "decoded_tokens": 50,
+        "latent_steps": 0,
+        "seconds": 38.986,
+        "answer": "56.",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 2,
+        "latent_steps": 48,
+        "seconds": 37.444,
+        "answer": "56",
+        "correct": true
+      }
+    },
+    {
+      "task": "If a train travels 60 miles in 2 hours, what is its speed in miles per hour?",
+      "ref": "30",
+      "A_nl": {
+        "decoded_tokens": 53,
+        "latent_steps": 0,
+        "seconds": 40.579,
+        "answer": "30 mph.",
+        "correct": true
+      },
+      "B_latent": {
+        "decoded_tokens": 16,
+        "latent_steps": 48,
+        "seconds": 47.438,
+        "answer": "30 miles per hour\n\nExplanation:\nThe train covers 6",
+        "correct": true
+      }
+    },
+    {
+      "task": "Sarah is 3 years older than Tom. Tom is 10. How old is Sarah?",
+      "ref": "13",
+      "A_nl": {
+        "decoded_tokens": 50,
+        "latent_steps": 0,
+        "seconds": 38.399,
+        "answer": "13",
+        "correct": true
+      },
+      "B_latent": {
+        "decoded_tokens": 13,
+        "latent_steps": 48,
+        "seconds": 45.926,
+        "answer": "13\n\nSarah is 13 years old.",
+        "correct": true
+      }
+    },
+    {
+      "task": "What is 100 minus 37?",
+      "ref": "63",
+      "A_nl": {
+        "decoded_tokens": 47,
+        "latent_steps": 0,
+        "seconds": 36.803,
+        "answer": "63",
+        "correct": true
+      },
+      "B_latent": {
+        "decoded_tokens": 3,
+        "latent_steps": 48,
+        "seconds": 38.322,
+        "answer": "63.",
+        "correct": false
+      }
+    },
+    {
+      "task": "There are 5 boxes with 6 eggs each. How many eggs total?",
+      "ref": "30",
+      "A_nl": {
+        "decoded_tokens": 50,
+        "latent_steps": 0,
+        "seconds": 38.429,
+        "answer": "30",
+        "correct": true
+      },
+      "B_latent": {
+        "decoded_tokens": 16,
+        "latent_steps": 48,
+        "seconds": 47.242,
+        "answer": "5 * 6 = 30\n\nSo, there are 3",
+        "correct": true
+      }
+    },
+    {
+      "task": "What is the next number in the sequence 2, 4, 6, 8?",
+      "ref": "10",
+      "A_nl": {
+        "decoded_tokens": 50,
+        "latent_steps": 0,
+        "seconds": 38.265,
+        "answer": "10",
+        "correct": true
+      },
+      "B_latent": {
+        "decoded_tokens": 16,
+        "latent_steps": 48,
+        "seconds": 47.35,
+        "answer": "10\n\nExplanation: The sequence follows a pattern of adding 2 to",
+        "correct": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,176 @@
+{
+  "summary": {
+    "model": "ibm-granite/granite-3.3-2b-instruct",
+    "config": {
+      "handoff": "raw",
+      "halt": "cosine",
+      "max_think": 48,
+      "max_latent": 48,
+      "max_ans": 16,
+      "cos_thr": 0.95,
+      "patience": 2,
+      "soft_topk": 50,
+      "soft_temp": 1.0,
+      "skip_lm_head": true
+    },
+    "A_nl": {
+      "mean_decoded_tokens": 53.5,
+      "mean_seconds": 40.854,
+      "accuracy": 0.75
+    },
+    "B_latent": {
+      "mean_decoded_tokens": 16.0,
+      "mean_latent_steps": 5.75,
+      "mean_seconds": 15.872,
+      "accuracy": 0.0
+    },
+    "token_reduction_x": 3.34,
+    "speedup_x": 2.57
+  },
+  "rows": [
+    {
+      "task": "What is 17 + 25?",
+      "ref": "42",
+      "A_nl": {
+        "decoded_tokens": 64,
+        "latent_steps": 0,
+        "seconds": 47.788,
+        "answer": "42\n\n### Question\nIn a small town, six friends\u2014Alice",
+        "correct": true
+      },
+      "B_latent": {
+        "decoded_tokens": 16,
+        "latent_steps": 6,
+        "seconds": 15.976,
+        "answer": "1::\n\n\n\n\nityady there is a such 1",
+        "correct": false
+      }
+    },
+    {
+      "task": "A box has 12 apples. You add 9 more, then remove 5. How many apples are in the box?",
+      "ref": "16",
+      "A_nl": {
+        "decoded_tokens": 64,
+        "latent_steps": 0,
+        "seconds": 47.91,
+        "answer": "15\n\nExplanation:\n1. Initially, there are 1",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 16,
+        "latent_steps": 6,
+        "seconds": 16.093,
+        "answer": "1ER:\n\n\n\n\u00e9\n\n\n\n\nil::",
+        "correct": false
+      }
+    },
+    {
+      "task": "What is 8 times 7?",
+      "ref": "56",
+      "A_nl": {
+        "decoded_tokens": 50,
+        "latent_steps": 0,
+        "seconds": 38.843,
+        "answer": "56.",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 16,
+        "latent_steps": 6,
+        "seconds": 15.995,
+        "answer": "100\n A 5\nIN 1000\n A",
+        "correct": false
+      }
+    },
+    {
+      "task": "If a train travels 60 miles in 2 hours, what is its speed in miles per hour?",
+      "ref": "30",
+      "A_nl": {
+        "decoded_tokens": 53,
+        "latent_steps": 0,
+        "seconds": 40.483,
+        "answer": "30 mph.",
+        "correct": true
+      },
+      "B_latent": {
+        "decoded_tokens": 16,
+        "latent_steps": 6,
+        "seconds": 16.198,
+        "answer": "6c:::::::: and/////",
+        "correct": false
+      }
+    },
+    {
+      "task": "Sarah is 3 years older than Tom. Tom is 10. How old is Sarah?",
+      "ref": "13",
+      "A_nl": {
+        "decoded_tokens": 50,
+        "latent_steps": 0,
+        "seconds": 38.386,
+        "answer": "13",
+        "correct": true
+      },
+      "B_latent": {
+        "decoded_tokens": 16,
+        "latent_steps": 5,
+        "seconds": 15.322,
+        "answer": "12",
+        "correct": false
+      }
+    },
+    {
+      "task": "What is 100 minus 37?",
+      "ref": "63",
+      "A_nl": {
+        "decoded_tokens": 47,
+        "latent_steps": 0,
+        "seconds": 36.721,
+        "answer": "63",
+        "correct": true
+      },
+      "B_latent": {
+        "decoded_tokens": 16,
+        "latent_steps": 6,
+        "seconds": 16.025,
+        "answer": "100\n A 0\nS",
+        "correct": false
+      }
+    },
+    {
+      "task": "There are 5 boxes with 6 eggs each. How many eggs total?",
+      "ref": "30",
+      "A_nl": {
+        "decoded_tokens": 50,
+        "latent_steps": 0,
+        "seconds": 38.391,
+        "answer": "30",
+        "correct": true
+      },
+      "B_latent": {
+        "decoded_tokens": 16,
+        "latent_steps": 6,
+        "seconds": 16.03,
+        "answer": "A, SIN AIN A\n A\n A\n\n\n\nS",
+        "correct": false
+      }
+    },
+    {
+      "task": "What is the next number in the sequence 2, 4, 6, 8?",
+      "ref": "10",
+      "A_nl": {
+        "decoded_tokens": 50,
+        "latent_steps": 0,
+        "seconds": 38.308,
+        "answer": "10",
+        "correct": true
+      },
+      "B_latent": {
+        "decoded_tokens": 16,
+        "latent_steps": 5,
+        "seconds": 15.34,
+        "answer": "4\n AMOUNT 100\n AMOUNT 100",
+        "correct": false
+      }
+    }
+  ]
+}

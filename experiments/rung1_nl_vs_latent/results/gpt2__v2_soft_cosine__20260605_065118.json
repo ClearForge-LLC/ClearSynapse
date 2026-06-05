@@ -1,0 +1,176 @@
+{
+  "summary": {
+    "model": "gpt2",
+    "config": {
+      "handoff": "soft",
+      "halt": "cosine",
+      "max_think": 24,
+      "max_latent": 24,
+      "max_ans": 10,
+      "cos_thr": 0.95,
+      "patience": 2,
+      "soft_topk": 50,
+      "soft_temp": 1.0,
+      "skip_lm_head": false
+    },
+    "A_nl": {
+      "mean_decoded_tokens": 34.0,
+      "mean_seconds": 1.299,
+      "accuracy": 0.0
+    },
+    "B_latent": {
+      "mean_decoded_tokens": 10.0,
+      "mean_latent_steps": 4.125,
+      "mean_seconds": 0.536,
+      "accuracy": 0.0
+    },
+    "token_reduction_x": 3.4,
+    "speedup_x": 2.42
+  },
+  "rows": [
+    {
+      "task": "What is 17 + 25?",
+      "ref": "42",
+      "A_nl": {
+        "decoded_tokens": 34,
+        "latent_steps": 0,
+        "seconds": 1.311,
+        "answer": "\"I'm not sure what the answer is",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 10,
+        "latent_steps": 3,
+        "seconds": 0.496,
+        "answer": "The value of 17 + 25 is the sum",
+        "correct": false
+      }
+    },
+    {
+      "task": "A box has 12 apples. You add 9 more, then remove 5. How many apples are in the box?",
+      "ref": "16",
+      "A_nl": {
+        "decoded_tokens": 34,
+        "latent_steps": 0,
+        "seconds": 1.323,
+        "answer": "1. Add apples to the box.",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 10,
+        "latent_steps": 4,
+        "seconds": 0.531,
+        "answer": "The box is the number of apples in the",
+        "correct": false
+      }
+    },
+    {
+      "task": "What is 8 times 7?",
+      "ref": "56",
+      "A_nl": {
+        "decoded_tokens": 34,
+        "latent_steps": 0,
+        "seconds": 1.288,
+        "answer": "\"C:\\Program Files (x86)\\",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 10,
+        "latent_steps": 4,
+        "seconds": 0.524,
+        "answer": "The answer is 8 times 7.\nThe",
+        "correct": false
+      }
+    },
+    {
+      "task": "If a train travels 60 miles in 2 hours, what is its speed in miles per hour?",
+      "ref": "30",
+      "A_nl": {
+        "decoded_tokens": 34,
+        "latent_steps": 0,
+        "seconds": 1.297,
+        "answer": "The speed of the train is measured in miles",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 10,
+        "latent_steps": 4,
+        "seconds": 0.535,
+        "answer": "The speed of the train is determined by the",
+        "correct": false
+      }
+    },
+    {
+      "task": "Sarah is 3 years older than Tom. Tom is 10. How old is Sarah?",
+      "ref": "13",
+      "A_nl": {
+        "decoded_tokens": 34,
+        "latent_steps": 0,
+        "seconds": 1.308,
+        "answer": "Tom is 3 years older than Tom. Tom",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 10,
+        "latent_steps": 6,
+        "seconds": 0.611,
+        "answer": "????\n\nTom: ????\n\nFinal",
+        "correct": false
+      }
+    },
+    {
+      "task": "What is 100 minus 37?",
+      "ref": "63",
+      "A_nl": {
+        "decoded_tokens": 34,
+        "latent_steps": 0,
+        "seconds": 1.273,
+        "answer": "1. Find the number of steps you need",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 10,
+        "latent_steps": 4,
+        "seconds": 0.528,
+        "answer": "The number of times you have to use the",
+        "correct": false
+      }
+    },
+    {
+      "task": "There are 5 boxes with 6 eggs each. How many eggs total?",
+      "ref": "30",
+      "A_nl": {
+        "decoded_tokens": 34,
+        "latent_steps": 0,
+        "seconds": 1.292,
+        "answer": "1 egg.\n4. Add the egg",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 10,
+        "latent_steps": 4,
+        "seconds": 0.534,
+        "answer": "1 egg.\nThe egg box is the",
+        "correct": false
+      }
+    },
+    {
+      "task": "What is the next number in the sequence 2, 4, 6, 8?",
+      "ref": "10",
+      "A_nl": {
+        "decoded_tokens": 34,
+        "latent_steps": 0,
+        "seconds": 1.303,
+        "answer": "1, 2, 3, 4, 5",
+        "correct": false
+      },
+      "B_latent": {
+        "decoded_tokens": 10,
+        "latent_steps": 4,
+        "seconds": 0.53,
+        "answer": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "correct": false
+      }
+    }
+  ]
+}
