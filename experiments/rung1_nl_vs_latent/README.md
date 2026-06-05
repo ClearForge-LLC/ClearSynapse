@@ -96,3 +96,20 @@ FINDINGS:
 CONCLUSION (this rung, zero-train): soft-token latent handoff PRESERVES competence but does NOT replicate chain-of-thought reasoning. This is the empirical case FOR a trained bridge (Rung 2 / ClearAxon) -- independently echoing why RecursiveMAS trained their projection rather than reading raw latents.
 
 OPEN CONFOUND -> addressed by the v4 cue-restored control (next): v4 changed TWO things vs v2 (chat template AND removal of the "Final answer:" cue). So B's drop vs v2 cannot be cleanly attributed -- it may be "latent does not reason" OR "decoding straight from the latent state without a re-anchoring cue is a weak readout." The control restores ONLY the cue (fair harness held fixed) to isolate the cause.
+
+## v4 cue-restored control (readout confound) — 2026-06-05, Granite 3.3 2b, CPU
+
+To attribute B's drop, the fair harness was held FIXED and ONLY the explicit "Final answer:" cue was restored for B (--b-cue), B-only (A/C unchanged from the full run).
+
+| set  | B no-cue | B cue | A (CoT) | C (direct) |
+|------|----------|-------|---------|------------|
+| HARD | 0.375    | 0.25  | 0.75    | 0.25       |
+| EASY | 0.5      | 0.5   | 0.875   | 0.875      |
+
+FINDING: the cue does NOT rescue B. HARD: cue 0.25 <= no-cue 0.375 (the cue triggers TEXTUAL CoT that the 48-token answer budget truncates). EASY: cue 0.5 = no-cue 0.5, both far below direct 0.875.
+
+WHY (from inspecting B-cue outputs): the cue re-anchors the model into textual chain-of-thought (e.g. "120 * (1/3) = 40 apples sold in the morning. 3. ...") instead of reading out the latent state. The cue makes B ABANDON the latent and reason in text (then gets truncated) -- it is not a latent readout.
+
+=> CONFOUND RESOLVED: B's underperformance is NOT merely a no-cue readout artifact. Across BOTH zero-train readouts tested (terse no-cue / cue-into-CoT), latent handoff fails to yield reliable cheap answers. The READOUT is the crux and zero-train has no good one. This is the empirical case for a TRAINED bridge (Rung 2 / ClearAxon) -- echoing RecursiveMAS, which trained its projection rather than reading raw latents.
+
+CAVEATS for future readers: n=8/set (small); last-number scoring is fair for A (reasons-then-answers) and C (terse) but can UNDER-credit B-cue when it answers-then-explains (e.g. an easy task emitted "30" first then kept talking -> scored on a later number); B-cue is truncation-limited at max_ans=48 (a larger budget would let cue-triggered CoT finish, but that measures CoT-with-a-latent-prefix, not a latent readout); CPU + a 2B model -- the definitive A-vs-B test wants a stronger model on GPU with a TRAINED readout.

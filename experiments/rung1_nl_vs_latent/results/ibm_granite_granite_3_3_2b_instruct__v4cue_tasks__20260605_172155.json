@@ -1,0 +1,224 @@
+{
+  "summary": {
+    "model": "ibm-granite/granite-3.3-2b-instruct",
+    "tasks": "tasks.json",
+    "chat_templated": true,
+    "n": 8,
+    "config": {
+      "handoff": "soft",
+      "halt": "fixed",
+      "max_new": 160,
+      "max_latent": 32,
+      "b_cue": true,
+      "only_b": true
+    },
+    "A_nl_acc": null,
+    "B_latent_acc": 0.5,
+    "C_direct_acc": null,
+    "reasoning_gain_A_minus_C": null,
+    "latent_gain_B_minus_C": null,
+    "interpretation": "B-only control (b_cue=True): B_acc=0.5. Compare to the recorded full-run A/C for this task set."
+  },
+  "rows": [
+    {
+      "task": "What is 17 + 25?",
+      "ref": "42",
+      "A_nl": {
+        "out_tokens": null,
+        "latent_steps": 0,
+        "seconds": null,
+        "answer": "",
+        "correct": null
+      },
+      "B_latent": {
+        "out_tokens": 2,
+        "latent_steps": 32,
+        "seconds": 26.152,
+        "answer": "42",
+        "correct": true
+      },
+      "C_direct": {
+        "out_tokens": null,
+        "latent_steps": 0,
+        "seconds": null,
+        "answer": "",
+        "correct": null
+      }
+    },
+    {
+      "task": "A box has 12 apples. You add 9 more, then remove 5. How many apples are in the box?",
+      "ref": "16",
+      "A_nl": {
+        "out_tokens": null,
+        "latent_steps": 0,
+        "seconds": null,
+        "answer": "",
+        "correct": null
+      },
+      "B_latent": {
+        "out_tokens": 5,
+        "latent_steps": 32,
+        "seconds": 28.745,
+        "answer": "21 apples.",
+        "correct": false
+      },
+      "C_direct": {
+        "out_tokens": null,
+        "latent_steps": 0,
+        "seconds": null,
+        "answer": "",
+        "correct": null
+      }
+    },
+    {
+      "task": "What is 8 times 7?",
+      "ref": "56",
+      "A_nl": {
+        "out_tokens": null,
+        "latent_steps": 0,
+        "seconds": null,
+        "answer": "",
+        "correct": null
+      },
+      "B_latent": {
+        "out_tokens": 2,
+        "latent_steps": 32,
+        "seconds": 26.724,
+        "answer": "56",
+        "correct": true
+      },
+      "C_direct": {
+        "out_tokens": null,
+        "latent_steps": 0,
+        "seconds": null,
+        "answer": "",
+        "correct": null
+      }
+    },
+    {
+      "task": "If a train travels 60 miles in 2 hours, what is its speed in miles per hour?",
+      "ref": "30",
+      "A_nl": {
+        "out_tokens": null,
+        "latent_steps": 0,
+        "seconds": null,
+        "answer": "",
+        "correct": null
+      },
+      "B_latent": {
+        "out_tokens": 48,
+        "latent_steps": 32,
+        "seconds": 60.295,
+        "answer": "30 miles per hour.\n\nHere's the step-by-step reasoning:\n\n1. We are given that the train travels 60 miles in 2 hours.\n2. The formula for",
+        "correct": false
+      },
+      "C_direct": {
+        "out_tokens": null,
+        "latent_steps": 0,
+        "seconds": null,
+        "answer": "",
+        "correct": null
+      }
+    },
+    {
+      "task": "Sarah is 3 years older than Tom. Tom is 10. How old is Sarah?",
+      "ref": "13",
+      "A_nl": {
+        "out_tokens": null,
+        "latent_steps": 0,
+        "seconds": null,
+        "answer": "",
+        "correct": null
+      },
+      "B_latent": {
+        "out_tokens": 2,
+        "latent_steps": 32,
+        "seconds": 26.714,
+        "answer": "13",
+        "correct": true
+      },
+      "C_direct": {
+        "out_tokens": null,
+        "latent_steps": 0,
+        "seconds": null,
+        "answer": "",
+        "correct": null
+      }
+    },
+    {
+      "task": "What is 100 minus 37?",
+      "ref": "63",
+      "A_nl": {
+        "out_tokens": null,
+        "latent_steps": 0,
+        "seconds": null,
+        "answer": "",
+        "correct": null
+      },
+      "B_latent": {
+        "out_tokens": 2,
+        "latent_steps": 32,
+        "seconds": 26.633,
+        "answer": "93",
+        "correct": false
+      },
+      "C_direct": {
+        "out_tokens": null,
+        "latent_steps": 0,
+        "seconds": null,
+        "answer": "",
+        "correct": null
+      }
+    },
+    {
+      "task": "There are 5 boxes with 6 eggs each. How many eggs total?",
+      "ref": "30",
+      "A_nl": {
+        "out_tokens": null,
+        "latent_steps": 0,
+        "seconds": null,
+        "answer": "",
+        "correct": null
+      },
+      "B_latent": {
+        "out_tokens": 48,
+        "latent_steps": 32,
+        "seconds": 60.259,
+        "answer": "30\n\nHere's the step-by-step reasoning:\n1. There are 5 boxes.\n2. Each box contains 6 eggs.\n3. To find the total number of eggs, multiply",
+        "correct": false
+      },
+      "C_direct": {
+        "out_tokens": null,
+        "latent_steps": 0,
+        "seconds": null,
+        "answer": "",
+        "correct": null
+      }
+    },
+    {
+      "task": "What is the next number in the sequence 2, 4, 6, 8?",
+      "ref": "10",
+      "A_nl": {
+        "out_tokens": null,
+        "latent_steps": 0,
+        "seconds": null,
+        "answer": "",
+        "correct": null
+      },
+      "B_latent": {
+        "out_tokens": 2,
+        "latent_steps": 32,
+        "seconds": 26.783,
+        "answer": "10",
+        "correct": true
+      },
+      "C_direct": {
+        "out_tokens": null,
+        "latent_steps": 0,
+        "seconds": null,
+        "answer": "",
+        "correct": null
+      }
+    }
+  ]
+}
