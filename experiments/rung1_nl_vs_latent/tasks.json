@@ -1,0 +1,10 @@
+[
+  {"q": "What is 17 + 25?", "a": "42"},
+  {"q": "A box has 12 apples. You add 9 more, then remove 5. How many apples are in the box?", "a": "16"},
+  {"q": "What is 8 times 7?", "a": "56"},
+  {"q": "If a train travels 60 miles in 2 hours, what is its speed in miles per hour?", "a": "30"},
+  {"q": "Sarah is 3 years older than Tom. Tom is 10. How old is Sarah?", "a": "13"},
+  {"q": "What is 100 minus 37?", "a": "63"},
+  {"q": "There are 5 boxes with 6 eggs each. How many eggs total?", "a": "30"},
+  {"q": "What is the next number in the sequence 2, 4, 6, 8?", "a": "10"}
+]
