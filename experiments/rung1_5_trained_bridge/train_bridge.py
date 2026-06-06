@@ -60,6 +60,8 @@ def load_base(model_name, int8):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache", required=True)
+    ap.add_argument("--head-cache", default=None)  # load LM head from a DIFFERENT cache (precision-transfer probe)
+    ap.add_argument("--eval-cache", default=None)  # after training, head-eval the SAME bridge on another cache
     ap.add_argument("--model", default="gpt2")          # MUST match the cache's model
     ap.add_argument("--objective", choices=["regress", "head_ce", "full_ce"], default="head_ce")
     ap.add_argument("--eval", choices=["head", "decode"], default="head")
@@ -81,6 +83,10 @@ def main():
     HW = meta.get("head_w"); HB = meta.get("head_b")
     HW = HW.float() if HW is not None else None
     HB = HB.float() if HB is not None else None
+    if args.head_cache:
+        hb = torch.load(args.head_cache)["meta"]; HW = hb["head_w"].float()
+        HB = hb.get("head_b"); HB = HB.float() if HB is not None else None
+        print(f"[head] loaded from {args.head_cache}")
 
     need_base = (args.objective == "full_ce") or (args.eval == "decode")
     if (args.objective == "head_ce" or args.eval == "head") and HW is None:
@@ -135,10 +141,27 @@ def main():
         print(f"[ep {ep+1}/{args.epochs}] loss={tot/max(1,len(train)):.4f} "
               f"{args.eval}_acc={acc:.3f} ({cor}/{len(val)}) {time.perf_counter()-t0:.0f}s", flush=True)
 
+
+    def head_eval(rws):
+        c = 0
+        with torch.no_grad():
+            for r in rws:
+                lg = bridge(r["h"].float().view(1, 1, H)).view(1, H) @ HW.t() + (HB if HB is not None else 0.0)
+                c += int(int(lg.argmax(-1)) == r["gold_first_id"])
+        return c / max(1, len(rws))
+
     s = {"model": args.model, "objective": args.objective, "eval": args.eval, "int8": args.int8,
          "base_resident": need_base, "n_train": len(train), "n_val": len(val), "epochs": args.epochs,
          "hidden_size": H, "val_acc": round(acc, 3),
          "note": "mechanism proof: compare val_acc to the recorded zero-train no-cue B for this model/corpus"}
+    if args.eval_cache:
+        same_all = head_eval(rows)
+        ec = torch.load(args.eval_cache)["rows"]
+        if args.limit: ec = ec[:args.limit]
+        cross_all = head_eval(ec)
+        s["same_acc_all"] = round(same_all, 3); s["cross_acc_all"] = round(cross_all, 3)
+        s["transfer_gap"] = round(same_all - cross_all, 3); s["eval_cache"] = args.eval_cache
+        print(f"[transfer] same(train-precision)_all={same_all:.3f}  cross(eval-cache)_all={cross_all:.3f}  gap={same_all-cross_all:.3f}")
     print("\n=== SUMMARY ==="); print(json.dumps(s, indent=2))
     out = args.out or f"results_bridge_{args.objective}_{args.eval}.json"
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)

@@ -41,6 +41,7 @@ def main():
     ap.add_argument("--device-map", default=None)          # e.g. "auto" -> accelerate VRAM/RAM offload (GPU time)
     ap.add_argument("--max-vram", default=None)            # e.g. "7GiB"
     ap.add_argument("--max-ram", default=None)             # e.g. "48GiB"
+    ap.add_argument("--quant", choices=["none","dynamic-int8"], default="none")  # CPU dynamic int8 on nn.Linear
     ap.add_argument("--no-cache-head", action="store_true")  # skip storing the LM head (base-free lanes need it)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
@@ -54,6 +55,9 @@ def main():
         if args.max_ram: mm["cpu"] = args.max_ram
         if mm: kw["max_memory"] = mm
     model = AutoModelForCausalLM.from_pretrained(args.model, **kw).eval()
+    if args.quant == "dynamic-int8":
+        model = torch.quantization.quantize_dynamic(model, {torch.nn.Linear}, dtype=torch.qint8)
+        print("[quant] dynamic-int8 applied to nn.Linear")
     emb = model.get_input_embeddings(); W_emb = emb.weight
     emb_dev = W_emb.device
     dec = get_decoder(model); eos = tok.eos_token_id
