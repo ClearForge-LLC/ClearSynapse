@@ -20,3 +20,37 @@ Objective ladder, by what must be **resident** -- the unlock that lets a capable
 Eval: `head` (base-free) or `decode` (base resident). Read `val_acc` against the recorded zero-train no-cue B for the same model/corpus.
 
 **Bespoke by construction:** a trained bridge is tied to one model / version / size. Multi-model comms is the *real* ClearAxon (a learned cross-model map) and is a separate problem from this same-model rung -- see `docs/north-star.md`.
+
+## Rung 1.5 — results so far (2026-06-07, CPU dry-runs, Granite 3.3 2B)
+
+CPU pilots on a 2B model with small n — **directional, not definitive**. The definitive runs wait for GPU (bigger model, harder tasks, larger n). Recorded so the dead ends are not re-walked.
+
+### Honest-probe correction (the "1.0" was an artifact)
+An early probe scored a trained bridge at head-acc **1.0** — but that was `head_ce` trivially saturating the *first-token* argmax (numeric answers have a tiny first-token vocab) while `decode_acc` stayed **0.0**. First-token head accuracy is uninformative for this task; the honest readout is `decode` / `full_ce`. Two corrections fell out of chasing it:
+- The lone-vector `decode_from_soft` readout is **not** an unfaithful harness — it is the *designed* Rung-1.5 mechanism (the cache stores only the final hidden `h`, discards the question KV-cache, and feeds `bridge(h)` cold). Its ~0 zero-train floor is honest.
+- **GSM8K has no headroom on a 2B model.** Even with the question still in context, a 2B can't solve GSM8K through a lossy latent loop (val ≈ 0.0). The non-trivial floor (~0.5) lives on **easy synthetic arithmetic**, not GSM8K. Match the task to the model's band.
+
+### Two lanes, two outcomes
+
+**Lone-vector lane** — `train_bridge --objective full_ce --eval decode`; `bridge(h)` → answer with **no** question context. 120 easy synthetic tasks, 2B, CPU: teacher-forced loss fell cleanly (1.59 → 1.05) but free-running decode was **0/24 every epoch** (first- and last-number). The identity floor decoded noise; the trained bridge learned to *open* with a digit then collapsed into degenerate repetition (`"1888…"`, `"288…"`). **Verdict: no mechanism life at this scale.** The failure is qualitative decode-collapse, not a near-miss — teacher-forced loss *masks* free-running collapse. This lowers confidence in the pure lone-vector lane even at GPU (caveat: 2B / CPU / short latent budget).
+
+**Context-ful lane** — the `cond_B` readout (question still in the KV-cache) with `bridge(h)` injected before the answer cue. 60 easy synthetic (n_val=12), 2B, CPU, **first-number** scored:
+
+| readout | first-num acc |
+|---|---|
+| pure `cond_B` (no bridge) — the floor | 0.833 |
+| identity-inject (raw `h`) | 0.417 |
+| trained bridge | 0.917 |
+| Δ vs floor | +0.083 |
+| Δ vs identity | +0.500 |
+
+Loss trained clean (0.95 → 0.05), **no collapse** — the lane is healthy (opposite of lone-vector). **But** the honest "does the bridge transmit useful thought" metric is trained-vs-the-**no-bridge** floor = **+0.083 on 12 rows = one flipped row = noise** (per-epoch acc jittered 0.92/0.83/0.83/0.92). Most of the +0.5 vs identity is the bridge *undoing the damage* that injecting raw `h` causes (a raw hidden state is off-distribution as an input embedding), landing back at ≈ the floor. Net value over simply retaining context: ~0 — with the full question in the cache the model already answers at 0.833 *without* the thought.
+
+### The insight that matters (drives the next test)
+Neither lane has tested the core ClearSynapse claim — **transmit a thought to a receiver that is missing the context.** Lone-vector (no context) collapses; context-ful (full context) is dominated by the retained context. The discriminating regime is **in between: a lossy / partial-context receiver**, where the injected thought must carry information the context does not already provide. That is the next experiment — and it needs real n (12-row deltas cannot carry a conclusion).
+
+### Standing constraint
+Everything runs **CPU-only on a 2B model until the GPU (A1000 8 GB + 64 GB RAM) is installed.** CPU pilots de-risk designs cheaply — the lone-vector lane was killed for the price of CPU time, not GPU time. At GPU: bigger model, harder tasks, larger n, and the partial-context regime.
+
+### Scoring note
+`data/scoring.py` supports `mode="first"` and `mode="last"`. The `cond_B` readout answers-first-then-rambles, so **last-number under-counts it** — use first-number for that readout. (This is why the context-ful floor reads 0.833 first-number vs an earlier 0.542 last-number on the same regime.)
