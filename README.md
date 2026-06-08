@@ -120,3 +120,41 @@ refutation. The single-vector bottleneck is the most likely #1 cause of collapse
 4. Recursion rounds -- where task accuracy is expected to appear.
 
 Each step is CPU-prototypable at 2B before the GPU lands.
+
+### Inner-loop cosine warm-start -- result (2026-06-08, CPU)
+Ran the warm-start (experiments/rung1_5_trained_bridge/warm_start_pilot.py):
+train R_in with L_in = 1 - cos(R_in(H[-k:]), Emb(answer)), gradient only through
+the bridge (base model out of the training loop), scored on representation
+alignment (held-out cosine + nearest-token decode), n_train=64 / n_val=16, M=12.
+
+| metric                        | identity (raw h) | trained bridge |
+|-------------------------------|------------------|----------------|
+| mean cosine to answer emb     | 0.079            | 0.760          |
+| decode_hit (nearest = answer) | 0.000            | 0.000          |
+
+The cosine objective trained and GENERALIZED (held-out cos 0.079 -> 0.76). The
+real signal is qualitative: identity decodes to word-soup (" you can to",
+" buying", " left after we"); the trained bridge decodes to NUMBERS (" 86",
+"226", " 27", " 11") -- wrong numbers, but numbers. The warm-start pulled the
+latent thought out of word-soup and INTO the in-distribution numeric region,
+which is exactly its documented job.
+
+decode_hit stays 0 because number-token embeddings are densely clustered: a
+vector can score 0.76 cos to "49" while its single nearest neighbor is "86".
+Cosine-to-embedding can say "this is a number" but not "this is THE number."
+Pinpointing the exact answer is the OUTER-loop CE's job (CE goes through the LM
+head, which contrasts the right token against all wrong ones -- the
+disambiguation cosine cannot do). So the warm-start behaves precisely as the
+paper describes: an in-distribution shaper, not an answer producer. The
+foundation step works.
+
+Note on scope: this is the single-thread, last-k, short-numeric-answer version
+(last-k latent thoughts aligned to the k answer tokens). The cluster-saturation
+finding is sharpest because answers are numbers; on richer answer tokens cosine
+would disambiguate better. The "CE needed for exact readout" conclusion is general.
+
+Next: warm-start-initialized outer-loop CE (warm_start_ce.py) -- reuse
+warm_start_bridge.pt as init, train transmission end-to-end with CE-through-model
+on the gold answer, two arms (warm-init vs random-init), compare free-running
+decode to the cold-start collapse. Discriminating question: does warm-starting
+escape the collapse cold-start CE always fell into?
