@@ -58,3 +58,18 @@ variant in the arc (plain CE, cosine warm-start, warm-start->CE) = 0. NEXT (runn
 sequence + additive partial-context test -- receiver keeps masked question + full
 M-thought sequence, CE vs the 0.062 floor -- the two untested paper axes (sequence,
 additive). See README "Warm-start-initialized outer-loop CE" + next section.
+
+## 2026-06-08 — Rung 1.5 arc CLOSED (seq_additive capstone)
+seq_additive (M=12 thought SEQUENCE transmitted + ADDITIVE conditioning: receiver KEEPS its masked question, bridged thoughts appended, CE through frozen base):
+  masked_floor 0.0 | seq_additive_post 0.0 | transmit_gain 0.0  (decode = digit-soup "2000800"). FULL COLLAPSE.
+Result file: experiments/rung1_5_trained_bridge/seq_additive.json (completed 2026-06-08 20:04:10 UTC, ~7min before an accidental power-button shutdown; no data lost).
+
+This closes the single-round trained-bridge arc on the granite-3.3-2B / CPU / synthetic rig. EVERY variant -> 0 transmission:
+  - lone-vector CE                -> 0
+  - partial-context (masked recv) -> 0   (floor 0.062, tg -0.062)
+  - cosine warm-start             -> val_cos 0.760 but decode_hit 0 (saturates in dense number-token cluster)
+  - warm-start -> CE              -> 0/16 (warm init HURTS CE; cosine target != CE target; CE 2.06 vs 0.89 cold)
+  - sequence(M=12) + additive     -> 0   (this entry)
+
+Only paper axis NOT exercised on CPU = RECURSION (RecursiveMAS arXiv:2604.25917; reported gains GROW with rounds +3.4/+6.0/+7.2). The single-vector/single-round bottleneck is binding here.
+VERDICT: this rig has told us what it can. Next real test = recursion rounds + longer sequence (m~80) + scale -> needs the GPU (A1000 8GB / 64GB RAM, purchased not installed). Standing CPU-only constraint until then.

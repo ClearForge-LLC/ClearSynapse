@@ -1,0 +1,10 @@
+{
+  "masked_floor": 0.0,
+  "seq_additive_pre": 0.0,
+  "seq_additive_post": 0.0,
+  "transmit_gain": 0.0,
+  "M": 12,
+  "EPOCHS": 8,
+  "n_val": 16,
+  "n_train": 64
+}
