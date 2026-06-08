@@ -54,3 +54,69 @@ Everything runs **CPU-only on a 2B model until the GPU (A1000 8 GB + 64 GB RAM) 
 
 ### Scoring note
 `data/scoring.py` supports `mode="first"` and `mode="last"`. The `cond_B` readout answers-first-then-rambles, so **last-number under-counts it** — use first-number for that readout. (This is why the context-ful floor reads 0.833 first-number vs an earlier 0.542 last-number on the same regime.)
+
+## Rung 1.5 -- partial-context test + RecursiveLink gap analysis (2026-06-08, CPU)
+
+### Partial-context (masked-receiver) test -- the discriminating run
+To test the actual ClearSynapse claim (transmit a thought to a receiver that is
+missing the context), the sender runs the latent loop on the full question while
+the receiver sees the same question with all numbers masked ("Ben has some
+pens...") -- so the receiver cannot compute the answer without the transmitted
+thought. 80 easy synthetic tasks (64 train / 16 val), granite-3.3-2b, fp32 CPU,
+first-number scored. Script: experiments/rung1_5_trained_bridge/partial_ctx_pilot.py
+
+| readout                          | first-num acc |
+|----------------------------------|---------------|
+| full_ceiling (full Q, no bridge) | 0.750         |
+| masked_floor (masked, no bridge) | 0.062         |
+| masked + identity (raw h)        | 0.000         |
+| masked + trained bridge          | 0.000         |
+| transmit_gain (trained - floor)  | -0.062        |
+
+Teacher-forced loss fell cleanly (1.76 -> 1.14) but free-running decode was 0/16
+every epoch; the trained bridge emits digit-soup ("29, 29, 19,", "1500.501000").
+Same collapse signature as the lone-vector lane. The masking worked (floor 0.062
+confirms the receiver is genuinely starved), so this is a clean discriminating
+test, not a broken harness.
+
+### Triangulation across all three lanes
+- Lone-vector (no context):          decode collapses -> 0
+- Partial-context (masked receiver): collapses -> 0
+- Context-ful (full context):        bridge ~= floor (+0.083, one row on n=12 = noise), redundant
+
+The trained bridge never beats the floor. Wherever the receiver actually NEEDS
+the thought it collapses; where it "works" it is redundant (the full question is
+already in the receiver's cache).
+
+### BUT -- we tested a strawman of the real mechanism (RecursiveLink gap analysis)
+A close read of RecursiveMAS (arXiv:2604.25917, sections 3-4) shows our three
+pilots built the most degenerate possible version of RecursiveLink. The
+architecture matches exactly -- inner link R_in(h) = h + W2 * sigma(W1 * h),
+residual 2-layer GELU, base frozen, their Table 4 confirms res+2-layer is best
+-- but the deployment diverges on four axes:
+
+| axis             | RecursiveLink (works)                              | our pilots (collapsed)       |
+|------------------|----------------------------------------------------|------------------------------|
+| transmitted      | sequence of ~80 latent thoughts (stable ~m=80)     | a single final hidden vector |
+| warm-start       | inner-loop cosine: L_in = 1 - cos(R_in(H), Emb(y)) | none -- straight to CE       |
+| recursion        | 2-3 rounds; gains grow +3.4 -> +6.0 -> +7.2        | single hand-off              |
+| receiver context | keeps own context and ADDS thoughts (E + R_out(H)) | starved / replaced           |
+
+So the negatives are real for what they tested -- a single cold vector, no
+warm-start, no recursion, context replaced -- but that is not RecursiveLink's
+claim. We under-built the mechanism. This is a mis-built experiment, not a
+refutation. The single-vector bottleneck is the most likely #1 cause of collapse.
+
+### Corrected roadmap (start where the paper starts)
+1. Inner-loop cosine warm-start (NEXT): train R_in with
+   L_in = 1 - cos(R_in(H), Emb(answer)), gradient only through the bridge (cheap,
+   CPU; the base model is not in the training loop). Score on REPRESENTATION
+   ALIGNMENT (cosine to real token embeddings; nearest-token decode of R_in(H)
+   reads the answer) -- NOT task accuracy. The warm-start is not meant to produce
+   accuracy; it makes the latents in-distribution so the rest of the stack has a
+   foundation. We skipped this in every prior pilot.
+2. Transmit the sequence, not the single vector.
+3. Additive conditioning: the receiver keeps its own context and adds the thoughts.
+4. Recursion rounds -- where task accuracy is expected to appear.
+
+Each step is CPU-prototypable at 2B before the GPU lands.

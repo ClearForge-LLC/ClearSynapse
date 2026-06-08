@@ -33,3 +33,19 @@ R&D into latent-space inter-agent communication — hidden-state / vector handof
 
 ## Current frontier
 Design + run the **partial-context (lossy-receiver) variant** — the test that forces the bridge to carry information the receiver lacks (the regime neither the lone-vector nor the full-context lane exercises). CPU dry-run first, then GPU. This decides whether a trained ClearAxon bridge adds real value.
+
+## Update 2026-06-08 -- partial-context negative + RecursiveLink gap
+The partial-context (masked-receiver) test returned a decisive negative
+(masked+trained 0/16, decode collapse, transmit_gain -0.062). The RecursiveLink
+deep-dive (arXiv:2604.25917 sections 3-4) reframes all three negatives: we built
+a degenerate strawman -- a single vector (not a ~80-step sequence), no cosine
+warm-start, no recursion, receiver context replaced rather than augmented. The
+inner-link architecture (h + W2*sigma(W1*h)) and the frozen base match the paper
+exactly; the deployment did not.
+
+NEXT FRONTIER: inner-loop cosine warm-start --
+  L_in = 1 - cos(R_in(H), Emb(answer)), gradient only through the bridge,
+  scored on REPRESENTATION ALIGNMENT (cosine + nearest-token decode), NOT accuracy.
+This is the foundation we skipped. Then: sequence transmission -> additive
+conditioning -> recursion rounds. Full detail in README:
+"Rung 1.5 -- partial-context test + RecursiveLink gap analysis."
