@@ -49,3 +49,12 @@ NEXT FRONTIER: inner-loop cosine warm-start --
 This is the foundation we skipped. Then: sequence transmission -> additive
 conditioning -> recursion rounds. Full detail in README:
 "Rung 1.5 -- partial-context test + RecursiveLink gap analysis."
+
+## Update 2026-06-08 (b) -- warm-start -> CE = still collapse
+Warm-start-initialized outer-loop CE: both arms 0/16 (warm-init CE WORSE, 2.06 vs
+control 0.89 -- cosine warm-start is a bad init for CE; different targets). The
+single-vector bottleneck is the binding constraint, not init. Every single-vector
+variant in the arc (plain CE, cosine warm-start, warm-start->CE) = 0. NEXT (running):
+sequence + additive partial-context test -- receiver keeps masked question + full
+M-thought sequence, CE vs the 0.062 floor -- the two untested paper axes (sequence,
+additive). See README "Warm-start-initialized outer-loop CE" + next section.

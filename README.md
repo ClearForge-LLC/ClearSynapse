@@ -158,3 +158,33 @@ warm_start_bridge.pt as init, train transmission end-to-end with CE-through-mode
 on the gold answer, two arms (warm-init vs random-init), compare free-running
 decode to the cold-start collapse. Discriminating question: does warm-starting
 escape the collapse cold-start CE always fell into?
+
+### Warm-start-initialized outer-loop CE -- result (2026-06-08, CPU)
+Tested whether warm-starting escapes the collapse: two arms, identical lone-vector
+harness (receiver gets only the transmitted thought), CE through the frozen base
+into the bridge. Script: experiments/rung1_5_trained_bridge/warm_start_ce.py
+
+| arm                           | free-running first-num | final CE |
+|-------------------------------|------------------------|----------|
+| random-init (control)         | 0.000                  | 0.89     |
+| warm-init (warm_start_bridge) | 0.000                  | 2.06     |
+| floor                         | 0.000                  | --       |
+
+Both collapse to 0/16 (digit-soup: "2456888", "1111111"). The random control
+reproduced the known cold-start collapse, so the harness is honest. Warm-starting
+does NOT escape it: the single-vector bottleneck is the binding constraint, not the
+initialization.
+
+Notable: warm-init made CE WORSE (final 2.06 vs the control's 0.89). The cosine
+warm-start and the CE-generation objective pull the bridge toward different targets
+-- cosine puts the output in the answer token's INPUT-embedding region; CE wants a
+hidden state that makes the model EMIT the answer next. So the cosine warm-start is
+a bad init for a single-vector CE. (In the paper the warm-start feeds a sequence +
+recursion pipeline, never a single-vector CE -- we pointed it at the wrong downstream.)
+
+So within this rig (2B, CPU, synthetic, single hand-off) every single-vector variant
+-- plain CE, cosine warm-start, warm-start->CE -- lands on 0. The two paper axes we
+have NOT yet tested are the lever: transmit the SEQUENCE (axis 1) and ADDITIVE
+conditioning (axis 4). Next (running): the partial-context receiver keeps its masked
+question AND adds the full M-thought sequence, CE on the answer, vs the 0.062 masked
+floor -- the most faithful RecursiveLink test this rig can run (seq_additive_pilot.py).
