@@ -1,4 +1,4 @@
-# composer.audit.additions
+# ClearSynapse Audit Additions
 
 ## Scope
 
