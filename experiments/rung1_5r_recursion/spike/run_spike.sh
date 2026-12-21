@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
-# SYN-WO-1000 spike runner. Never two model processes on the B70 at once.
-#   run_spike.sh cpu      Q1 reference (cpu-fp32) and cpu-bf16 arms, capped scope, 12 threads
-#   run_spike.sh xpu      Q3 memory, Q2 port (masked, full), Q6 NL arm            (first pass, 2026-12-21)
-#   run_spike.sh rest     waits for any running spike job on the B70, then Q1 xpu arm, Q3b, Q5 capture,
-#                         Q2 masked + full again (run-to-run spread), then the Q2 port on cpu-fp32
+# SYN-WO-1000 spike runner: queues of spike scripts, never two model processes on the B70 at once.
 # Logs: $CLEARSYNAPSE_RUN_DIR/logs (default ~/clearsynapse-run/logs). Every run writes its own ledger entry.
 set -u
 RUN="${CLEARSYNAPSE_RUN_DIR:-$HOME/clearsynapse-run}"; PY="$RUN/.venv/bin/python"; LOG="$RUN/logs"

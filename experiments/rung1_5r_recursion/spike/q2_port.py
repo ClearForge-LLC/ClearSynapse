@@ -14,7 +14,7 @@ Deliberate differences (each recorded in the ledger):
   * --receiver full: positive control through the identical path with the receiver's question unmasked;
   * every latent hop is captured (sender inner steps at cache time; bridged thoughts at each evaluation).
 """
-import argparse, json, random, sys, time
+import argparse, json, random, time
 import torch, torch.nn as nn, torch.nn.functional as F
 import common as C
 from clearsynapse import paths
@@ -55,18 +55,12 @@ def _main():
     torch.manual_seed(0); random.seed(0)
     tok, model = C.load(dev, o.dtype); eos = tok.eos_token_id
     emb = model.get_input_embeddings(); W = emb.weight; head = model.get_output_embeddings(); Hd = W.shape[1]
-    W_cpu = head.weight.detach().float().cpu()
-
-    def topk_fn(t):  # off the hot path, in the capture writer thread
-        lg = (t.float().reshape(-1, Hd)[-1] @ W_cpu.T) / model.config.logits_scaling
-        p, i = torch.softmax(lg, -1).topk(10)
-        return [[tok.decode([int(k)]), round(float(v), 4)] for v, k in zip(p, i)]
 
     run_tag = f"q2-port-{o.receiver}-{dev}-{o.dtype}"
     run_id = f"{run_tag}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}"
     cap = None if o.no_capture else CaptureWriter(
         paths.run_dir() / "capture", run_id, content_class="synthetic", model_id=paths.model_id(),
-        model_revision=paths.model_revision(), adapter_id="june-seq-additive-bridge", topk_fn=topk_fn)
+        model_revision=paths.model_revision(), adapter_id="june-seq-additive-bridge", topk_fn=C.topk_shadow(tok, model))
     if cap: CAP.append(cap)
 
     def soft_next(h):  # June: head(h) WITHOUT logits_scaling (=8) -> effective temperature 1/8
@@ -107,7 +101,7 @@ def _main():
     def hit(d, gold):
         fi = C.first_int(d); return int(fi is not None and fi == str(int(gold)))
 
-    def eval_seq(bridge, tag):
+    def eval_seq(bridge):
         h = 0; samp = []; ash = adapter_sha(bridge) if cap else None
         with torch.no_grad():
             for r in val:
@@ -122,7 +116,7 @@ def _main():
     mfloor = sum(hit(d, r["gold"]) for d, r in zip(floor_s, val)) / len(val)
     print(f"[{o.receiver}_floor] first-num={mfloor:.3f}  e.g. {floor_s[:3]}", flush=True)
     torch.manual_seed(0); bridge = Bridge(Hd).to(dev); opt = torch.optim.Adam(bridge.parameters(), lr=LR)
-    a0, _ = eval_seq(bridge, "pre"); print(f"[seq+additive] pre-train first-num={a0:.3f}", flush=True)
+    a0, _ = eval_seq(bridge); print(f"[seq+additive] pre-train first-num={a0:.3f}", flush=True)
     traj = []; t1 = C.now(dev)
     for ep in range(EPOCHS):
         random.shuffle(train); tot = 0.0
@@ -135,10 +129,10 @@ def _main():
             opt.zero_grad(); loss.backward(); opt.step(); tot += float(loss)
         e = {"epoch": ep + 1, "ce": round(tot / len(train), 4)}
         if (ep + 1) % 4 == 0 or ep + 1 == EPOCHS:
-            e["first_num"], _ = eval_seq(bridge, f"ep{ep+1}")
+            e["first_num"], _ = eval_seq(bridge)
         traj.append(e); print(f"[ep {ep+1}] {e}", flush=True)
     train_s = C.now(dev) - t1
-    acc, samples = eval_seq(bridge, "post")
+    acc, samples = eval_seq(bridge)
     for s in samples: print(f"    gold={s['gold']:>4} :: {s['decode']!r}", flush=True)
     vrep = None
     if cap:

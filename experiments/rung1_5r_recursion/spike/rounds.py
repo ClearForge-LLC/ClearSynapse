@@ -126,7 +126,7 @@ def episode(model, links, full_ids, masked_ids, m, rounds, mode="ckpt", cap=None
     scale = model.config.logits_scaling
     out = {"hops": hops, "logits_last": (model.lm_head(h_last) / scale).float(), "loss": None, "decoded_ids": []}
     if y_ids is not None:  # teacher-forced CE on the answer tokens after the receiver's last thought
-        hy = R.forward(emb(y_ids[:, :-1]))[:, :] if y_ids.shape[1] > 1 else None
+        hy = R.forward(emb(y_ids[:, :-1])) if y_ids.shape[1] > 1 else None
         hs = h_last if hy is None else torch.cat([h_last, hy], 1)
         logits = model.lm_head(hs) / scale
         out["loss"] = F.cross_entropy(logits[0].float(), y_ids[0])

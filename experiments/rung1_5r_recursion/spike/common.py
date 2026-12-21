@@ -17,7 +17,7 @@ sys.path.insert(0, str(REPO / "data"))
 
 import torch  # noqa: E402
 from transformers import AutoModelForCausalLM, AutoTokenizer  # noqa: E402
-from test_a_v4 import build_prefill  # noqa: E402,F401  (faithful chat-templated prefill)
+from test_a_v4 import build_prefill  # noqa: E402  (faithful chat-templated prefill)
 import gen_synth  # noqa: E402
 from clearsynapse import paths  # noqa: E402
 
@@ -68,6 +68,16 @@ def greedy(model, start_embeds, max_new, eos_id, past=None):
     return ids, past
 
 
+def topk_shadow(tok, model):
+    """Capture's top-k shadow (architecture §5.1): last position through a CPU copy of the LM head, in the writer thread."""
+    W = model.lm_head.weight.detach().float().cpu(); ls = model.config.logits_scaling
+
+    def fn(t):
+        p, i = torch.softmax((t.float().reshape(-1, t.shape[-1])[-1] @ W.T) / ls, -1).topk(10)
+        return [[tok.decode([int(k)]), round(float(v), 4)] for v, k in zip(p, i)]
+    return fn
+
+
 def mask_q(q):
     return re.sub(r"-?\d+", "some", q)
 
@@ -93,7 +103,9 @@ def git_sha():
 
 
 def git_dirty():
-    return bool(subprocess.run(["git", "-C", str(REPO), "status", "--porcelain"], capture_output=True, text=True).stdout.strip())
+    # ledger entries written by earlier runs are records, not code: they do not make a run's code dirty
+    return bool(subprocess.run(["git", "-C", str(REPO), "status", "--porcelain", "--", ".", ":(exclude)experiments/*/results"],
+                               capture_output=True, text=True).stdout.strip())
 
 
 def versions():

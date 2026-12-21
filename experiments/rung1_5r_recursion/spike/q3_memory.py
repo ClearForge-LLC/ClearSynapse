@@ -5,9 +5,9 @@ Safety on the shared card: the allocator is capped at (free at start − MARGIN)
 set_per_process_memory_fraction, so an over-budget cell raises OOM inside this process instead of
 pushing the driver into the resident service's share. Cells are ramped smallest first; a mode stops at
 its first OOM and the rest are extrapolated.
-Also: a numerical check that naive and ckpt modes give the same loss and gradients (small cell).
+Naive vs ckpt equivalence and B70 determinism are measured in q3b_grad_health.py.
 """
-import argparse, gc, json, time
+import argparse, gc
 import torch
 import common as C
 from rounds import Links, episode
@@ -59,23 +59,7 @@ def main():
     print(f"[mem] free_start={gib(free_start)} total={gib(total)} model_alloc={gib(model_alloc)} cap={gib(cap)} scale={scale:.5f} (|emb row| {en:.4f} / |h| {hn:.2f})", flush=True)
     res = {"free_start_gib": gib(free_start), "total_gib": gib(total), "model_alloc_gib": gib(model_alloc),
            "driver_drop_after_load_gib": gib(free_start - free_model), "process_cap_gib": gib(cap),
-           "scale": scale, "mean_norm_emb_row": en, "mean_norm_h_last": hn, "cells": [], "equivalence": None}
-
-    # numerical equivalence naive vs ckpt (same seed, same item, small cell), before any optimizer step
-    def grads(mode):
-        torch.manual_seed(0); links = Links(model.config.hidden_size, scale).to(dev)
-        with torch.no_grad():  # move off identity so gradients are non-trivial
-            for p in links.parameters(): p.add_(0.01 * torch.randn_like(p))
-        it = items[0]
-        out = episode(model, links, C.prefill_ids(tok, it["q"], "cot", dev), C.prefill_ids(tok, C.mask_q(it["q"]), "cot", dev), 12, 2, mode=mode,
-                      y_ids=tok(" " + it["gold"], return_tensors="pt", add_special_tokens=False).input_ids.to(dev))
-        out["loss"].backward()
-        return float(out["loss"]), {n: p.grad.detach().float().clone() for n, p in links.named_parameters()}
-    la, ga = grads("naive"); lb, gb = grads("ckpt")
-    rel = max(float((ga[k] - gb[k]).norm() / (ga[k].norm() + 1e-12)) for k in ga)
-    res["equivalence"] = {"cell": "m=12 rounds=2", "loss_naive": la, "loss_ckpt": lb, "max_rel_grad_diff": rel}
-    print(f"[equiv] {res['equivalence']}", flush=True)
-    del ga, gb; gc.collect(); torch.xpu.empty_cache()
+           "scale": scale, "mean_norm_emb_row": en, "mean_norm_h_last": hn, "cells": []}
 
     for mode in o.modes.split(","):
         torch.manual_seed(0); links = Links(model.config.hidden_size, scale).to(dev)

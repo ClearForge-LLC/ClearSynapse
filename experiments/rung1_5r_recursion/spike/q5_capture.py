@@ -32,13 +32,6 @@ def main():
         with torch.no_grad():
             for p in links.parameters(): p.add_(0.01 * torch.randn(p.shape, generator=g))
     links = links.to(dev)
-    W_cpu = model.lm_head.weight.detach().float().cpu(); ls = model.config.logits_scaling
-
-    def topk_fn(t):
-        lg = (t.float().reshape(-1, t.shape[-1])[-1] @ W_cpu.T) / ls
-        p, i = torch.softmax(lg, -1).topk(10)
-        return [[tok.decode([int(k)]), round(float(v), 4)] for v, k in zip(p, i)]
-
     # invariant-7 path (ROUND-SPEC §6): m = 0, links at identity -> rig decode equals base greedy, token for token
     off_items, off_match = C.synth_items(0, 0 if args.skip_off_check else 20), 0
     with torch.no_grad():
@@ -57,7 +50,7 @@ def main():
         if on:
             rid = f"q5-capture-m{M}-r{ROUNDS}-p{k}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}"
             cap = CaptureWriter(paths.run_dir() / "capture", rid, content_class="synthetic", model_id=paths.model_id(),
-                                model_revision=paths.model_revision(), adapter_id="q5-seeded-links", topk_fn=topk_fn)
+                                model_revision=paths.model_revision(), adapter_id="q5-seeded-links", topk_fn=C.topk_shadow(tok, model))
         per, res, tclose = [], [], 0.0
         try:
             with torch.no_grad():

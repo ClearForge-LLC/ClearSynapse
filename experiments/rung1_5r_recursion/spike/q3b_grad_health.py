@@ -11,7 +11,7 @@ service, so no fp32 comparison on the B70; the CPU fp32 check is recorded in FEE
 import torch
 import common as C
 from rounds import Links, episode
-from q3_memory import calib_scale
+from q3_memory import MARGIN_GIB, calib_scale
 
 CELLS = [(12, 1), (40, 1), (80, 1), (12, 3), (40, 3), (80, 3)]
 
@@ -20,7 +20,7 @@ def main():
     dev = "xpu"
     free, total = torch.xpu.mem_get_info()
     tok, model = C.load(dev, "bf16")
-    torch.xpu.set_per_process_memory_fraction((free - int(0.75 * 2**30)) / total)
+    torch.xpu.set_per_process_memory_fraction((free - int(MARGIN_GIB * 2**30)) / total)
     items = C.synth_items(0, 8); it = items[1]
     scale, _, _ = calib_scale(tok, model, items, dev)
     full = C.prefill_ids(tok, it["q"], "cot", dev); masked = C.prefill_ids(tok, C.mask_q(it["q"]), "cot", dev)
