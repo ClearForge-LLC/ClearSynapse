@@ -23,7 +23,7 @@ The paper's agents are different models, each with its own links. Here both role
 | d | **Receiver thinks.** R rolls out m latent thoughts H_R with the same R_in. | §3.2 "We continue this interaction process across all consecutive agents" |
 | e | **Loop closure** (only if r < n). R_out^{RS}(H_R) is appended to S's running context, and round r+1 starts at step a. | §3.2: the last agent's "latent outputs … are passed back to the first agent A1 through the inner-outer RecursiveLink, thereby closing the recursive loop" |
 
-**Both contexts are append-only across rounds.** Each role keeps its own KV: its prompt, everything it received and its own earlier thoughts (choice C4). At m=80 and n=3, R's context ends near 70 + 3·(80+80) positions and S's near 70 + 80 + 2·(80+80).
+**Both contexts are append-only across rounds.** Each role keeps its own KV: its prompt, everything it received and its own earlier thoughts (choice C4). At m=80 and n=3, R's context ends at 93 + 3·(80+80) = 573 positions and S's at 93 + 80 + 2·(80+80) = 493 (prompt 93 tokens, measured in Q3).
 
 ## 3. Where text is emitted
 
