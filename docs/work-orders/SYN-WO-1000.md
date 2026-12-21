@@ -4,7 +4,7 @@
 **Branch:** `feat/syn-wo-1000-rung15r`.
 **Author:** Claude (co-architect) · **Builder:** a Claude Code session on Furnace as `forge` (Opus 5.5 main builder per Scotty's 2026-11-01 ruling), tmux session `syn`.
 **Phase:** P1 · **Phase exit gate:** `docs/roadmap.md` §4 P1, items 1–8.
-**Grounds:** north-star invariants 1, 2, 3, 4, 6, 7, 8; `architecture.md` §2 (ground truth), §3 (shape and boundaries), §5 (capture, sealed evaluation, ledger), §6 (rulings), §7 (runtime); `roadmap.md` P1 and its pre-registered decision rule; `theory-map.md` §2 and §7. Code seams: `experiments/rung1_nl_vs_latent/test_a_v4.py` (`build_prefill`, `latent_loop`, `cond_B`, `greedy_from_embeds`: reuse these so positions and RoPE stay correct), `experiments/rung1_5_trained_bridge/seq_additive_pilot.py` (the June masked-receiver rig this extends), `experiments/rung1_5_trained_bridge/gen_synth.py` (task generator), `data/scoring.py` (first/last-number scoring).
+**Grounds:** north-star invariants 1, 2, 3, 4, 6, 7, 8, 9 (ratified 2026-12-21); `architecture.md` §2 (ground truth), §3 (shape and boundaries), §5 (capture, sealed evaluation, ledger), §6 (rulings), §7 (runtime); `roadmap.md` P1 and its pre-registered decision rule; `theory-map.md` §2 and §7. Code seams: `experiments/rung1_nl_vs_latent/test_a_v4.py` (`build_prefill`, `latent_loop`, `cond_B`, `greedy_from_embeds`: reuse these so positions and RoPE stay correct), `experiments/rung1_5_trained_bridge/seq_additive_pilot.py` (the June masked-receiver rig this extends), `experiments/rung1_5_trained_bridge/gen_synth.py` (task generator), `data/scoring.py` (first/last-number scoring).
 
 > **What this is:** the first real GPU run of ClearSynapse. It moves the masked-receiver rig from the Precision's CPU to Furnace's B70, adds the three things the June pilots never combined (a long latent sequence, recursion rounds, an additive receiver, with the RecursiveLink warm-start-then-CE order), runs the plain-language hand-off on the same items as the baseline, and captures every latent hop from the first run. It is **not** a new model, not the depth-recursion retrofit (that is P3), and not a search for a clever variant that passes: the nine cells and the decision rule are fixed in the roadmap before anything runs. A clean negative is a full success for this work order.
 
@@ -37,10 +37,11 @@
 - **1.** Every accuracy claim is a paired comparison with the NL hand-off and the floor on the same items, same oracle, free-running output. Teacher-forced loss and first-token accuracy are diagnostics, never results.
 - **2.** The builder tunes and chooses on the dev split only. Sealed numbers come only from the architect's runs of `score_sealed.py`, once per frozen configuration.
 - **3.** Every latent hop (each inner step, each round hand-off) is captured with its hash taken at capture. The loop never waits on a decode; `sender_gloss` stays null.
-- **4.** The capture store stays outside every git tree, carries a retention class, and holds synthetic content only.
+- **4.** The capture store stays outside every git tree, carries a retention class, and holds synthetic content only. Purge touches the capture store only, never a ledger entry.
 - **6.** No hosted model is called inside the loop or the capture path.
-- **7.** Adapters start at identity; one round with adapters at identity reproduces the base.
+- **7.** Adapters start at identity; one round with adapters at identity reproduces the base: greedy decodes match token for token on at least 50 fixed items, same device and dtype.
 - **8.** Every run lands in the ledger, including the ones that fail or crash partway (record what happened).
+- **9.** Every ledger entry carries what a rerun needs: git SHA, configuration, every seed, model revision, adapter hash, package versions, and the run-to-run spread measured in §5.
 
 ## 3. Acceptance — what must be proven, not asserted
 
@@ -106,7 +107,7 @@ Fetch and branch feat/syn-wo-1000-rung15r from current main of ClearForge-LLC/Cl
 
 Ratified context you should not relitigate: Granite 3.3 2B stays the model (continuity with every prior result); the B70 is shared with Furnace's resident inference service: fit in free memory, and if you can't, stop and ask for a window (Scotty okays it; take-down and restore logged, model back the moment the run ends; the Precision's A1000 is also allowed); you never generate or score the sealed split; capture is on from the first run, outside any git tree, synthetic content only.
 
-Invariants in play: 1, 2, 3, 4, 6, 7, 8. Flag-and-stop list is §7. Do not change Furnace's system config.
+Invariants in play: 1, 2, 3, 4, 6, 7, 8, 9 (north star ratified 2026-12-21). Flag-and-stop list is §7. Do not change Furnace's system config.
 
 Close with the adversarial pass on what you built, the reduction pass, then FEEDBACK.md, one PR left unmerged. Notify me by phone and message when it is parked.
 ```
@@ -117,4 +118,5 @@ Close with the adversarial pass on what you built, the reduction pass, then FEED
 |---|---|---|
 | 2026-12-21 | B70 room (Scotty, voice call, 17:58Z) | If the largest cell does not fit in the free B70 memory, a run may take the resident model off the card, but only inside a window Scotty has okayed for that run, with the take-down and restore logged, and the model put back the moment the run ends. Nothing leans on the resident model live yet. The Precision's A1000 (8 GiB, lightly used) may be used instead where it fits better. Recorded in `architecture.md` §6. |
 | 2026-12-21 | Own-task baseline (Scotty, voice call, 17:58Z) | Agreed: a scored slice of Furnace's model test suite plus code-with-tests tasks from his repos, frozen before the first run, with a held-back chunk that is never tuned against. This governs SYN-WO-1100, not this work order's synthetic matrix; recorded here so the builder does not reuse Furnace suite items as dev data. Recorded in `architecture.md` §6. |
+| 2026-12-21 | North star (Scotty, voice call, 18:00Z) | Ratified with invariant 4's purge kept off the ledger, invariant 7's exact-match tolerance, and new invariant 9 (reproducibility). §2 restates all three. |
 | — | Spike findings | (pending) |

@@ -1,6 +1,6 @@
 # ClearSynapse — Architecture
 
-**Status:** ratification draft, 2026-12-21. **Author:** Claude (co-architect). **Gate:** Scotty ratifies the rulings in §6; until then they are proposals a work order may cite only as "proposed". **Rests on:** `north-star.md` (invariants cited by number, never redefined here), `theory-map.md` (the evidence behind the choices). **Read next:** `roadmap.md`.
+**Status:** draft, 2026-12-21; rulings in §6 marked with Scotty's date are ratified, the rest are proposals. **Author:** Claude (co-architect). **Gate:** Scotty ratifies the rulings in §6; until then they are proposals a work order may cite only as "proposed". **Rests on:** `north-star.md` (invariants cited by number, never redefined here), `theory-map.md` (the evidence behind the choices). **Read next:** `roadmap.md`.
 
 ## 1. How to use this document
 
@@ -115,7 +115,7 @@ The top-k shadow is computed from the logits the model already produces where it
 
 ### 5.4 Results ledger
 
-Every run, failed or not, writes one JSON file under `experiments/<rung>/results/` in git (invariant 8): run id, git SHA, model and adapter hashes, device and dtype, split sizes, the configuration, every arm's numbers with intervals, token counts and wall-clock per arm, capture overhead, and ten sample free-running decodes per arm. Raw tensors and checkpoints never go in git.
+Every run, failed or not, writes one JSON file under `experiments/<rung>/results/` in git (invariants 8 and 9): run id, git SHA, model revision and adapter hashes, every seed, package versions, device and dtype, the measured run-to-run spread, split sizes, the configuration, every arm's numbers with intervals, token counts and wall-clock per arm, capture overhead, and ten sample free-running decodes per arm. Raw tensors and checkpoints never go in git.
 
 ### 5.5 Decision rules are written before the run
 
@@ -156,12 +156,13 @@ Each phase's stopping and success rule is fixed in its work order before the fir
 
 ## 9. Traceability
 
-No governing external standard applies. The internal controls trace to north-star invariants as follows: §5.1–5.2 → invariants 3, 4; §5.3 → 2; §5.3–5.4 → 1, 8; §6 "off means unchanged" (adapters at identity) → 7; §7 → 6; the observer (Phase 4) → 5.
+No governing external standard applies. The internal controls trace to north-star invariants as follows: §5.1–5.2 → invariants 3, 4; §5.3 → 2; §5.3–5.4 → 1, 8, 9; §6 "off means unchanged" (adapters at identity) → 7; §7 → 6; the observer (Phase 4) → 5.
 
 ## 10. Amendments
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-21 | §5.4 ledger fields extended (seeds, package versions, run-to-run spread); traceability maps invariant 9. | North-star invariant 9 ratified 2026-12-21. |
 | 2026-12-21 | §6 "Own-task baseline" ruled and its §8 question closed: Furnace test-suite slice plus code-with-tests from his repos, frozen before the first run, with a sealed held-back chunk. | Scotty, voice call, 2026-12-21 17:58Z, agreeing to the architect's recommendation. |
 | 2026-12-21 | §6 "Sharing the B70" ruled and its §8 question closed: a run may take the resident model off the B70 inside an okayed, logged window, restored at once; the A1000 is also allowed. | Scotty's answer on a voice call, 2026-12-21 17:58Z, agreeing to the architect's recommendation and adding that nothing leans on the resident model yet and the A1000 is available. |
 | 2026-12-21 | Created, with ground truth measured the same day. Took in the topology and surfacing-gate text from the 2026-06-05 north star (§4). | Revival of ClearSynapse; the repo had no architecture document. |
