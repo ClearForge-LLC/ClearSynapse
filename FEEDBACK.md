@@ -10,18 +10,19 @@
 
 ## Gates
 
-- **pytest:** `python -m pytest -q tests` gives 27 passed, CPU only.
-- **verify:** `python -m clearsynapse.capture verify` is green on all 13 completed capture runs in the store.
-  - Q2 runs (4): 1,024 records each.
-  - Q5 passes (9): 1,940 records each, except 485 for the one-item check.
-  - A run still being written reports unsealed, as it should.
+- **pytest:** `python -m pytest -q tests` gives 35 passed, CPU only.
+- **Mutation pass (diff-sized, the capture guards this WO adds):** 22 mutants, one per guard, against `tests/`. 21 killed. The survivor is the content-class refusal, which the retention check subsumes; it is labelled `belt-and-suspenders:` at the site (invariant 4's refusal, named plainly). The first run left 7 survivors; each now has a test that only it can fail (`aa36be7`).
+- **verify:** `python -m clearsynapse.capture verify` is green on all 13 capture runs in the store, every one sealed (rechecked 2026-12-21T19:41Z).
+  - Q2 runs (5, including the CPU fp32 port): 1,024 records each.
+  - Q5 passes (8): 1,940 records each, except 485 for the two one-item checks.
+  - While the CPU run was still being written, verify reported it unsealed, as it should.
   - Seal hashes are anchored in the ledger from `c28ba4d` on.
 - **VRAM:**
   - 7.70 GiB free at the spike (30.30 GiB total; the resident llama-server holds the rest).
   - Model resident: 4.72 GiB.
   - Largest cell (m=80, r=3, CE through the frozen base, batch 1, per-step checkpointing): peak **6.19 GiB** allocated, 6.27 GiB reserved.
 - **Capture overhead:** 10.8% of loop wall-clock at m=80, r=3 (identity links, 4 items). Off-vs-off spread was 2.8%, and the design target is under 5%.
-- **Inference service:** `furnace-inference.service` was active, running and untouched throughout; the end-of-spike status is in the PR body.
+- **Inference service:** `furnace-inference.service` was active, running and untouched throughout. At the end of the spike, 2026-12-21T19:40:23Z, it was `active`, with 8.72 GiB of the B70's 30.3 GiB free and no spike process on the card.
 - **Adversarial pass:** fresh agent on Opus. 5 high, 13 medium and 7 low findings, listed below with status.
 - **Reduction pass (diff):** −21 net · 2 duplicates removed · 6 dead paths removed · 0 protected kept · 6 findings below.
 
@@ -43,7 +44,7 @@
 | cpu-bf16 | 16/20 | 0.976 | 0.599 | 0.031 | 0.9971 |
 | **xpu-bf16** | **16/20** | **0.944** | **0.629** | **0.031** | **0.9982** |
 
-The B70 adds nothing measurable beyond bf16 itself. Every divergence is a near-tie flip partway through a decode, at positions 0, 41, 43 and 65 on the B70. xpu-bf16 is the rig's dtype; fp32 (about 10 GiB) does not fit beside the resident service.
+The B70 adds nothing measurable beyond bf16 itself. Every divergence on both bf16 arms is a near-tie flip, at positions 0, 41, 43 and 65 on the B70. Each falls where the fp32 reference's top-1/top-2 logit margin is at most 0.096: the bottom 1% of all 1,696 positions, whose median margin is 11.0 (measured from `ref.pt`). xpu-bf16 is the rig's dtype; fp32 (about 10 GiB) does not fit beside the resident service.
 
 ### Q2 — Port honesty: the June collapse reproduces, and the reproduction discriminates
 
@@ -51,15 +52,16 @@ The June `seq_additive` (M=12 soft-token sender, masked receiver, bridge(H) appe
 
 | Run | Floor | Post-training | Transmission | Final CE | Decodes |
 |---|---|---|---|---|---|
-| June CPU fp32 (`rung1_5_trained_bridge/seq_additive.json`) | 0.0 | 0.0 | 0.0 | ~0.89 (README) | "2000800" |
+| June CPU fp32 (`rung1_5_trained_bridge/seq_additive.json`) | 0.0 | 0.0 | 0.0 | not recorded | "2000800" (CLAUDE.md) |
 | B70 bf16, masked | 0.000 | 0.000 | 0.000 | 0.957 | `' 1666166'`, `' 2000000'`, `' 6666666'` |
 | B70 bf16, masked, rerun | 0.000 | 0.000 | 0.000 | 1.009 | same digit soup |
 | **B70 bf16, positive control** (identical path, receiver unmasked) | 0.000 | **1.000** | +1.000 | 0.0002 | `' 49 stickers in total.'` |
 | positive control, rerun | 0.000 | 0.938 | +0.938 | 0.0003 | 15/16 |
-| CPU fp32, masked, new code | (pending at writing; see the last section) | | | | |
+| CPU fp32, masked, new code (same code path, June's dtype and device) | 0.000 | 0.000 | 0.000 | 1.041 | `' 2888888'`, `' 2000000'`, `' 6666666'` |
 
 **Reading:**
-- The port reproduces the collapse, down to the digit soup and the CE level.
+- The port reproduces the collapse, down to the digit soup. June's `seq_additive.json` records no CE. The README's 0.89 belongs to the lone-vector warm-start control, so it is not a comparison point.
+- The CPU fp32 run on the same new code collapses the same way. The reproduction depends on neither bf16 nor the B70.
 - The positive control shows the harness can learn and decode through exactly this path. So the masked 0 is the bridge failing to carry the numbers, not a broken rig.
 - n=16, as in June: small-n, a diagnostic, not a result.
 
@@ -79,31 +81,46 @@ The June `seq_additive` (M=12 soft-token sender, masked receiver, bridge(H) appe
 | 80, 1 | 5.59 | 11.7 + 20.8 | **OOM** at the 6.95 GiB cap |
 | 40, 2 / 80, 2 | 5.49 / 5.98 | 10.7 + 22.9 / 20.3 + 58.4 | — |
 | 40, 3 | 5.74 | 13.4 + 37.3 | — |
-| **80, 3** | **6.19 (6.27 reserved)** | **42.9 + 89.3** | — |
+| **80, 3** | **6.19 (6.27 reserved)** | **42.9 + 89.3** | about 20–25 GiB (extrapolated, not run) |
 
 - **The full matrix fits beside the resident service with per-step checkpointing. No window is needed.**
   - Naive autograd keeps every step's full K/V, so its memory grows quadratically, and it fails already at m=80, r=1.
+  - Its need at m=80, r=3 is extrapolated, not measured:
+    - saved K/V is 2 KB per position per layer × 40 layers, summed over 480 sequential steps whose contexts grow to 573 positions: about 12.8 GB;
+    - per-step activations add about 10 MB × 480;
+    - so about 20–25 GiB with the model. Naive training of the largest cell would need most of the 30.3 GiB card, i.e. the resident model off it.
+  - The checkpointing here is custom, per latent step (`torch.utils.checkpoint` around each one-token forward). It is not HF's `gradient_checkpointing_enable()`, which turns the KV cache off.
   - Checkpointing (`rounds.py`, `Role`) keeps per-step K/V chunks and recomputes one step at a time in backward.
   - It is exact: fp32 on the CPU with the real model gives identical loss (7.934011936) and a relative gradient difference of 0.0 against naive. A tiny Granite gives the same.
 - **The A1000 does not hold any cell better.** It has 8 GiB with 0.78 GiB in use (architecture §2), so about 7.2 GiB is free before a CUDA context. The largest cell needs about 6.2 GiB plus the context, so it fits with less margin than the B70. It could run a second cell in parallel. Not measured.
 - Step times were measured while the Q1 CPU arms loaded the CPU, so treat them as upper bounds.
 
-**Not settled by memory: B70 determinism.**
-- Links bit-identical (perturbation drawn on the CPU), same item, same mode, run twice (Q3b):
-  - forward-only loss 9.225 against 9.337;
-  - with-grad loss 7.60 against 6.73;
-  - relative gradient difference ≈ 1.0 for naive vs naive, ckpt vs ckpt, and naive vs ckpt alike.
-- So the XPU's bf16 kernels are not bit-reproducible, and **a loop whose links are off identity amplifies that until gradients from two identical runs are uncorrelated**.
-- At identity links the same loop is bitwise reproducible: Q5, four passes equal.
-- This resolves adversarial finding H1. The naive/ckpt "mismatch" Q3 recorded is this effect, not a bug; its ledger entry says "completed" with no note, so the note is here.
+**Not settled by memory: B70 determinism.** Measured in Q3b, Q3c and Q3d (all ledgered):
+
+| Observation | Measurement |
+|---|---|
+| The base forward is deterministic | identity links: loss 10.033310890 at (12, 1) in every run (Q3, Q3b, Q3d ×3); Q5 four passes bitwise equal over 485 hops |
+| **The fp32 link GEMMs are not** | `links.inner` / `out_sr` on one fixed input, 20 calls on the XPU: not all bitwise equal (Q3c A). At identity (W2 = 0, W3 = I) their output is exact anyway, which is why identity runs reproduce |
+| The loop amplifies rounding | perturbed links, two no-grad runs: first difference at hop 12 of 51, of 6×10⁻⁸; final loss 8.94 against 9.08 (Q3c B) |
+| **The training-mode forward differs from the eval-mode forward** | the same links, with grad enabled vs `no_grad`: hidden states differ from hop 0 by one to two bf16 ulps (\|Δ\| 1.0 at norm ~700), deterministically within each mode; the loop turns that into loss 7.05 (no-grad) against 9.18 (grad) **at identity links** (Q3c C) |
+| The backward is not deterministic | identity links, identical forward: r_in.w2 gradient norm 4.07×10⁷ to 4.66×10⁷ across three repeats (Q3d) |
+
+**Reading:**
+- The run-to-run spread does not come from the base model's kernels. It comes from the fp32 link GEMMs and the backward, amplified by a loop that is very sensitive to its inputs.
+- The bigger fact: **an ulp-level kernel difference between training and evaluation mode moves the loss by about 2 points even at identity links.** Whatever is trained is evaluated on a numerically different trajectory from the one it was trained on.
+- This resolves H1. The naive/ckpt "mismatch" Q3 recorded is this effect, not a bug: fp32 on the CPU gives identical loss and gradients.
 
 **Not settled by memory: trainability.**
 - Q3's ramp carried one set of links across optimizer steps, and its loss went NaN from the cell after m=80, r=1. Its memory figures stand; its losses after that point mean nothing.
-- Q3b starts every cell from fresh identity links and takes no optimizer step:
-  - The inner link's W2 gradient norm is already 2.4×10⁷ to 5.3×10⁷ at one round, and 2.2×10⁸ at m=12, r=3.
-  - At m=40, r=3 and m=80, r=3 **every link gradient is non-finite.**
-- bf16's range is about 3×10³⁸, so this is genuine exponential growth through the recurrent latent chain (the classic RNN failure), not precision.
-- **The ratified training order (cosine warm-start, then end-to-end CE with full BPTT through every round) cannot train the larger cells as specified.** Decision needed (F-3 below).
+- From fresh identity links with no optimizer step, on the B70 bf16:
+  - The r_in.w2 gradient norm is large but flat in m at one round: 4×10⁷, 2.4×10⁷ and 5.3×10⁷ for m = 12, 40, 80. It is 2.2×10⁸ at (12, 3). The largest finite element is about 1.5×10⁶.
+  - **At (40, 3) every r_in.w2 gradient element is NaN, not inf,** in Q3b and in all three Q3d repeats, each with a bitwise-identical forward. Same at (80, 3) in Q3b. Two other single runs of the same cell were finite: Q3c D, and Q3e under `torch.autograd.detect_anomaly`, which therefore could not name the op. The NaN is intermittent.
+- That is not geometric growth to bf16's 3×10³⁸ ceiling. A NaN source inside the bf16 backward on the XPU (an inf − inf, or a kernel) fits better. **Cause not isolated.**
+- **The discriminating fp32 run on the CPU (Q3d `--device cpu --dtype fp32`, capped scope): finite at both cells.**
+  - (12, 1): r_in.w2 norm 1.09×10⁴ (largest element 294), against about 4×10⁷ in bf16 on the B70.
+  - (40, 3): norm 8.8×10⁴ (largest element 2.4×10³), no NaN, no inf.
+  - So in fp32 the gradient grows about 8× from (12, 1) to (40, 3). That is ordinary growth, nothing like overflow. **The bf16 B70 backward is about 4,000× larger at (12, 1) and intermittently NaN at (40, 3). Both point at the bf16 backward on the XPU, not at the training objective.**
+- **What it means for the work order:** the ratified training order (warm-start, then end-to-end CE through every round) is not ruled out. It needs a backward the B70 computes sanely: fp32 through the backward, or at least through attention. F-1 below asks for a ruling. The memory figures in Q3 are bf16 and would have to be remeasured for that path.
 
 **Compute:**
 - At the measured checkpointed step times, one training pass over 1,000 items through all nine cells is about 375 s per item, **about 104 hours per epoch**, before dev evaluation.
@@ -159,7 +176,7 @@ Paired bootstrap 95%, last-number:
 - NL − floor = +0.985 [0.965, 1.000];
 - NL − ceiling = −0.000 [−0.015, +0.015].
 
-**The plain-language hand-off fully restores the masked receiver.** That is the bar every latent cell is paired against: accuracy at about 185 decoded tokens and 3.1 s per item. Since NL is at the ceiling, a latent cell can only show efficiency (fewer tokens and less time at matched accuracy), not a higher score. The decision rule's efficiency clause is the operative one.
+**The plain-language hand-off fully restores the masked receiver.** That is the bar every latent cell is paired against: accuracy at about 185 decoded tokens and 3.1 s per item. Transmission is still judged against the masked floor (0.010) and compounding against round 1, as the decision rule says. NL at the ceiling means only that no latent cell can beat NL on accuracy; against NL, a latent cell is compared on tokens and time at matched accuracy (the efficiency clause).
 
 ### Q7 — LatentMAS reference arm (feasibility only; not built)
 
@@ -178,11 +195,12 @@ Schema: finding · where · type · recommendation · decision-needed.
 
 | # | Finding | Where | Type | Recommendation | Decision |
 |---|---|---|---|---|---|
-| F-1 | Full-BPTT CE gradients explode: non-finite at m≥40, r=3 from identity links; norm ~10⁷–10⁸ at r=1 | `results/spike/q3b-grad-health-*.json`; `spike/rounds.py` `episode` | risk | Rule one before the build: (a) truncated BPTT, e.g. gradient through the last round only; (b) global gradient clipping plus an fp32 gradient path through the links (does not cure inf inside the base); (c) normalise the fed-back thought (the paper has none). The order stays warm-start then CE | **yes** |
-| F-2 | The B70 is not bit-reproducible, and the loop amplifies it off identity: same-seed retraining gave 1.000 against 0.938 (one row at n=16) and different adapter hashes | Q3b, Q2 reruns | risk | Invariant 9: measure spread per cell at the matrix's n (rerun each frozen cell at least 3 times on dev); store every frozen adapter's weights (outside git; hash in the ledger), because retraining will not reproduce them | **yes** |
+| F-1 | End-to-end CE gradients in bf16 on the B70 are about 4,000× the fp32 CPU gradients at (12, 1), and intermittently NaN (not inf) at (40, 3) and (80, 3). In fp32 on the CPU they are finite at (40, 3) (norm 8.8×10⁴). The op was not isolated: anomaly mode made the run finite | Q3b, Q3c D, Q3d (xpu and cpu-fp32), Q3e | risk | Rule the training precision before §1: fp32 backward (or fp32 attention) on the B70, then remeasure Q3's memory and time for it. Truncated BPTT is not indicated by this evidence | **yes** |
+| F-2 | The latent loop amplifies ulp-level arithmetic differences into O(1) loss differences. Sources: the non-deterministic fp32 link GEMMs, the backward, and a deterministic train-mode vs eval-mode forward difference (loss 9.18 vs 7.05 at identity). Same-seed retraining gave 1.000 against 0.938 at n=16 and different adapter hashes | Q3c, Q3d, Q2 reruns | risk | (a) Evaluate in the same autograd mode and code path the links were trained in, or show the gap closes once trained. (b) Invariant 9: measure the spread per cell at the matrix's n (at least 3 reruns of each frozen cell on dev). (c) Store every frozen adapter's weights outside git with the hash in the ledger, because retraining will not reproduce them. (d) Consider bf16 links, or deterministic GEMM settings, if the XPU offers them | **yes** |
 | F-3 | Training cost: about 104 h per epoch across nine cells at 1,000 items (batch 1, checkpointed) | Q3 table | scope-question | Cut items per cell, optimise checkpointing (one consolidated K/V tensor per prefix instead of chunk lists), or use both cards. The architect sets the budget | **yes** |
 | F-4 | Sealed items will collide with dev: template 2 ignores the name and has only 640 distinct questions (272,540 in total); about 37–40 of 400 sealed items repeat a dev question. Seed 0's own first 1,200 items hold 52 duplicates. The WO's "expected 0" cannot hold | `rung1_5_trained_bridge/gen_synth.py:13-14`; `SYN-WO-1000.md:29` | risk | The architect's sealed generator drops exact dev duplicates, and `score_sealed` reports collisions as designed. Better: widen template 2 (add the name, wider ranges) before the dev split is committed, since even de-duplicated template-2 items reuse number pairs seen in training | **yes** |
-| F-5 | NL hand-off is at the ceiling (0.995), so the latent cells can only win on efficiency, under the efficiency clause | Q6 | note | State in the build which cells are judged on efficiency, before any sealed run | no |
+| F-5 | NL hand-off is at the ceiling (0.995). Transmission (vs floor) and compounding (vs round 1) are unaffected; against NL a latent cell can only match accuracy and win on tokens and time | Q6 | note | None beyond the decision rule as written | no |
+| F-12 | Readout mismatch: ROUND-SPEC §3 originally read out at MAXANS with first-number scoring, while Q6's floor, ceiling and NL decode 160 tokens and score last-number (first-number gives the ceiling 0.02) | ROUND-SPEC §3; `spike/q6_nl_arm.py` | scope-question | ROUND-SPEC §3 now proposes the same readout and oracle as Q6 for every latent cell: free-running greedy up to 160 tokens, `data/scoring.py` both modes, primary named per arm before any sealed run | **yes** |
 | F-6 | June's masked floor of 0.0 came from the readout (first-int at MAXANS=8 after a CoT preamble) | Q2 | note | The Rung 1.5R floor uses the free-running CoT readout (Q6: 0.010), not June's | no |
 | F-7 | Granite feeds hidden states in at about 700–730× an embedding row's norm (×12 multiplier on top); a likely cause of June's single-round collapse | Q2, Q3; ROUND-SPEC C3 | note | Ratify C3 or the paper-literal alternative | **yes** (ROUND-SPEC) |
 | F-8 | Capture overhead 10.8%, above the 5% target | Q5 | risk | Batch the top-k per shard in the writer; measure again in the build | no |
@@ -195,7 +213,7 @@ Schema: finding · where · type · recommendation · decision-needed.
 Severity: H high, M medium, L low. "Fixed" means fixed on this branch with a test or a rerun as proof.
 
 **High**
-- **H1 — naive vs ckpt mismatch on the B70.** Explained: B70 non-determinism amplified by the loop (Q3b). fp32 on the CPU is bit-identical. F-2.
+- **H1 — naive vs ckpt mismatch on the B70.** Explained by measurement (Q3c): non-deterministic fp32 link GEMMs, amplified by the loop. fp32 on the CPU is bit-identical. F-2.
 - **H2 — no ledger entry is rerunnable** (SHA read at the end, uncommitted code, no code hash or env). **Fixed** from `c28ba4d`; the older entries are noted in F-10.
 - **H3 — sealed/dev collisions.** Open: F-4, decision needed.
 - **H4 — unkeyed chain.** Every attack the WO named fails loudly (flipped byte, deleted line, reordered lines, edited field, truncation, deleted or replaced shard, data after the seal). The full re-hash, smuggled tensor, `../` shard path and malformed line attacks were **fixed** (tests added), and the seal is anchored in the ledger. The key is open: F-11.
