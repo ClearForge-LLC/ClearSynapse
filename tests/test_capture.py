@@ -345,3 +345,10 @@ def test_guard_purge_only_exact_capture_names(tmp_path):
 def test_guard_writer_run_id(tmp_path):
     with pytest.raises(ValueError):
         writer(tmp_path, run="a/../b")
+
+
+@pytest.mark.parametrize("cls", ["synth", "", "s"])
+def test_guard_content_class_prefix_of_retention(tmp_path, cls):
+    # the retention check alone accepts these (retention "synthetic-90d" starts with each); only the content-class check refuses
+    with pytest.raises(ValueError, match="content_class"):
+        writer(tmp_path, content_class=cls, retention_class="synthetic-90d")

@@ -10,8 +10,8 @@
 
 ## Gates
 
-- **pytest:** `python -m pytest -q tests` gives 35 passed, CPU only.
-- **Mutation pass (diff-sized, the capture guards this WO adds):** 22 mutants, one per guard, against `tests/`. 21 killed. The survivor is the content-class refusal, which the retention check subsumes; it is labelled `belt-and-suspenders:` at the site (invariant 4's refusal, named plainly). The first run left 7 survivors; each now has a test that only it can fail (`aa36be7`).
+- **pytest:** `python -m pytest -q tests` gives 38 passed, CPU only.
+- **Mutation pass (diff-sized, the capture guards this WO adds):** 22 mutants, one per guard, against `tests/`. **22 of 22 killed.** The first run left 8 survivors; each now has a test that only it can fail (`aa36be7`, and the content-class test after it). The content-class refusal is the primary guard: the retention check's `startswith` accepts a content_class of `"synth"`, `"s"` or `""`, so it does not back it up.
 - **verify:** `python -m clearsynapse.capture verify` is green on all 13 capture runs in the store, every one sealed (rechecked 2026-12-21T19:41Z).
   - Q2 runs (5, including the CPU fp32 port): 1,024 records each.
   - Q5 passes (8): 1,940 records each, except 485 for the two one-item checks.
@@ -23,8 +23,8 @@
   - Largest cell (m=80, r=3, CE through the frozen base, batch 1, per-step checkpointing): peak **6.19 GiB** allocated, 6.27 GiB reserved.
 - **Capture overhead:** 10.8% of loop wall-clock at m=80, r=3 (identity links, 4 items). Off-vs-off spread was 2.8%, and the design target is under 5%.
 - **Inference service:** `furnace-inference.service` was active, running and untouched throughout. At the end of the spike, 2026-12-21T19:40:23Z, it was `active`, with 8.72 GiB of the B70's 30.3 GiB free and no spike process on the card.
-- **Adversarial pass:** fresh agent on Opus. 5 high, 13 medium and 7 low findings, listed below with status.
-- **Reduction pass (diff):** −21 net · 2 duplicates removed · 6 dead paths removed · 0 protected kept · 6 findings below.
+- **Adversarial pass:** fresh agent on Opus. 5 high, 13 medium and 7 low findings, listed below with status. It predates the diagnostics Q3c–Q3f and the 11 tests added in the mutation pass; those were reviewed only by me and the advisor.
+- **Reduction pass (diff):** −21 net · 2 duplicates removed · 6 dead paths removed · 0 protected kept · 7 findings below. It predates Q3c–Q3f. Finding 7: those four diagnostics repeat one setup block (load, item, prefill, calibrate, identity links). Fold it into `common.py` if they survive into §1.
 
 ## Answers to §0
 
@@ -83,7 +83,11 @@ The June `seq_additive` (M=12 soft-token sender, masked receiver, bridge(H) appe
 | 40, 3 | 5.74 | 13.4 + 37.3 | — |
 | **80, 3** | **6.19 (6.27 reserved)** | **42.9 + 89.3** | about 20–25 GiB (extrapolated, not run) |
 
-- **The full matrix fits beside the resident service with per-step checkpointing. No window is needed.**
+- **In bf16, the full matrix fits beside the resident service with per-step checkpointing; no window is needed for that.** But the trainability results below point at an fp32 backward, and that does **not** fit:
+  - fp32 weights alone are about 9.4 GiB (2 × 4.72), more than the 7.70 GiB free.
+  - Estimated need for the largest cell in fp32: about 12–13 GiB (9.4 GiB weights + about twice the bf16 overhead of 1.47 GiB). This is an estimate, not a measurement; measuring it needs the window.
+  - **The window I would ask for:** the resident inference model off the B70 for each fp32 training run, restored the moment the run ends, logged both ways. The A1000 (8 GiB) cannot hold fp32 at all. The CPU can, at about 7 minutes for one (12, 1) plus one (40, 3) backward.
+  - Not run, per the kickoff: the need is reported here for the ruling (F-1).
   - Naive autograd keeps every step's full K/V, so its memory grows quadratically, and it fails already at m=80, r=1.
   - Its need at m=80, r=3 is extrapolated, not measured:
     - saved K/V is 2 KB per position per layer × 40 layers, summed over 480 sequential steps whose contexts grow to 573 positions: about 12.8 GB;
@@ -95,32 +99,34 @@ The June `seq_additive` (M=12 soft-token sender, masked receiver, bridge(H) appe
 - **The A1000 does not hold any cell better.** It has 8 GiB with 0.78 GiB in use (architecture §2), so about 7.2 GiB is free before a CUDA context. The largest cell needs about 6.2 GiB plus the context, so it fits with less margin than the B70. It could run a second cell in parallel. Not measured.
 - Step times were measured while the Q1 CPU arms loaded the CPU, so treat them as upper bounds.
 
-**Not settled by memory: B70 determinism.** Measured in Q3b, Q3c and Q3d (all ledgered):
+**Not settled by memory: B70 determinism.** Measured in Q3b–Q3f (all ledgered):
 
 | Observation | Measurement |
 |---|---|
-| The base forward is deterministic | identity links: loss 10.033310890 at (12, 1) in every run (Q3, Q3b, Q3d ×3); Q5 four passes bitwise equal over 485 hops |
-| **The fp32 link GEMMs are not** | `links.inner` / `out_sr` on one fixed input, 20 calls on the XPU: not all bitwise equal (Q3c A). At identity (W2 = 0, W3 = I) their output is exact anyway, which is why identity runs reproduce |
+| Within one autograd mode, the base forward is deterministic | identity links: loss 10.033310890 at (12, 1) in every run (Q3, Q3b, Q3d ×3); Q5 four passes bitwise equal over 485 hops |
+| The fp32 link GEMMs are not | `links.inner` / `out_sr` on one fixed input, 20 calls on the XPU: not all bitwise equal (Q3c A). At identity (W2 = 0, W3 = I) their output is exact anyway, which is why identity runs reproduce |
 | The loop amplifies rounding | perturbed links, two no-grad runs: first difference at hop 12 of 51, of 6×10⁻⁸; final loss 8.94 against 9.08 (Q3c B) |
-| **The training-mode forward differs from the eval-mode forward** | the same links, with grad enabled vs `no_grad`: hidden states differ from hop 0 by one to two bf16 ulps (\|Δ\| 1.0 at norm ~700), deterministically within each mode; the loop turns that into loss 7.05 (no-grad) against 9.18 (grad) **at identity links** (Q3c C) |
+| **On the XPU, the frozen base computes differently when its input requires grad** | the same prompt as `inputs_embeds`, `no_grad` vs requiring grad: 91% of the last hidden state's elements differ, up to 14 at a magnitude of 192 (Q3f). Deterministic in each mode. In the rig this shows from hop 0 and turns into loss 7.05 (no-grad) against 9.18 (grad) at identity links (Q3c C). **On the CPU, bf16 and fp32 alike, there is no difference** (Q3f, base and rig), so the rig code is not the cause. The op was not isolated; an XPU SDPA or GEMM path chosen for grad-requiring inputs fits |
 | The backward is not deterministic | identity links, identical forward: r_in.w2 gradient norm 4.07×10⁷ to 4.66×10⁷ across three repeats (Q3d) |
 
 **Reading:**
-- The run-to-run spread does not come from the base model's kernels. It comes from the fp32 link GEMMs and the backward, amplified by a loop that is very sensitive to its inputs.
-- The bigger fact: **an ulp-level kernel difference between training and evaluation mode moves the loss by about 2 points even at identity links.** Whatever is trained is evaluated on a numerically different trajectory from the one it was trained on.
-- This resolves H1. The naive/ckpt "mismatch" Q3 recorded is this effect, not a bug: fp32 on the CPU gives identical loss and gradients.
+- Run-to-run spread comes from the fp32 link GEMMs and the backward, amplified by a loop that is very sensitive to its inputs.
+- The bigger fact: **on the B70, training-mode and evaluation-mode forwards of the same links follow different trajectories** (loss about 2 points apart even at identity). Whatever is trained there is evaluated on a numerically different path.
+- This resolves H1. The naive/ckpt "mismatch" Q3 recorded is this family of effects, not a rig bug: fp32 on the CPU gives identical loss and gradients.
 
 **Not settled by memory: trainability.**
 - Q3's ramp carried one set of links across optimizer steps, and its loss went NaN from the cell after m=80, r=1. Its memory figures stand; its losses after that point mean nothing.
-- From fresh identity links with no optimizer step, on the B70 bf16:
-  - The r_in.w2 gradient norm is large but flat in m at one round: 4×10⁷, 2.4×10⁷ and 5.3×10⁷ for m = 12, 40, 80. It is 2.2×10⁸ at (12, 3). The largest finite element is about 1.5×10⁶.
-  - **At (40, 3) every r_in.w2 gradient element is NaN, not inf,** in Q3b and in all three Q3d repeats, each with a bitwise-identical forward. Same at (80, 3) in Q3b. Two other single runs of the same cell were finite: Q3c D, and Q3e under `torch.autograd.detect_anomaly`, which therefore could not name the op. The NaN is intermittent.
-- That is not geometric growth to bf16's 3×10³⁸ ceiling. A NaN source inside the bf16 backward on the XPU (an inf − inf, or a kernel) fits better. **Cause not isolated.**
-- **The discriminating fp32 run on the CPU (Q3d `--device cpu --dtype fp32`, capped scope): finite at both cells.**
-  - (12, 1): r_in.w2 norm 1.09×10⁴ (largest element 294), against about 4×10⁷ in bf16 on the B70.
-  - (40, 3): norm 8.8×10⁴ (largest element 2.4×10³), no NaN, no inf.
-  - So in fp32 the gradient grows about 8× from (12, 1) to (40, 3). That is ordinary growth, nothing like overflow. **The bf16 B70 backward is about 4,000× larger at (12, 1) and intermittently NaN at (40, 3). Both point at the bf16 backward on the XPU, not at the training objective.**
-- **What it means for the work order:** the ratified training order (warm-start, then end-to-end CE through every round) is not ruled out. It needs a backward the B70 computes sanely: fp32 through the backward, or at least through attention. F-1 below asks for a ruling. The memory figures in Q3 are bf16 and would have to be remeasured for that path.
+- **bf16 itself inflates the gradient.** r_in.w2 gradient norm at (12, 1), identity links, one item (Q3d):
+
+  | Device, dtype | Norm |
+  |---|---|
+  | CPU fp32 | 1.09×10⁴ |
+  | B70 bf16 | about 4×10⁷ |
+  | CPU bf16 | 7.2×10⁹ |
+
+  At (40, 3), CPU fp32 is finite with norm 8.8×10⁴ (about 8× the (12, 1) value: ordinary growth). The bf16 forward losses differ from fp32 as well (5.29 CPU bf16, 10.03 B70 bf16, 11.23 CPU fp32), so bf16 moves the trajectory, not only the gradient.
+- **The B70's NaN depends on process history.** At (40, 3), every r_in.w2 gradient element is NaN (not inf) in each of the 7 backwards that followed an earlier backward in the same process: Q3b at (40, 3) and (80, 3), the first Q3d ×3, and repeats 2–3 of the second Q3d. All 3 that were the first backward in their process were finite: Q3c D, Q3e and repeat 1 of the second Q3d. The last of these had norm 1.7×10²⁶. The forward was bitwise identical throughout. So state carried between backwards in one process turns an already enormous bf16 gradient into NaN. `detect_anomaly` (Q3e) could not name the op, because its run was a first backward and stayed finite. **Cause not isolated.** Training is thousands of backwards in one process, so this matters whatever precision is chosen.
+- **What it means for the work order:** the ratified training order (warm-start, then end-to-end CE through every round) is not ruled out by this evidence. The fp32 CPU gradients are sane. But on the B70 it needs (a) a backward in fp32, or at least not bf16, which does not fit beside the resident service (above), and (b) the carried-state NaN isolated first. F-1 asks for the ruling.
 
 **Compute:**
 - At the measured checkpointed step times, one training pass over 1,000 items through all nine cells is about 375 s per item, **about 104 hours per epoch**, before dev evaluation.
@@ -195,8 +201,8 @@ Schema: finding · where · type · recommendation · decision-needed.
 
 | # | Finding | Where | Type | Recommendation | Decision |
 |---|---|---|---|---|---|
-| F-1 | End-to-end CE gradients in bf16 on the B70 are about 4,000× the fp32 CPU gradients at (12, 1), and intermittently NaN (not inf) at (40, 3) and (80, 3). In fp32 on the CPU they are finite at (40, 3) (norm 8.8×10⁴). The op was not isolated: anomaly mode made the run finite | Q3b, Q3c D, Q3d (xpu and cpu-fp32), Q3e | risk | Rule the training precision before §1: fp32 backward (or fp32 attention) on the B70, then remeasure Q3's memory and time for it. Truncated BPTT is not indicated by this evidence | **yes** |
-| F-2 | The latent loop amplifies ulp-level arithmetic differences into O(1) loss differences. Sources: the non-deterministic fp32 link GEMMs, the backward, and a deterministic train-mode vs eval-mode forward difference (loss 9.18 vs 7.05 at identity). Same-seed retraining gave 1.000 against 0.938 at n=16 and different adapter hashes | Q3c, Q3d, Q2 reruns | risk | (a) Evaluate in the same autograd mode and code path the links were trained in, or show the gap closes once trained. (b) Invariant 9: measure the spread per cell at the matrix's n (at least 3 reruns of each frozen cell on dev). (c) Store every frozen adapter's weights outside git with the hash in the ledger, because retraining will not reproduce them. (d) Consider bf16 links, or deterministic GEMM settings, if the XPU offers them | **yes** |
+| F-1 | Two problems with bf16 end-to-end CE gradients. (1) bf16 itself inflates them by 10³–10⁶ against fp32 at (12, 1) (CPU bf16 7.2×10⁹, B70 bf16 4×10⁷, CPU fp32 1.09×10⁴). (2) On the B70, every backward after the first in a process is NaN at (40, 3) (7 of 7), while first backwards are finite (3 of 3, up to 1.7×10²⁶). fp32 on the CPU is finite at (40, 3). Op not isolated | Q3b, Q3c D, Q3d (xpu, cpu-fp32, cpu-bf16), Q3e | risk | Rule the training precision before §1. An fp32 backward on the B70 needs about 12–13 GiB (estimate), so the resident model must be off for each training run: that is the window asked for. Isolate the carried-state NaN on the B70 before relying on it for training. Truncated BPTT is not indicated by this evidence | **yes** |
+| F-2 | The latent loop amplifies small arithmetic differences into O(1) loss differences. Sources on the B70: the non-deterministic fp32 link GEMMs; the backward; and, deterministically, the frozen base computing differently when its input requires grad (loss 9.18 vs 7.05 at identity). The last is absent on the CPU. Same-seed retraining gave 1.000 against 0.938 at n=16 and different adapter hashes | Q3c, Q3d, Q3f, Q2 reruns | risk | (a) Evaluate frozen adapters on the B70 with the same input-requires-grad state as training, or measure the train/eval gap per cell and report it. (b) Invariant 9: measure the spread per cell at the matrix's n (at least 3 reruns of each frozen cell on dev). (c) Store every frozen adapter's weights outside git with the hash in the ledger, because retraining will not reproduce them | **yes** |
 | F-3 | Training cost: about 104 h per epoch across nine cells at 1,000 items (batch 1, checkpointed) | Q3 table | scope-question | Cut items per cell, optimise checkpointing (one consolidated K/V tensor per prefix instead of chunk lists), or use both cards. The architect sets the budget | **yes** |
 | F-4 | Sealed items will collide with dev: template 2 ignores the name and has only 640 distinct questions (272,540 in total); about 37–40 of 400 sealed items repeat a dev question. Seed 0's own first 1,200 items hold 52 duplicates. The WO's "expected 0" cannot hold | `rung1_5_trained_bridge/gen_synth.py:13-14`; `SYN-WO-1000.md:29` | risk | The architect's sealed generator drops exact dev duplicates, and `score_sealed` reports collisions as designed. Better: widen template 2 (add the name, wider ranges) before the dev split is committed, since even de-duplicated template-2 items reuse number pairs seen in training | **yes** |
 | F-5 | NL hand-off is at the ceiling (0.995). Transmission (vs floor) and compounding (vs round 1) are unaffected; against NL a latent cell can only match accuracy and win on tokens and time | Q6 | note | None beyond the decision rule as written | no |
@@ -213,7 +219,7 @@ Schema: finding · where · type · recommendation · decision-needed.
 Severity: H high, M medium, L low. "Fixed" means fixed on this branch with a test or a rerun as proof.
 
 **High**
-- **H1 — naive vs ckpt mismatch on the B70.** Explained by measurement (Q3c): non-deterministic fp32 link GEMMs, amplified by the loop. fp32 on the CPU is bit-identical. F-2.
+- **H1 — naive vs ckpt mismatch on the B70.** Explained by measurement (Q3c, Q3f): non-deterministic fp32 link GEMMs and the XPU's requires-grad forward path, amplified by the loop. fp32 on the CPU is bit-identical. F-2.
 - **H2 — no ledger entry is rerunnable** (SHA read at the end, uncommitted code, no code hash or env). **Fixed** from `c28ba4d`; the older entries are noted in F-10.
 - **H3 — sealed/dev collisions.** Open: F-4, decision needed.
 - **H4 — unkeyed chain.** Every attack the WO named fails loudly (flipped byte, deleted line, reordered lines, edited field, truncation, deleted or replaced shard, data after the seal). The full re-hash, smuggled tensor, `../` shard path and malformed line attacks were **fixed** (tests added), and the seal is anchored in the ledger. The key is open: F-11.
@@ -252,6 +258,7 @@ Severity: H high, M medium, L low. "Fixed" means fixed on this branch with a tes
 4. The gold-ids and prefill-pair idioms repeat in four scripts. Helpers would add abstractions.
 5. `calib_scale` lives in `q3_memory.py` but serves Q3b and Q5. Moving it is relocation, not reduction.
 6. `common.greedy` is a device-aware twin of `test_a_v4.greedy_from_embeds`, which is fenced (SYN-WO-0100 owns it).
+7. Q3c–Q3f (`q3c_determinism.py`, `q3d_grad_repeat.py`, `q3e_nan_source.py`, `q3f_grad_mode.py`) repeat one setup block: load, item, prefill pair, calibrate, identity links. Not folded: they are spike diagnostics; fold into `common.py` if any survives into §1.
 
 ## Deviations from the work order
 
