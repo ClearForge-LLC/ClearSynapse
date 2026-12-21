@@ -1,0 +1,100 @@
+# ClearSynapse — Theory Map
+
+**Status:** draft for review, 2026-12-21. **Author:** Claude (co-architect). **Gate:** Scotty. **Read first:** `north-star.md`. **Read next:** `architecture.md`, `roadmap.md`.
+
+This document ties together the threads the project draws on and says, claim by claim, how much we actually know. It holds no rulings (those are in `architecture.md`) and no sequence (that is `roadmap.md`). It is the map the rungs are planned against.
+
+**Every claim carries a tag:**
+
+- **[measured]**: run in this repo; the result file or record is named.
+- **[cited]**: from a published source; the source is named, and **(abstract)** means only the abstract or a summary page was read, not the paper.
+- **[hypothesis]**: what we believe and intend to test. Not evidence.
+
+## 1. The goal, decomposed
+
+Scotty's goal (2026-12-21): improve an existing tunable light-to-mid model so it thinks in recursive hidden states instead of natural language, for much faster, far lower-token reasoning, with internal passes that compound until a small model is strong enough for local, sovereign inference.
+
+That goal rests on four separable levers and one outer discipline:
+
+| Lever | What changes | Saves |
+|---|---|---|
+| A. Latent thought sequences | The model feeds its last hidden state back as the next input embedding for several steps, instead of decoding a token | Decoded tokens; latency |
+| B. In-model depth recursion | A block of the model's own layers runs several times on the same position | Parameters (more compute per parameter, no extra tokens) |
+| C. Latent passing between agents | Agents hand each other hidden states or KV caches instead of text | Decode + re-encode at each hop |
+| D. Adapter tuning | Small trainable modules (bridges, LoRA) shape A–C while the base stays frozen | Training cost; reversibility |
+| E. Outer improvement loop | A harness that improves the system around the model, scored on sealed held-out work | Keeps A–D honest |
+
+A and B are two different meanings of "recursive hidden states". A recurses along the sequence (thinking time without tokens). B recurses through depth (more thinking per token without more parameters). They can be combined, and the project should not let one word hide the difference.
+
+## 2. Lever A: latent thought sequences
+
+- **[cited]** Coconut ("Chain of Continuous Thought", Hao et al., Meta, arXiv:2412.06769) feeds the last hidden state back as the next input embedding and trains it with a curriculum that replaces written reasoning steps with latent ones. It reports better results than written chain-of-thought on logical reasoning that needs search and backtracking, with fewer tokens, but not better on arithmetic word problems at small scale. **(abstract and our earlier reading; numbers not re-checked for this document)**
+- **[cited]** RecursiveMAS (arXiv:2604.25917) uses an inner link, a two-layer residual projection `h + W2·σ(W1·h)`, to map last-layer hidden states back into embedding space so one model can roll out a sequence of latent thoughts (stable around m≈80). It warm-starts that link with a cosine loss to the answer embeddings, then trains end to end, and reports gains that grow with recursion rounds (+3.4, +6.0, +7.2 points over 1–3 rounds). See `CREDITS.md`.
+- **[measured]** Without training, a latent hand-off does not carry reasoning on Granite 3.3 2B: soft-token hand-off keeps easy-task competence but does not reproduce chain-of-thought gains, and restoring the answer cue does not rescue it (`experiments/rung1_nl_vs_latent/`, v1–v4).
+- **[measured]** A trained bridge passing **one** vector **once** collapses wherever the receiver needs it: lone vector 0/24; masked receiver 0/16 (floor 0.062); cosine warm-start aligns representations (held-out cosine 0.079 → 0.760) but decodes the wrong number; warm-start then CE 0/16; a sequence of 12 thoughts added to the masked receiver 0/16 (`experiments/rung1_5_trained_bridge/seq_additive.json`; the other runs' result files are on the Precision, not yet in git, see `architecture.md` §2). All on 2B, CPU, small n.
+- **[measured]** In the full-context lane the trained bridge learns cleanly but adds about nothing over the receiver's own context (+0.083 on 12 items, one flipped row).
+- **[hypothesis]** The collapse is a property of what we built, not of the mechanism: one vector and one round is the most degenerate deployment of RecursiveLink. The three axes we have not exercised together are sequence length near m≈80, recursion rounds, and enough n and model capacity to see a signal. **This is what Phase 1 tests**, and it is the most important open question in the project.
+
+## 3. Lever B: in-model depth recursion
+
+- **[cited]** Recurrent-depth models (Geiping et al., arXiv:2502.05171) iterate a block of layers at test time and get better at reasoning benchmarks as the iteration count rises. Their model was trained from scratch at a scale (hundreds of billions of tokens) far beyond one B70. **(abstract)**
+- **[cited]** Retrofitting recurrence into an *existing* small model works on controlled tasks (Shapiro, arXiv:2608.11233, July 2026): Qwen2.5-0.5B split into prelude, a weight-tied 12-layer recurrent block and coda, with an identity-biased re-entry gate so one loop reproduces the base exactly. A full-block arm (~181M trainable) and a LoRA-only arm (~6M trainable) both reached about 84% on a synthetic multi-step task where the dense 0.5B scored 28% direct and 72% with a written scratchpad. At depths 11–14 the looped model scored 53% against 2.5% for the scratchpad, and answered about 7.6× faster. It extrapolated to about 1.5× the trained depth. Learned halting failed (forced depth only), and learning a second skill alongside erased the first. Single seed on key arms; synthetic and templated tasks only. **(summary page, not the full paper)**
+- **[hypothesis]** Lever B is the closer fit to Scotty's goal than lever A: it keeps one model, needs only small adapters (north-star invariant 7: one loop at identity means "off is unchanged"), and its savings show up directly as latency. It is also untested here. Phase 3 is where it gets its first honest run.
+- **[hypothesis]** The retrofit paper's retention failure is a warning for us: adapters taught a second job may erase the first. Any multi-skill tuning needs a retention check on the sealed set.
+
+## 4. Lever C: latent passing between agents
+
+- **[cited]** RecursiveMAS's outer link transfers latent state between agents and is co-trained with the inner link in an inner–outer loop; it reports +8.3% accuracy, up to 2.4× speed-up and up to 75.6% fewer tokens across nine benchmarks. Only the last agent emits text.
+- **[cited]** LatentMAS (Zou et al., arXiv:2511.20639, ICML 2026) is **training-free**: agents generate latent thoughts from last-layer hidden states and share them through a latent working memory (KV caches), and it reports up to 14.6% higher accuracy, 70.8–83.7% fewer output tokens and about 4× faster inference across nine benchmarks. **(abstract)**
+- **[measured vs cited — divergence, stated plainly]** LatentMAS reports training-free latent collaboration working; our Rung 1 found no training-free readout. **[hypothesis]** The deployments differ: LatentMAS keeps the receiver's own context and adds the sender's thoughts as working memory (additive, many positions, larger models), while Rung 1 handed over a soft-token stream in place of written reasoning on a 2B model. We have not tested a LatentMAS-style shared KV working memory. It is cheap to try (no training) and belongs in the Phase 1 matrix as a reference arm if VRAM allows.
+- **[cited]** A trained bridge is bespoke to one model, version and size; two different models do not share a latent space, so cross-model passing needs a learned map. vec2vec (arXiv:2505.12540) shows embeddings can be translated without paired data, which we treat as a **security** finding (north-star invariant 4), not a feature.
+
+## 5. Lever D: adapter tuning
+
+- **[cited]** Both RecursiveMAS's links and the retrofit paper's LoRA arm train a small fraction of parameters with the base frozen, and both report this is enough for their mechanism. RecursiveMAS reports its training cost below LoRA or full fine-tuning. **(abstract-level for the cost claim)**
+- **[measured]** In our own pilots, a frozen Granite 2B plus a residual-MLP bridge trains cleanly on CPU in minutes, but teacher-forced loss fell while free-running decode collapsed. Loss is not evidence (north-star invariant 1).
+- **[hypothesis]** Freezing the base and training only adapters is what makes this affordable on one B70 and what keeps every change removable. Full fine-tuning is out of scope until a phase gate shows adapters are the binding limit.
+
+## 6. Lever E: the outer improvement loop (Sinapi, Recurva)
+
+- **[cited]** Recurva (Xu et al., arXiv:2612.29132, December 2026) is infrastructure for recursive self-improvement built as nested loops: each layer improves the layer beneath it and is scored by running it. It separates method-visible feedback from a sealed held-out evaluation and keeps immutable snapshots and event logs. Its case study (Harness², a two-layer harness improver) raised CyberGym reproduction from 28.47% to 42.87% but found no significant gain on a second benchmark. **Its central lesson: inner-loop updates overfit the visible feedback and do not carry to held-out tasks.** **(abstract and summary page; code not yet released at time of writing)**
+- **[measured, elsewhere]** Sinapi (ClearForge-LLC/sinapi) is live on the Sinapi Dell as Scotty's self-building harness: a frontier engine grows its own harness inside hard edges. It is an outer loop over a *harness*, not over model weights.
+- **[hypothesis]** ClearSynapse and Sinapi meet at one seam: Sinapi calls models through Furnace's router by role name. A ClearSynapse model that earns a role can be swapped in behind that name without Sinapi changing. ClearSynapse's own tuning is an inner loop and must obey Recurva's lesson: its sealed set is generated and scored outside the builder's reach (north-star invariant 2, `architecture.md` §5.3).
+
+## 7. The compounding hypothesis
+
+**[hypothesis]** Internal recursive passes compound: accuracy on hard items keeps rising with the number of latent rounds (lever A) or loops (lever B), past the depth the model was trained on, while tokens stay flat, until a light-to-mid model matches or beats its own written chain of thought at a fraction of the cost.
+
+What supports it: RecursiveMAS's gains growing over three rounds [cited]; recurrent-depth models improving with test-time iterations [cited (abstract)]; the retrofit paper extrapolating to about 1.5× trained depth [cited (summary)].
+
+What cuts against it: our every single-round variant collapsed [measured]; the retrofit paper's extrapolation is bounded and its learned halting failed [cited (summary)]; Coconut did not beat written reasoning on arithmetic at small scale [cited (abstract)]; Recurva's inner loops overfit [cited (abstract)].
+
+**What would falsify it here:** on the sealed set, accuracy at round (or loop) 3 is not higher than at round 1, with a confidence interval that excludes zero, for any configuration in a pre-registered matrix. Phase 1 (lever A) and Phase 3 (lever B) each carry this test with the stopping rule fixed before the first run (`roadmap.md`).
+
+## 8. The audit substrate and the drift observer
+
+- **[design, from this repo]** Capture every latent hop off the hot path: hash the raw tensor at capture, store provenance and cheap anchors (a top-k vocabulary shadow and an optional one-line sender note), and decode later, on demand, offline. This decouples capture from interpretation and is what lets the loop stay latent with no encode/decode cost per pass (Scotty, 2026-12-21). Detail: `architecture.md` §5.
+- **[measured]** The top-k vocabulary shadow is computable today: `cache_states.py` already stores one beside each cached state.
+- **[hypothesis]** The shadow and provenance give a useful audit before any faithful decoder exists, and the audit sharpens on its own as the bridge improves.
+- **[hypothesis]** A tiny probe on the worker's hidden states can predict eventual degradation early enough to ground the loop only when needed (`docs/drift-observer.md`). Labels are the hard part: induce drift with long ungrounded runs and label by final outcome.
+- **[measured, elsewhere — design caution]** A decodable store is the most sensitive artifact the project makes; it becomes more readable as our own decoder improves (north-star invariant 4).
+
+## 9. Open theory questions
+
+| Question | Why it matters | Settled by |
+|---|---|---|
+| Does sequence + recursion + scale clear the masked-receiver floor on a 2B model? | It decides whether lever A is alive at our scale | Phase 1 matrix, sealed set |
+| Does a LatentMAS-style training-free KV working memory beat our Rung 1 arrangement? | If yes, lever C may not need training at all for same-model agents | Phase 1 reference arm |
+| Does a retrofitted looped block help on tasks Scotty cares about, not only synthetic depth tasks? | Lever B's published evidence is synthetic | Phase 3, on the own-task baseline |
+| Do levers A and B combine, or compete for the same capacity? | Decides the end-state architecture | After Phases 1 and 3 |
+| Can drift be labelled cheaply enough to train the probe? | The long-form claim rests on it | Phase 4 spike |
+
+## 10. Amendments
+
+| Date | Change | Reason |
+|---|---|---|
+| 2026-12-21 | Created. | Revival of ClearSynapse; the threads it draws on were scattered across the README, `CLAUDE.md`, the 2026-06 docs and the main chat. |
+
+## 11. Provenance
+
+Written 2026-12-21 by Claude (Opus 5.5) in the revival thread. Sources read that day: this repo's README, `CLAUDE.md`, `CREDITS.md`, all of `docs/`, the Rung 1.5 scripts' headers; the arXiv abstract page for LatentMAS (2511.20639); summary pages for Recurva (2612.29132) and the recurrent-depth retrofit paper (2608.11233); search results confirming Coconut (2412.06769) and Geiping et al. (2502.05171). Statements tagged **(abstract)** or **(summary)** were not checked against the full paper; check them before any of them carries a ruling.
