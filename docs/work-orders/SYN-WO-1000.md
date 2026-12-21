@@ -14,7 +14,7 @@
 
 1. **Environment.** Create `~/clearsynapse-run/.venv` with uv, pinning the PyTorch XPU build already proven on this B70 (`torch 2.14.1+xpu`, see `architecture.md` §2) and a matching transformers. Load `ibm-granite/granite-3.3-2b-instruct` at a recorded revision in bf16 on `xpu`. On 20 fixed synthetic items, compare greedy outputs and final-layer logits against the same model in fp32 on CPU. Report the token match rate and max absolute logit difference. Record the exact package versions.
 2. **Port honesty.** Run the June `seq_additive` configuration (M=12, masked receiver, CE through the frozen base) on the B70 through new code paths (environment-variable run directory, no `/tmp`). It must reproduce the CPU collapse (transmission ≈ 0), or the difference must be explained. A harness that cannot reproduce a known result cannot be trusted with an unknown one.
-3. **Memory.** Re-measure free B70 memory at the time of the spike. Measure peak memory for the largest cell (m=80 latent steps, 3 rounds, CE back-propagated through the frozen base into the adapters, batch size 1), with and without gradient checkpointing. Say plainly whether the full matrix fits beside the resident inference service. **If it does not fit, report the measured need and stop; do not take the service down for training** (§7).
+3. **Memory.** Re-measure free B70 memory at the time of the spike. Measure peak memory for the largest cell (m=80 latent steps, 3 rounds, CE back-propagated through the frozen base into the adapters, batch size 1), with and without gradient checkpointing. Say plainly whether the full matrix fits beside the resident inference service, and whether the Precision's A1000 would hold any cells better. **If it does not fit, report the measured need and the window you would ask for, and stop; the take-down waits for Scotty's okay of that window** (§7, §9).
 4. **What a round is.** From RecursiveMAS (arXiv:2604.25917, §3–4) write a one-page spec of a recursion round for our two roles (sender with the full question, receiver with the numbers masked): what each role generates, what the inner link and outer link carry, what the receiver keeps (its own context, with thoughts added, never replaced), how round r+1 starts from round r, and where text is finally emitted. Include the training order: inner-link cosine warm-start, then end-to-end CE. Cite paper sections. Where the paper is ambiguous, state the choice and why. This spec goes in the PR and becomes a ratified decision.
 5. **Capture.** Implement the capture tap, background writer and `verify` per `architecture.md` §5.1–5.2. Measure loop wall-clock with capture on and off for the largest cell. Show that numbers produced with capture on equal those with capture off (capture must not perturb the computation).
 6. **Plain-language hand-off arm.** Implement the NL baseline: the sender writes its reasoning as text, the masked receiver reads it with its masked question. Report dev-split accuracy, decoded tokens and wall-clock, beside the masked floor and the full-context ceiling.
@@ -51,7 +51,7 @@
 
 ## 4. Scope fence — not in this work order
 
-- Taking Furnace's inference service down for a training run (pending Scotty's ruling; short benchmark checks under his 2026-11-07 ruling are fine, and the service must be running again afterwards).
+- Taking Furnace's resident model off the B70 outside a window Scotty has okayed for that run (§9). Inside an okayed window: log the take-down and the restore, and put the model back the moment the run ends. Short benchmark checks under his 2026-11-07 ruling are fine, and the service must be running again afterwards.
 - Any change to Furnace itself: system packages, drivers, services, firewall, router, tmux wiring. Those go to the furnace777 repo with its architect.
 - A different base model, a larger model, or the depth-recursion retrofit (P3).
 - Any configuration beyond the nine cells and three reference arms; the LatentMAS reference arm unless ratified after the spike.
@@ -83,7 +83,7 @@ Write `FEEDBACK.md` on the branch: what you found, questioned, and deliberately 
 
 ## 7. Flag-and-stop conditions — park the branch and ask
 
-- The largest cell does not fit in the free B70 memory, or any step would need the inference service down for more than a short benchmark.
+- The largest cell does not fit in the free B70 memory and no window has been okayed, or any step would need the resident model off the card outside an okayed window.
 - Any change to Furnace's system configuration seems necessary.
 - The port does not reproduce the June collapse and the cause is not found.
 - A capture artifact, tensor or checkpoint is about to land in git.
@@ -104,7 +104,7 @@ Write `FEEDBACK.md` on the branch: what you found, questioned, and deliberately 
 ```
 Fetch and branch feat/syn-wo-1000-rung15r from current main of ClearForge-LLC/ClearSynapse (expect the merge of the revival docs PR at HEAD; check it). Your work order is docs/work-orders/SYN-WO-1000.md; read it, then north-star.md, architecture.md §2-§7 and roadmap.md P1. Cadence: SPIKE FIRST, THEN STOP. Answer §0 questions 1-7 with measured proof and park the branch for ratification; do not start §1.
 
-Ratified context you should not relitigate: Granite 3.3 2B stays the model (continuity with every prior result); the B70 is shared with Furnace's resident inference service, so fit in free memory and do not take the service down for training (short benchmark checks are fine and the service must be running afterwards); you never generate or score the sealed split; capture is on from the first run, outside any git tree, synthetic content only.
+Ratified context you should not relitigate: Granite 3.3 2B stays the model (continuity with every prior result); the B70 is shared with Furnace's resident inference service: fit in free memory, and if you can't, stop and ask for a window (Scotty okays it; take-down and restore logged, model back the moment the run ends; the Precision's A1000 is also allowed); you never generate or score the sealed split; capture is on from the first run, outside any git tree, synthetic content only.
 
 Invariants in play: 1, 2, 3, 4, 6, 7, 8. Flag-and-stop list is §7. Do not change Furnace's system config.
 
@@ -115,4 +115,6 @@ Close with the adversarial pass on what you built, the reduction pass, then FEED
 
 | Date | Item | Ruling |
 |---|---|---|
+| 2026-12-21 | B70 room (Scotty, voice call, 17:58Z) | If the largest cell does not fit in the free B70 memory, a run may take the resident model off the card, but only inside a window Scotty has okayed for that run, with the take-down and restore logged, and the model put back the moment the run ends. Nothing leans on the resident model live yet. The Precision's A1000 (8 GiB, lightly used) may be used instead where it fits better. Recorded in `architecture.md` §6. |
+| 2026-12-21 | Own-task baseline (Scotty, voice call, 17:58Z) | Agreed: a scored slice of Furnace's model test suite plus code-with-tests tasks from his repos, frozen before the first run, with a held-back chunk that is never tuned against. This governs SYN-WO-1100, not this work order's synthetic matrix; recorded here so the builder does not reuse Furnace suite items as dev data. Recorded in `architecture.md` §6. |
 | — | Spike findings | (pending) |

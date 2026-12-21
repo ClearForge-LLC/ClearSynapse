@@ -29,8 +29,8 @@ P0 steering docs ──► P1 B70 rig + Rung 1.5R ──┬─► P2 channel swa
 - **Where the risk concentrates: Phase 1's scoring.** Everything before it fails loudly. Phase 1 is where a bug or a soft rule produces a confident wrong answer, the exact failure this project exists to prevent (north-star invariants 1 and 2). It gets the pre-registered decision rule, the architect-held sealed split and the closest review.
 - **What runs in parallel:** SYN-WO-0100 (evidence spine, CPU work) beside SYN-WO-1000. SYN-WO-1100 (own-task baseline) beside SYN-WO-1000 once Scotty defines the tasks. P3 does not wait for P1's verdict, only for its rig and the target-model ruling.
 - **Human-track work, most likely to block while everyone watches code:**
-  - Scotty's ruling on B70 time: may a training run hold the inference service down, and when (`architecture.md` §8). Blocks any Phase 1 cell that does not fit beside the resident model.
-  - Scotty's definition of "his own tasks" for the baseline. Blocks SYN-WO-1100.
+  - B70 time: **ruled** (`architecture.md` §6). A run that does not fit beside the resident model still needs Scotty to okay its window before it runs.
+  - His own tasks for the baseline: **ruled** (`architecture.md` §6). SYN-WO-1100 can now be written; its frozen task list is his to see before the first run.
   - Scotty's choice of the target light-to-mid model. Blocks P3.
   - Encryption at rest and a dedicated reader for the capture store. Blocks any non-synthetic capture (P2 onward).
   - Licence and publication. Blocks nothing in the build.
@@ -63,7 +63,7 @@ P0 steering docs ──► P1 B70 rig + Rung 1.5R ──┬─► P2 channel swa
 
 **Work orders:**
 - **SYN-WO-1000** — B70 rig, NL baseline and the Rung 1.5R matrix, capture built in. Spike first. File: `docs/work-orders/SYN-WO-1000.md`.
-- **SYN-WO-1100** — own-task baseline: score one or two tunable candidate models in plain language on the task set Scotty defines (tokens, latency, accuracy), so every later latent claim on his work has a number to beat. Not written; waits on his definition.
+- **SYN-WO-1100** — own-task baseline: score one or two tunable candidate models in plain language (tokens, latency, accuracy) on the ruled task set (`architecture.md` §6: a scored slice of Furnace's model test suite plus code-with-tests tasks from his repos, frozen before the first run, with a sealed held-back chunk), so every later latent claim on his work has a number to beat. Not yet written.
 
 **Pre-registered decision rule (fixed now, before any sealed run):**
 - **Transmission is shown** if at least one matrix cell's sealed accuracy beats the masked floor by **≥ +0.10 absolute**, with the lower end of its paired-bootstrap 95% interval above zero, on **n ≥ 400** sealed items.
@@ -138,6 +138,8 @@ P0 steering docs ──► P1 B70 rig + Rung 1.5R ──┬─► P2 channel swa
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-21 | Own-task item in §3 and SYN-WO-1100 updated to the ruled task set. | Scotty's voice-call answer, 2026-12-21; ruling in `architecture.md` §6. |
+| 2026-12-21 | B70-time item in §3 marked ruled. | Scotty's voice-call answer, 2026-12-21; ruling recorded in `architecture.md` §6. |
 | 2026-12-21 | Created. | Revival of ClearSynapse. The repo had a list of next steps in `rig-gameplan.md` but no phases, dependencies or gates. |
 
 ## 8. Provenance

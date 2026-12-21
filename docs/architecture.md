@@ -31,7 +31,7 @@ Measured by Claude through the Precision's command connector and `ssh furnace-fo
 | Assumed (where) | Measured | Why it matters |
 |---|---|---|
 | CPU-only until the GPU is installed (`CLAUDE.md`) | The A1000 is installed on the Precision and the B70 runs on Furnace | The standing CPU-only constraint is retired; the rig moves to Furnace (§6) |
-| The 8 GB A1000 is the binding wall (`rig-gameplan.md`) | On Furnace the wall is **free** B70 memory: 7.7 GiB beside the resident model, about 30 GiB only if the service is taken down | Memory planning must start from 7.7 GiB, and any run that needs more is a scheduling question for Scotty (§8) |
+| The 8 GB A1000 is the binding wall (`rig-gameplan.md`) | On Furnace the wall is **free** B70 memory: 7.7 GiB beside the resident model, about 30 GiB only if the service is taken down | Memory planning must start from 7.7 GiB, and any run that needs more needs a window Scotty okays (§6) |
 | "Finish Rung 1.5" is the next step (revival brief) | Rung 1.5's single-round arc **closed** on 2026-06-08: every variant scored 0. What is open is recursion plus a longer sequence plus scale | The first work order is a new, pre-registered recursion test, not a continuation of the old pilots (`roadmap.md` P1) |
 | Rung 1.5 is auditable from the repo (implied by the README) | Five of six decisive results live only on the Precision; two have no result file anywhere | Evidence hygiene is its own work order (`roadmap.md` SYN-WO-0100) |
 
@@ -127,10 +127,11 @@ Each phase's stopping and success rule is fixed in its work order before the fir
 |---|---|---|
 | Where experiments run | Furnace, as `forge`, on the B70 through PyTorch XPU, in a project venv at `~/clearsynapse-run/.venv` built with uv | Furnace is the fleet's model training and inference box by Scotty's 2026-09-19 role split; the Precision stays production. The XPU path is proven on this machine (§2). |
 | Which PyTorch | Pin the version already proven on the B70 (`torch 2.14.1+xpu`) and a matching transformers; record both in the ledger | A version that works on this exact driver stack is worth more than the newest one |
-| Sharing the B70 | Runs fit inside the free memory beside the resident service by default (7.7 GiB measured). Taking the service down is allowed for tests and benchmarks under Scotty's 2026-11-07 ruling, and the builder must bring it back. **A run that needs the service down for hours waits for Scotty's answer** (§8) | The service feeds other agents; a long training run is not obviously a "test" |
+| Sharing the B70 | Runs fit inside the free memory beside the resident service by default (7.7 GiB measured). **A run that needs more may take the resident model off the B70, but only inside a window Scotty has okayed for that run, with the take-down and the restore logged, and the model put back the moment the run ends** (Scotty, voice call, 2026-12-21). Short benchmark checks stay under his 2026-11-07 ruling. The Precision's A1000 (8 GiB, lightly used) is also open to this work where it fits better (same call). | Without this the research is capped at whatever fits beside the resident model. Scotty confirmed nothing leans on the resident model live yet, so a bounded, logged window costs nothing in service; the window and the log keep it bounded as callers arrive. |
 | Phase 1 model | Granite 3.3 2B instruct, the model behind every prior result | Changing model and mechanism together would leave any result uninterpretable. The target light-to-mid model is a separate choice (§8) |
 | Phase 1 mechanism | Paper-faithful RecursiveLink first (latent sequences, additive receiver, recursion rounds, warm-start then end-to-end), before the depth-recurrence retrofit | It is the open axis of a rig that already exists, and the cheapest decisive test. Lever B gets its own phase (`theory-map.md` §3) |
 | Phase 1 task family | Easy synthetic arithmetic with a masked receiver, as in Rung 1.5 | It is the 2B model's headroom regime and the masked receiver forces real transmission; GSM8K has no headroom at 2B (measured in June) |
+| Own-task baseline (SYN-WO-1100 onward) | Two sources: an automatically scored slice of Furnace's existing model test suite, and code-with-tests tasks drawn from Scotty's own repos. **The set is frozen before the first run, and a held-back chunk is sealed and never tuned against** (scored only as §5.3 describes). | Scotty agreed on a voice call, 2026-12-21. Without the freeze and the held-back chunk the scores drift toward whatever was trained on, which is the Recurva failure (north-star invariant 2). |
 | The NL baseline in Phase 1 | The sender writes its reasoning as text and the masked receiver reads it | That is the plain-language version of exactly the hand-off the latent arm makes, so the token and accuracy comparison is like for like (invariant 1) |
 | Capture format | JSONL hash chain plus safetensors shards, outside git | Simple, inspectable, verifiable with standard tools |
 | Work-order ids | Prefix `SYN`, scheme `SYN-WO-PSNN[a]` as defined in the repo-genesis skill | `CS` and `CSR` are already taken by other ClearForge repos |
@@ -148,9 +149,7 @@ Each phase's stopping and success rule is fixed in its work order before the fir
 
 | Question | Decider | Blocks |
 |---|---|---|
-| May a ClearSynapse training run take Furnace's inference service down for longer than a benchmark, and if so in what window? | Scotty | Any Phase 1 cell that does not fit in 7.7 GiB |
 | Which light-to-mid model is the long-term target? (Candidates should be dense or MoE models with clean, open weights that the B70 can hold for adapter training, e.g. a 4–8B Qwen or Granite.) | Scotty, from an architect shortlist after Phase 1 | Phase 2 own-task baseline and Phase 3 |
-| What are "his own tasks" for the baseline? Proposal: an oracle-scored subset of Furnace's existing role gauntlet (agent, triage, coding) plus a small code-with-tests set from his repos | Scotty | SYN-WO-1100 |
 | Encryption at rest and a dedicated reader for the capture store | Scotty, on an architect proposal | Any non-synthetic capture (Phase 2 onward) |
 | Should Rung 2 be split into 2a (same-model multi-agent channel swap) and 2b (cross-model ClearAxon)? Proposed yes, as in `roadmap.md` | Scotty | Naming only; nothing is blocked |
 | Licence, and whether any of this goes public | Scotty | Any publication |
@@ -163,6 +162,8 @@ No governing external standard applies. The internal controls trace to north-sta
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-21 | §6 "Own-task baseline" ruled and its §8 question closed: Furnace test-suite slice plus code-with-tests from his repos, frozen before the first run, with a sealed held-back chunk. | Scotty, voice call, 2026-12-21 17:58Z, agreeing to the architect's recommendation. |
+| 2026-12-21 | §6 "Sharing the B70" ruled and its §8 question closed: a run may take the resident model off the B70 inside an okayed, logged window, restored at once; the A1000 is also allowed. | Scotty's answer on a voice call, 2026-12-21 17:58Z, agreeing to the architect's recommendation and adding that nothing leans on the resident model yet and the A1000 is available. |
 | 2026-12-21 | Created, with ground truth measured the same day. Took in the topology and surfacing-gate text from the 2026-06-05 north star (§4). | Revival of ClearSynapse; the repo had no architecture document. |
 
 ## 11. Provenance
