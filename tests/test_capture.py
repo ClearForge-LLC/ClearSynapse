@@ -263,3 +263,85 @@ def test_per_record_adapter_hash(tmp_path):
         w.tap(torch.ones(2), **{**KW, "step": 1}, adapter_sha256="after-epoch-4")
     recs = [json.loads(l) for l in lines(tmp_path / "run1.index.jsonl")[:-1]]
     assert [r["adapter_sha256"] for r in recs] == ["init", "after-epoch-4"]
+
+
+# ---- one test per verify/purge guard, each asserting that guard's own message (mutation pass) ------------
+def _recs(idx):
+    return [json.loads(l) for l in lines(idx)]
+
+
+def _write(idx, recs, rechain=True):
+    idx.write_bytes(b"\n".join(json.dumps(r, sort_keys=True, separators=(",", ":")).encode() for r in recs) + b"\n")
+    if rechain:
+        _rehash_chain(idx)
+
+
+def _problems(d):
+    r = verify(d, "run1")
+    assert not r.ok
+    return " | ".join(r.problems)
+
+
+def test_guard_chain_link(tmp_path):
+    from clearsynapse.capture import _record_hash
+    idx = make(tmp_path)
+    recs = _recs(idx)
+    recs[2]["prev_record_sha256"] = "f" * 64
+    recs[2]["record_sha256"] = _record_hash(recs[2])  # self-consistent record, broken link
+    _write(idx, recs, rechain=False)
+    assert "broken chain" in _problems(tmp_path)
+
+
+def test_guard_record_id_sequence(tmp_path):
+    idx = make(tmp_path)
+    recs = _recs(idx)
+    recs[1]["record_id"] = 7
+    _write(idx, recs)
+    assert "record_id 7 != 1" in _problems(tmp_path)
+
+
+def test_guard_shape_dtype(tmp_path):
+    idx = make(tmp_path)
+    recs = _recs(idx)
+    recs[0]["shape"] = [4, 3]
+    _write(idx, recs)
+    assert "shape/dtype mismatch" in _problems(tmp_path)
+
+
+def test_guard_data_after_seal(tmp_path):
+    idx = make(tmp_path)
+    recs = _recs(idx)
+    extra = dict(recs[0]); extra["record_id"] = 99
+    _write(idx, recs + [extra])
+    assert "data after seal" in _problems(tmp_path)
+
+
+def test_guard_seal_count(tmp_path):
+    idx = make(tmp_path)
+    recs = _recs(idx)
+    recs[-1]["record_count"] = 4
+    _write(idx, recs)
+    assert "seal mismatch" in _problems(tmp_path)
+
+
+def test_guard_unreferenced_shard_in_sealed_run(tmp_path):
+    make(tmp_path)
+    s = next(tmp_path.glob("run1.shard-*.safetensors"))
+    (tmp_path / "run1.shard-00099.safetensors").write_bytes(s.read_bytes())
+    assert "unreferenced shard files" in _problems(tmp_path)
+
+
+def test_guard_purge_only_exact_capture_names(tmp_path):
+    make(tmp_path, "old")
+    look_alike = tmp_path / "old.shard-x.safetensors.bak"
+    look_alike.write_text("not a capture shard")
+    idx = tmp_path / "old.index.jsonl"
+    ls = [json.loads(l) for l in lines(idx)]
+    ls[-1]["sealed_at_utc"] = (datetime.now(timezone.utc) - timedelta(days=100)).isoformat()
+    idx.write_bytes(b"\n".join(json.dumps(l).encode() for l in ls) + b"\n")
+    assert purge(tmp_path) == ["old"] and look_alike.exists()
+
+
+def test_guard_writer_run_id(tmp_path):
+    with pytest.raises(ValueError):
+        writer(tmp_path, run="a/../b")

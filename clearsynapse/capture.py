@@ -50,6 +50,7 @@ def _inside_git_tree(p: Path) -> bool:
 class CaptureWriter:
     def __init__(self, store_dir, run_id, *, content_class, retention_class="synthetic-90d", model_id,
                  model_revision, adapter_id=None, adapter_sha256=None, topk_fn=None, shard_size=64):
+        # belt-and-suspenders: the retention check below also refuses any other class; this names invariant 4's refusal plainly
         if content_class not in CONTENT_CLASSES:
             raise ValueError(f"capture refuses content_class={content_class!r}; allowed: {sorted(CONTENT_CLASSES)}")
         if not _RUN_ID.match(run_id):
