@@ -1,0 +1,60 @@
+{
+  "run_id": "q1-parity-cpu-fp32-20261221T182537Z",
+  "work_order": "SYN-WO-1000 spike",
+  "status": "completed",
+  "git_sha": "89a7055828cfad9fe9d840382ed38e76fa7d2baa",
+  "git_dirty": true,
+  "script": "q1_parity.py",
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "seeds": {
+    "items": 0,
+    "torch": 0
+  },
+  "config": {
+    "arm": "cpu-fp32",
+    "n": 20,
+    "max_new": 96,
+    "prefill": "cot (test_a_v4.build_prefill)",
+    "reference": "cpu-fp32",
+    "logit_space": "model output (after logits_scaling)"
+  },
+  "results": {
+    "reference": true,
+    "seconds": 333.9,
+    "mean_gen_tokens": 84.8,
+    "samples": [
+      {
+        "id": "s0-0",
+        "q": "Ben has 10 pens. Ben gets 18 more pens. How many pens does Ben have now?",
+        "gold": "28",
+        "decode": "To find out how many pens Ben has now, we need to add the number of pens he initially had to the number of pens he received. Ben started with 10 pens and got 18 more. So, we perform the addition:\n\n10 "
+      },
+      {
+        "id": "s0-1",
+        "q": "There are 9 boxes with 7 pens in each box. How many pens in total?",
+        "gold": "63",
+        "decode": "To find the total number of pens, we need to multiply the number of boxes by the number of pens in each box. \n\nNumber of boxes = 9\nNumber of pens per box = 7\n\nTotal number of pens = Number of boxes * "
+      },
+      {
+        "id": "s0-2",
+        "q": "Lily has 19 cards and gives away 3 cards. How many cards are left?",
+        "gold": "16",
+        "decode": "1. Lily starts with 19 cards.\n2. She gives away 3 cards.\n3. To find out how many cards she has left, subtract the number of cards given away from the initial number of cards: 19 - 3 = 16.\n\nFinal answe"
+      }
+    ]
+  },
+  "notes": null,
+  "written_at_utc": "20261221T182537Z"
+}

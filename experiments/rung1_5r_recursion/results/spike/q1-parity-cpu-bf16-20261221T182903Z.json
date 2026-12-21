@@ -1,0 +1,66 @@
+{
+  "run_id": "q1-parity-cpu-bf16-20261221T182903Z",
+  "work_order": "SYN-WO-1000 spike",
+  "status": "completed",
+  "git_sha": "89a7055828cfad9fe9d840382ed38e76fa7d2baa",
+  "git_dirty": true,
+  "script": "q1_parity.py",
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "seeds": {
+    "items": 0,
+    "torch": 0
+  },
+  "config": {
+    "arm": "cpu-bf16",
+    "n": 20,
+    "max_new": 96,
+    "prefill": "cot (test_a_v4.build_prefill)",
+    "reference": "cpu-fp32",
+    "logit_space": "model output (after logits_scaling)"
+  },
+  "results": {
+    "greedy_exact_items": "16/20",
+    "greedy_positional_token_match": 0.9758,
+    "first_divergence_positions": [
+      null,
+      63,
+      null,
+      null,
+      null,
+      63,
+      null,
+      null,
+      null,
+      31,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      41,
+      null,
+      null,
+      null
+    ],
+    "teacher_forced_max_abs_logit_diff": 0.5993,
+    "teacher_forced_mean_abs_logit_diff": 0.03116,
+    "teacher_forced_argmax_agreement": 0.9971,
+    "teacher_forced_positions": 1696,
+    "seconds": 202.7
+  },
+  "notes": null,
+  "written_at_utc": "20261221T182903Z"
+}

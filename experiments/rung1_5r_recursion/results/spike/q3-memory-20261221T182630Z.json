@@ -1,0 +1,227 @@
+{
+  "run_id": "q3-memory-20261221T182630Z",
+  "work_order": "SYN-WO-1000 spike",
+  "status": "completed",
+  "git_sha": "89a7055828cfad9fe9d840382ed38e76fa7d2baa",
+  "git_dirty": true,
+  "script": "q3_memory.py",
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "seeds": {
+    "items": 0,
+    "torch": 0
+  },
+  "config": {
+    "ramp": [
+      [
+        12,
+        1
+      ],
+      [
+        40,
+        1
+      ],
+      [
+        80,
+        1
+      ],
+      [
+        40,
+        2
+      ],
+      [
+        80,
+        2
+      ],
+      [
+        40,
+        3
+      ],
+      [
+        80,
+        3
+      ]
+    ],
+    "modes": "ckpt,naive",
+    "batch_size": 1,
+    "dtype": "bf16 base, fp32 links + AdamW",
+    "margin_gib": 0.75,
+    "item": "s0-1"
+  },
+  "results": {
+    "free_start_gib": 7.7,
+    "total_gib": 30.296,
+    "model_alloc_gib": 4.719,
+    "driver_drop_after_load_gib": 4.722,
+    "process_cap_gib": 6.95,
+    "scale": 0.0013708469468377538,
+    "mean_norm_emb_row": 0.9911374449729919,
+    "mean_norm_h_last": 723.0110168457031,
+    "cells": [
+      {
+        "m": 12,
+        "rounds": 1,
+        "mode": "ckpt",
+        "loss": 10.03331,
+        "peak_alloc_gib": 5.157,
+        "reserved_gib": 5.316,
+        "driver_free_drop_gib": 0.319,
+        "fwd_s": 1.4,
+        "bwd_s": 3.52,
+        "opt_s": 0.313,
+        "receiver_len": 117,
+        "sender_len": 105,
+        "hops": 25
+      },
+      {
+        "m": 40,
+        "rounds": 1,
+        "mode": "ckpt",
+        "loss": 11.37241,
+        "peak_alloc_gib": 5.379,
+        "reserved_gib": 5.404,
+        "driver_free_drop_gib": -0.554,
+        "fwd_s": 4.39,
+        "bwd_s": 12.32,
+        "opt_s": 0.004,
+        "receiver_len": 173,
+        "sender_len": 133,
+        "hops": 81
+      },
+      {
+        "m": 80,
+        "rounds": 1,
+        "mode": "ckpt",
+        "loss": 7.38529,
+        "peak_alloc_gib": 5.59,
+        "reserved_gib": 5.617,
+        "driver_free_drop_gib": 0.305,
+        "fwd_s": 11.68,
+        "bwd_s": 20.77,
+        "opt_s": 0.004,
+        "receiver_len": 253,
+        "sender_len": 173,
+        "hops": 161
+      },
+      {
+        "m": 40,
+        "rounds": 2,
+        "mode": "ckpt",
+        "loss": NaN,
+        "peak_alloc_gib": 5.493,
+        "reserved_gib": 5.641,
+        "driver_free_drop_gib": 0.344,
+        "fwd_s": 10.66,
+        "bwd_s": 22.91,
+        "opt_s": 0.008,
+        "receiver_len": 253,
+        "sender_len": 213,
+        "hops": 163
+      },
+      {
+        "m": 80,
+        "rounds": 2,
+        "mode": "ckpt",
+        "loss": NaN,
+        "peak_alloc_gib": 5.98,
+        "reserved_gib": 6.029,
+        "driver_free_drop_gib": 0.461,
+        "fwd_s": 20.32,
+        "bwd_s": 58.35,
+        "opt_s": 0.012,
+        "receiver_len": 413,
+        "sender_len": 333,
+        "hops": 323
+      },
+      {
+        "m": 40,
+        "rounds": 3,
+        "mode": "ckpt",
+        "loss": NaN,
+        "peak_alloc_gib": 5.74,
+        "reserved_gib": 5.807,
+        "driver_free_drop_gib": 0.414,
+        "fwd_s": 13.41,
+        "bwd_s": 37.25,
+        "opt_s": 0.004,
+        "receiver_len": 333,
+        "sender_len": 293,
+        "hops": 245
+      },
+      {
+        "m": 80,
+        "rounds": 3,
+        "mode": "ckpt",
+        "loss": NaN,
+        "peak_alloc_gib": 6.191,
+        "reserved_gib": 6.271,
+        "driver_free_drop_gib": 0.383,
+        "fwd_s": 42.87,
+        "bwd_s": 89.27,
+        "opt_s": 0.004,
+        "receiver_len": 573,
+        "sender_len": 493,
+        "hops": 485
+      },
+      {
+        "m": 12,
+        "rounds": 1,
+        "mode": "naive",
+        "loss": 10.03331,
+        "peak_alloc_gib": 5.295,
+        "reserved_gib": 5.623,
+        "driver_free_drop_gib": 0.125,
+        "fwd_s": 0.92,
+        "bwd_s": 1.14,
+        "opt_s": 0.003,
+        "receiver_len": 117,
+        "sender_len": 105,
+        "hops": 25
+      },
+      {
+        "m": 40,
+        "rounds": 1,
+        "mode": "naive",
+        "loss": 9.24563,
+        "peak_alloc_gib": 6.466,
+        "reserved_gib": 6.488,
+        "driver_free_drop_gib": 0.75,
+        "fwd_s": 2.52,
+        "bwd_s": 3.62,
+        "opt_s": 0.004,
+        "receiver_len": 173,
+        "sender_len": 133,
+        "hops": 81
+      },
+      {
+        "m": 80,
+        "rounds": 1,
+        "mode": "naive",
+        "oom": true,
+        "peak_alloc_gib_at_oom": 6.943,
+        "error": "XPU out of memory. Tried to allocate 2.00 MiB. GPU 0 has a total capacity of 30.30 GiB of which 669.37 MiB is free. 6.95 GiB allowed; Of the allocated memory 6.94 GiB is allocated by PyTorch, and 6.24"
+      }
+    ],
+    "equivalence": {
+      "cell": "m=12 rounds=2",
+      "loss_naive": 4.704418659210205,
+      "loss_ckpt": 3.891481399536133,
+      "max_rel_grad_diff": 1.0203242301940918
+    },
+    "links_params_ckpt": 33566720,
+    "links_params_naive": 33566720
+  },
+  "notes": null,
+  "written_at_utc": "20261221T182630Z"
+}

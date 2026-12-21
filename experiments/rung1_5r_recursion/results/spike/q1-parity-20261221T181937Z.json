@@ -1,0 +1,36 @@
+{
+  "run_id": "q1-parity-20261221T181937Z",
+  "work_order": "SYN-WO-1000 spike",
+  "status": "interrupted",
+  "git_sha": "89a7055828cfad9fe9d840382ed38e76fa7d2baa",
+  "git_dirty": true,
+  "script": "-c",
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "seeds": {},
+  "config": {
+    "arms": [
+      "cpu-fp32",
+      "cpu-bf16",
+      "xpu-bf16"
+    ],
+    "n": 20,
+    "max_new": 96
+  },
+  "results": {},
+  "notes": {
+    "what": "Stopped by the builder (kill of its own pid) about 8 min into the cpu-fp32 arm, before any result: the single-process design held the B70 hostage for the final xpu arm while the CPU arms ran. Re-run as one process per arm (q1_parity.py --arm)."
+  },
+  "written_at_utc": "20261221T181937Z"
+}
