@@ -5,7 +5,7 @@ Reports per-pass loop wall-clock (device-synchronised), the off-vs-off spread, t
 bitwise equality of the receiver's final logits and decoded tokens with capture on vs off, and
 `verify` on every capture run. Links are seeded and moved off identity so the numbers are not trivial.
 """
-import time
+import argparse, time
 import torch
 import common as C
 from clearsynapse import paths
@@ -17,13 +17,21 @@ N, M, ROUNDS, MAXANS = 4, 80, 3, 8
 
 
 def main():
-    dev = "xpu"
-    tok, model = C.load(dev, "bf16"); eos = tok.eos_token_id
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--links", choices=["perturbed", "identity"], default="perturbed")
+    ap.add_argument("--device", default="xpu"); ap.add_argument("--dtype", default="bf16")
+    ap.add_argument("--n", type=int, default=N); ap.add_argument("--skip-off-check", action="store_true")
+    o = ap.parse_args()
+    dev = o.device
+    tok, model = C.load(dev, o.dtype); eos = tok.eos_token_id
     items = C.synth_items(0, 8)
     scale, _, _ = calib_scale(tok, model, items, dev)
-    torch.manual_seed(0); links = Links(model.config.hidden_size, scale).to(dev)
-    with torch.no_grad():
-        for p in links.parameters(): p.add_(0.01 * torch.randn_like(p))
+    torch.manual_seed(0); links = Links(model.config.hidden_size, scale)  # init and noise on CPU: identical on any device
+    if o.links == "perturbed":
+        g = torch.Generator().manual_seed(1)
+        with torch.no_grad():
+            for p in links.parameters(): p.add_(0.01 * torch.randn(p.shape, generator=g))
+    links = links.to(dev)
     W_cpu = model.lm_head.weight.detach().float().cpu(); ls = model.config.logits_scaling
 
     def topk_fn(t):
@@ -32,7 +40,7 @@ def main():
         return [[tok.decode([int(k)]), round(float(v), 4)] for v, k in zip(p, i)]
 
     # invariant-7 path (ROUND-SPEC §6): m = 0, links at identity -> rig decode equals base greedy, token for token
-    off_items, off_match = C.synth_items(0, 20), 0
+    off_items, off_match = C.synth_items(0, 0 if o.skip_off_check else 20), 0
     with torch.no_grad():
         idl = Links(model.config.hidden_size, scale).to(dev)
         for it in off_items:
@@ -42,7 +50,7 @@ def main():
             off_match += int(o["decoded_ids"] == base)
     print(f"[off-means-unchanged] {off_match}/20 identical (32 tokens)", flush=True)
 
-    work = items[:N]
+    work = items[:o.n]
     passes, outs, verifies = [], {}, []
     for k, on in enumerate([False, True, False, True]):
         cap = None
@@ -74,14 +82,15 @@ def main():
     def same(a, b):
         return all(torch.equal(x[0], y[0]) and x[1] == y[1] for x, y in zip(outs[a], outs[b]))
     off = [p["loop_s_total"] for p in passes if not p["capture"]]; on = [p["loop_s_total"] for p in passes if p["capture"]]
-    res = {"passes": passes, "verify": verifies, "off_means_unchanged_m0_identity": f"{off_match}/20 (32 tokens, xpu bf16)",
+    res = {"passes": passes, "verify": verifies, "off_means_unchanged_m0_identity": None if o.skip_off_check else f"{off_match}/20 (32 tokens, {dev} {o.dtype})",
            "off_vs_off_spread_pct": round(100 * abs(off[0] - off[1]) / min(off), 2),
            "on_vs_off_overhead_pct": round(100 * (sum(on) / 2 - sum(off) / 2) / (sum(off) / 2), 2),
            "bitwise_equal": {"off0_vs_on1": same(0, 1), "off2_vs_on3": same(2, 3), "off0_vs_off2": same(0, 2)},
            "hops_per_item": outs[0][0][2],
            "decodes": [tok.decode(r[1]) for r in outs[0]], "gold": [it["gold"] for it in work]}
     print({k: v for k, v in res.items() if k != "passes"}, flush=True)
-    C.ledger("q5-capture", {"N": N, "m": M, "rounds": ROUNDS, "mode": "naive (no grad)", "links": "seeded, identity + 0.01*randn",
+    C.ledger("q5-capture", {"N": o.n, "m": M, "rounds": ROUNDS, "mode": "naive (no grad)", "device": dev, "dtype": o.dtype,
+                            "links": "identity" if o.links == "identity" else "identity + 0.01*randn (CPU generator, seed 1); first run used the XPU generator",
                             "order": "off,on,off,on", "topk_shadow": "writer thread, CPU fp32 lm_head copy", "scale": scale},
              res, seeds={"items": 0, "torch": 0})
 
