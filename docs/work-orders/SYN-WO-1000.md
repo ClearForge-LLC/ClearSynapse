@@ -1,0 +1,118 @@
+# SYN-WO-1000 — B70 rig, plain-language baseline and the Rung 1.5R recursion test, with capture built in
+
+**Repo:** ClearForge-LLC/ClearSynapse · **Base:** `main` (currently the merge of the revival docs PR; verify live HEAD before branching).
+**Branch:** `feat/syn-wo-1000-rung15r`.
+**Author:** Claude (co-architect) · **Builder:** a Claude Code session on Furnace as `forge` (Opus 5.5 main builder per Scotty's 2026-11-01 ruling), tmux session `syn`.
+**Phase:** P1 · **Phase exit gate:** `docs/roadmap.md` §4 P1, items 1–8.
+**Grounds:** north-star invariants 1, 2, 3, 4, 6, 7, 8; `architecture.md` §2 (ground truth), §3 (shape and boundaries), §5 (capture, sealed evaluation, ledger), §6 (rulings), §7 (runtime); `roadmap.md` P1 and its pre-registered decision rule; `theory-map.md` §2 and §7. Code seams: `experiments/rung1_nl_vs_latent/test_a_v4.py` (`build_prefill`, `latent_loop`, `cond_B`, `greedy_from_embeds`: reuse these so positions and RoPE stay correct), `experiments/rung1_5_trained_bridge/seq_additive_pilot.py` (the June masked-receiver rig this extends), `experiments/rung1_5_trained_bridge/gen_synth.py` (task generator), `data/scoring.py` (first/last-number scoring).
+
+> **What this is:** the first real GPU run of ClearSynapse. It moves the masked-receiver rig from the Precision's CPU to Furnace's B70, adds the three things the June pilots never combined (a long latent sequence, recursion rounds, an additive receiver, with the RecursiveLink warm-start-then-CE order), runs the plain-language hand-off on the same items as the baseline, and captures every latent hop from the first run. It is **not** a new model, not the depth-recursion retrofit (that is P3), and not a search for a clever variant that passes: the nine cells and the decision rule are fixed in the roadmap before anything runs. A clean negative is a full success for this work order.
+
+**Cadence:** **spike first, then STOP** for the architect's ratification. The build half (§1) starts only after the ratification is recorded in this file's §9. One PR, left unmerged.
+
+## 0. Spike: the questions the spike must answer, with running proof
+
+1. **Environment.** Create `~/clearsynapse-run/.venv` with uv, pinning the PyTorch XPU build already proven on this B70 (`torch 2.14.1+xpu`, see `architecture.md` §2) and a matching transformers. Load `ibm-granite/granite-3.3-2b-instruct` at a recorded revision in bf16 on `xpu`. On 20 fixed synthetic items, compare greedy outputs and final-layer logits against the same model in fp32 on CPU. Report the token match rate and max absolute logit difference. Record the exact package versions.
+2. **Port honesty.** Run the June `seq_additive` configuration (M=12, masked receiver, CE through the frozen base) on the B70 through new code paths (environment-variable run directory, no `/tmp`). It must reproduce the CPU collapse (transmission ≈ 0), or the difference must be explained. A harness that cannot reproduce a known result cannot be trusted with an unknown one.
+3. **Memory.** Re-measure free B70 memory at the time of the spike. Measure peak memory for the largest cell (m=80 latent steps, 3 rounds, CE back-propagated through the frozen base into the adapters, batch size 1), with and without gradient checkpointing. Say plainly whether the full matrix fits beside the resident inference service. **If it does not fit, report the measured need and stop; do not take the service down for training** (§7).
+4. **What a round is.** From RecursiveMAS (arXiv:2604.25917, §3–4) write a one-page spec of a recursion round for our two roles (sender with the full question, receiver with the numbers masked): what each role generates, what the inner link and outer link carry, what the receiver keeps (its own context, with thoughts added, never replaced), how round r+1 starts from round r, and where text is finally emitted. Include the training order: inner-link cosine warm-start, then end-to-end CE. Cite paper sections. Where the paper is ambiguous, state the choice and why. This spec goes in the PR and becomes a ratified decision.
+5. **Capture.** Implement the capture tap, background writer and `verify` per `architecture.md` §5.1–5.2. Measure loop wall-clock with capture on and off for the largest cell. Show that numbers produced with capture on equal those with capture off (capture must not perturb the computation).
+6. **Plain-language hand-off arm.** Implement the NL baseline: the sender writes its reasoning as text, the masked receiver reads it with its masked question. Report dev-split accuracy, decoded tokens and wall-clock, beside the masked floor and the full-context ceiling.
+7. **Reference arm feasibility only.** Say whether a LatentMAS-style training-free shared working memory (arXiv:2511.20639; receiver keeps its context and reads the sender's latent thoughts through a shared KV store) can be added in under a day on this rig. Do not build it in the spike.
+
+**Then STOP.** Park the spike on the branch with its findings in `FEEDBACK.md`, open the PR, notify the architect (phone notification plus a message), and wait for ratification.
+
+## 1. Scope of the build (after ratification only)
+
+1. A small shared package `clearsynapse/` with `paths.py` (reads `CLEARSYNAPSE_RUN_DIR`, `CLEARSYNAPSE_MODEL`, `CLEARSYNAPSE_DEVICE`, with documented defaults), `capture.py` (tap, writer, `verify`, purge), and `ledger.py` (writes and validates the §5.4 ledger schema).
+2. `experiments/rung1_5r_recursion/`: the rig, the arms (masked floor, full-context ceiling, NL hand-off, the nine cells), `run_matrix.py`, and `score_sealed.py`.
+3. **Splits.** A committed dev split generated by `gen_synth.py` with a seed written in the repo: at least 1,000 training items and 200 dev-validation items. `score_sealed.py` takes a frozen configuration plus an items file and scores it; it also reports how many sealed items collide with dev items (expected 0). **The builder never generates or scores the sealed split.**
+4. **The nine cells:** m ∈ {12, 40, 80} × rounds ∈ {1, 2, 3}, additive masked receiver, warm-start then CE as ratified in the spike. For each cell, choose one configuration using the dev split only, freeze it (record the adapter SHA-256), and write it to the ledger.
+5. **Ledger entries** (`experiments/rung1_5r_recursion/results/`) for every run, failed or not, per `architecture.md` §5.4, including tokens, wall-clock, capture overhead and ten sample free-running decodes per arm.
+6. **"Off means unchanged" test:** with adapters at identity and one round, greedy outputs equal the base model's on 50 fixed items, token for token.
+7. **Tests** (`pytest`, CPU-runnable): the capture chain detects a flipped byte in a shard and a deleted record; the writer refuses a target inside a git work tree; the writer refuses `non-synthetic` content; the ledger validator rejects a missing field; scoring modes return the known values on fixtures.
+
+## 2. Invariants (from `north-star.md`, the slice this work order touches)
+
+- **1.** Every accuracy claim is a paired comparison with the NL hand-off and the floor on the same items, same oracle, free-running output. Teacher-forced loss and first-token accuracy are diagnostics, never results.
+- **2.** The builder tunes and chooses on the dev split only. Sealed numbers come only from the architect's runs of `score_sealed.py`, once per frozen configuration.
+- **3.** Every latent hop (each inner step, each round hand-off) is captured with its hash taken at capture. The loop never waits on a decode; `sender_gloss` stays null.
+- **4.** The capture store stays outside every git tree, carries a retention class, and holds synthetic content only.
+- **6.** No hosted model is called inside the loop or the capture path.
+- **7.** Adapters start at identity; one round with adapters at identity reproduces the base.
+- **8.** Every run lands in the ledger, including the ones that fail or crash partway (record what happened).
+
+## 3. Acceptance — what must be proven, not asserted
+
+- Spike: answers to §0 questions 1–7 with commands, numbers and logs in `FEEDBACK.md`.
+- Build: every roadmap P1 exit-gate item that the builder can satisfy from its own branch (items 1, 2, 5, 6, 8, and item 7 for the builder's own runs). Items 3 and 4 (sealed runs and the verdict) are the architect's.
+- `pytest -q` green on CPU; `verify` green on every run's capture chain.
+- `git ls-files` shows no tensor, checkpoint, capture file or model weight.
+
+## 4. Scope fence — not in this work order
+
+- Taking Furnace's inference service down for a training run (pending Scotty's ruling; short benchmark checks under his 2026-11-07 ruling are fine, and the service must be running again afterwards).
+- Any change to Furnace itself: system packages, drivers, services, firewall, router, tmux wiring. Those go to the furnace777 repo with its architect.
+- A different base model, a larger model, or the depth-recursion retrofit (P3).
+- Any configuration beyond the nine cells and three reference arms; the LatentMAS reference arm unless ratified after the spike.
+- Refactoring the June pilots or the Rung 1 code (that is SYN-WO-0100). New code may import their primitives.
+- Generating, holding or scoring the sealed split.
+- Non-synthetic capture, encryption at rest, the drift probe.
+- Merging.
+
+## 5. Adversarial pass — try to break it before calling it done
+
+Hand the finished branch to a fresh subagent framed as an attacker. At least:
+- Flip one byte in a shard, delete one index line, reorder two lines: `verify` must fail each time, loudly.
+- Point the run directory inside a git work tree: the writer must refuse.
+- Mark a capture `non-synthetic`: the writer must refuse.
+- Kill the process mid-append: the chain must stay verifiable up to the last complete record, and the ledger must record the interrupted run.
+- Run one cell twice with the same seed: report the run-to-run spread on the B70 (XPU kernels may not be deterministic), and say whether it is small next to the decision rule's +0.10 threshold.
+- Look for any path by which dev-split choices could have seen sealed-like items (the generator's seed handling, caching, file names).
+- Confirm capture on and off give identical numbers.
+
+Fix what is reversible and strictly better on the spot; record every finding, fixed or not, with severity.
+
+## 5a. Reduction pass — diff-sized
+
+Run the `reduction-pass` skill on the diff after the adversarial pass, with the suite still green. One line of results in FEEDBACK's gates.
+
+## 6. Upward feedback
+
+Write `FEEDBACK.md` on the branch: what you found, questioned, and deliberately did not build; every adversarial finding with severity; what did not work and why; any deviation and its reasoning. Entry schema: `finding · where (file:line) · type (note | risk | scope-question | bug) · recommendation · decision-needed (yes/no)`. Include a gates line: pytest count, `verify` status, VRAM peak, capture overhead, inference-service status at the end.
+
+## 7. Flag-and-stop conditions — park the branch and ask
+
+- The largest cell does not fit in the free B70 memory, or any step would need the inference service down for more than a short benchmark.
+- Any change to Furnace's system configuration seems necessary.
+- The port does not reproduce the June collapse and the cause is not found.
+- A capture artifact, tensor or checkpoint is about to land in git.
+- Any temptation to generate or look at sealed items, or to choose a configuration by anything but dev numbers.
+- A package from anywhere but PyPI, the official PyTorch index or Hugging Face model files.
+- Any call to a hosted model from inside the rig.
+
+## 8. Kickoff prompt
+
+**Goal (send `/goal` alone first to see the goal in force, then this as its own message, and confirm the `Goal set:` echo):**
+
+```
+/goal SYN-WO-1000 spike answered with measured proof on the B70 (env, port reproduces June collapse, memory, round spec, capture with verify, NL arm) and parked on the branch for the architect's ratification
+```
+
+**Kickoff (one message, after the goal echoes):**
+
+```
+Fetch and branch feat/syn-wo-1000-rung15r from current main of ClearForge-LLC/ClearSynapse (expect the merge of the revival docs PR at HEAD; check it). Your work order is docs/work-orders/SYN-WO-1000.md; read it, then north-star.md, architecture.md §2-§7 and roadmap.md P1. Cadence: SPIKE FIRST, THEN STOP. Answer §0 questions 1-7 with measured proof and park the branch for ratification; do not start §1.
+
+Ratified context you should not relitigate: Granite 3.3 2B stays the model (continuity with every prior result); the B70 is shared with Furnace's resident inference service, so fit in free memory and do not take the service down for training (short benchmark checks are fine and the service must be running afterwards); you never generate or score the sealed split; capture is on from the first run, outside any git tree, synthetic content only.
+
+Invariants in play: 1, 2, 3, 4, 6, 7, 8. Flag-and-stop list is §7. Do not change Furnace's system config.
+
+Close with the adversarial pass on what you built, the reduction pass, then FEEDBACK.md, one PR left unmerged. Notify me by phone and message when it is parked.
+```
+
+## 9. Ratification record
+
+| Date | Item | Ruling |
+|---|---|---|
+| — | Spike findings | (pending) |

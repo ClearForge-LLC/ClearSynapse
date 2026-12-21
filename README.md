@@ -1,5 +1,9 @@
 # ClearSynapse
-Latent-space inter-agent communication R&amp;D. Local-first sovereign AI mesh; hidden-state/vector handoffs over NL serialization (RecursiveMAS-style). ClearAxon = the bridge/transport module within.
+Teaching a small, locally owned model to think in its own hidden states instead of in words, and proving every gain against a plain-language baseline on held-out work, with every latent step captured for audit. ClearAxon = the trained bridge/transport module within.
+
+**Status (2026-12-21):** revived after a pause since July. Research, not a product: Rung 1 (no-training latent hand-off) and the single-round Rung 1.5 arc both closed with honest negatives; the next test, Rung 1.5R (latent sequences + recursion rounds on Furnace's B70), is written as `docs/work-orders/SYN-WO-1000.md` and not yet run.
+
+**Start here:** `docs/north-star.md` (why, and what must stay true) → `docs/theory-map.md` (what we know, claim by claim) → `docs/architecture.md` (shape and rulings) → `docs/roadmap.md` (order and exit gates). Agents: read `CLAUDE.md` first. The results record below predates the revival and is kept as written.
 
 ## Credit & lineage
 

@@ -19,7 +19,10 @@ R&D into latent-space inter-agent communication — hidden-state / vector handof
 5. **Scoring:** `data/scoring.py` has `mode="first"` / `mode="last"`. The `cond_B` readout answers-first-then-rambles → last-number UNDER-counts it. Use first-number there.
 6. **Match task to model band.** A 2B can't do GSM8K via a lossy latent loop (no headroom). Easy synthetic arithmetic is the 2B headroom regime.
 
-## Environment (PRECISION777, the Dell workstation)
+## Revived 2026-12-21 — read the steering docs first
+ClearSynapse is now the home for Scotty's goal of a small local model that reasons in recursive hidden states. Steering docs: `docs/north-star.md` (eight numbered invariants; cite by number), `docs/theory-map.md`, `docs/architecture.md`, `docs/roadmap.md`. Work orders: `docs/work-orders/SYN-WO-*.md`. **New experiments run on Furnace's B70 (`forge`, PyTorch XPU), not on the Precision** — see `docs/architecture.md` §2 and §6. The "Environment" and "Current frontier" sections below describe the June 2026 CPU era and are kept as history; where they disagree with the steering docs, the steering docs win.
+
+## Environment (June 2026: PRECISION777, the Dell workstation)
 - Working clone: `~/clearsynapse-run/repo` (git remote `ClearForge-LLC/ClearSynapse`, branch `main`).
 - venv: `~/clearsynapse-run/.venv` (torch CPU, transformers 5.x → use `dtype=`, not `torch_dtype=`).
 - Runs / artifacts: `~/clearsynapse-run/` (NOT committed; persistent ext4). **Never use `/tmp`** — Ubuntu wipes it on boot.
