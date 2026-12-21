@@ -27,7 +27,9 @@ The paper's agents are different models, each with its own links. Here both role
 
 ## 3. Where text is emitted
 
-Only once: **R, after its m thoughts in round n**, greedy from its last hidden state, with no answer cue (Rung 1 `cond_B` no-cue readout), MAXANS tokens, first-number scoring as primary (CLAUDE.md rule 5). Paper §3.2: "Only after the final recursion round, the agent A_N decodes the textual output as the system's final answer."
+Only once: **R, after its m thoughts in round n**, greedy from its last hidden state, with no answer cue (Rung 1 `cond_B` no-cue readout).
+
+**Proposed readout and oracle (decision needed):** exactly those of the Q6 floor, ceiling and NL arms. Free-running greedy up to 160 new tokens, scored by `data/scoring.py` in both modes, with the primary mode named per arm before any sealed run: last-number for CoT-style output, first-number if the trained readout answers first (CLAUDE.md rule 5). A shorter readout (June's MAXANS=8) would score a different oracle from the arms it is paired with (north-star invariant 1). Paper §3.2: "Only after the final recursion round, the agent A_N decodes the textual output as the system's final answer."
 
 ## 4. Links and choices where the paper is silent or ambiguous
 
