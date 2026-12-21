@@ -23,6 +23,7 @@ def main():
     device, dtype = o.arm.split("-")
     refp = paths.run_dir() / "q1" / "ref.pt"
     ref = None if o.arm == "cpu-fp32" else torch.load(refp)
+    ref_sha = None if ref is None else C.sha256_bytes(refp.read_bytes())
     items = C.synth_items(SEED, N)
     tok, model = C.load(device, dtype); emb = model.get_input_embeddings(); eos = tok.eos_token_id
     torch.manual_seed(0)
@@ -39,7 +40,7 @@ def main():
         print(f"[{o.arm} {i+1}/{N}] {len(gen)} tokens  {C.now(device)-t0:.0f}s", flush=True)
     secs = C.now(device) - t0
     if ref is None:
-        refp.parent.mkdir(parents=True, exist_ok=True); torch.save(out, refp)
+        refp.parent.mkdir(parents=True, exist_ok=True); torch.save(out, refp.with_suffix(".tmp")); refp.with_suffix(".tmp").replace(refp)
         res = {"reference": True, "seconds": round(secs, 1), "mean_gen_tokens": sum(len(r["gen"]) for r in out) / N,
                "samples": [{"id": it["id"], "q": it["q"], "gold": it["gold"], "decode": tok.decode(r["gen"])[:200]} for it, r in zip(items[:3], out)]}
     else:
@@ -58,7 +59,7 @@ def main():
                "first_divergence_positions": firstdiv,
                "teacher_forced_max_abs_logit_diff": round(maxabs, 4), "teacher_forced_mean_abs_logit_diff": round(sum(meanabs) / N, 5),
                "teacher_forced_argmax_agreement": round(argagree / poscount, 4), "teacher_forced_positions": poscount,
-               "seconds": round(secs, 1)}
+               "seconds": round(secs, 1), "reference_file_sha256": ref_sha}
     print(res, flush=True)
     C.ledger(f"q1-parity-{o.arm}", {"arm": o.arm, "n": N, "max_new": MAX_NEW, "prefill": "cot (test_a_v4.build_prefill)",
                                      "reference": "cpu-fp32", "logit_space": "model output (after logits_scaling)"},

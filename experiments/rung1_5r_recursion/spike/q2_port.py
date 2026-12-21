@@ -35,6 +35,17 @@ def adapter_sha(mod):
 
 
 def main():
+    try:
+        _main()
+    finally:  # a crash still seals what was captured, so verify can read it
+        if CAP and not CAP[0]._closed:
+            CAP[0].close()
+
+
+CAP = []
+
+
+def _main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--device", default=paths.device()); ap.add_argument("--dtype", default="bf16")
     ap.add_argument("--receiver", choices=["masked", "full"], default="masked")
@@ -56,6 +67,7 @@ def main():
     cap = None if o.no_capture else CaptureWriter(
         paths.run_dir() / "capture", run_id, content_class="synthetic", model_id=paths.model_id(),
         model_revision=paths.model_revision(), adapter_id="june-seq-additive-bridge", topk_fn=topk_fn)
+    if cap: CAP.append(cap)
 
     def soft_next(h):  # June: head(h) WITHOUT logits_scaling (=8) -> effective temperature 1/8
         lg = head(h)[0, -1]; v, idx = lg.topk(TOPK); w = torch.softmax(v / TEMP, -1)
@@ -96,11 +108,11 @@ def main():
         fi = C.first_int(d); return int(fi is not None and fi == str(int(gold)))
 
     def eval_seq(bridge, tag):
-        h = 0; samp = []
+        h = 0; samp = []; ash = adapter_sha(bridge) if cap else None
         with torch.no_grad():
             for r in val:
                 b = bridge(r["H"])
-                if cap: cap.tap(b, task_id=r["id"], split="dev", hop_kind="agent-handoff", round=0, step=-1, layer=-1, sender_role="sender", receiver_role="receiver")
+                if cap: cap.tap(b, task_id=r["id"], split="dev", hop_kind="agent-handoff", round=0, step=-1, layer=-1, sender_role="sender", receiver_role="receiver", adapter_sha256=ash)
                 d = dec(torch.cat([r["me"], b.to(r["me"].dtype)], 0)); h += hit(d, r["gold"])
                 if len(samp) < 10: samp.append({"gold": r["gold"], "decode": d[:40]})
         return h / len(val), samp
@@ -131,7 +143,7 @@ def main():
     vrep = None
     if cap:
         cap.close(); vr = verify(paths.run_dir() / "capture", run_id)
-        vrep = {"ok": vr.ok, "records_verified": vr.records_verified, "sealed": vr.sealed, "problems": vr.problems[:5]}
+        vrep = {"ok": vr.ok, "records_verified": vr.records_verified, "sealed": vr.sealed, "problems": vr.problems[:5], "seal_sha256": vr.seal_sha256}
         print(f"[verify] {vrep}", flush=True)
     res = {f"{o.receiver}_floor": round(mfloor, 3), "seq_additive_pre": round(a0, 3), "seq_additive_post": round(acc, 3),
            "transmit_gain": round(acc - mfloor, 3), "n_val": len(val), "n_train": len(train), "ce_trajectory": traj,

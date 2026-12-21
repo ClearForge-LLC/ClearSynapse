@@ -50,19 +50,21 @@ def main():
             rid = f"q5-capture-m{M}-r{ROUNDS}-p{k}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}"
             cap = CaptureWriter(paths.run_dir() / "capture", rid, content_class="synthetic", model_id=paths.model_id(),
                                 model_revision=paths.model_revision(), adapter_id="q5-seeded-links", topk_fn=topk_fn)
-        per, res = [], []
-        with torch.no_grad():
-            for it in work:
-                full = C.prefill_ids(tok, it["q"], "cot", dev); masked = C.prefill_ids(tok, C.mask_q(it["q"]), "cot", dev)
-                t0 = C.now(dev)
-                o = episode(model, links, full, masked, M, ROUNDS, mode="naive", cap=cap, task_id=it["id"], decode_max=MAXANS, eos=eos)
-                per.append(C.now(dev) - t0)
-                res.append((o["logits_last"].cpu(), o["decoded_ids"], o["hops"]))
-        tclose = 0.0
+        per, res, tclose = [], [], 0.0
+        try:
+            with torch.no_grad():
+                for it in work:
+                    full = C.prefill_ids(tok, it["q"], "cot", dev); masked = C.prefill_ids(tok, C.mask_q(it["q"]), "cot", dev)
+                    t0 = C.now(dev)
+                    o = episode(model, links, full, masked, M, ROUNDS, mode="naive", cap=cap, task_id=it["id"], decode_max=MAXANS, eos=eos)
+                    per.append(C.now(dev) - t0)
+                    res.append((o["logits_last"].cpu(), o["decoded_ids"], o["hops"]))
+        finally:  # a crash still seals what was captured; the drain after the loop is timed separately
+            if cap:
+                t0 = time.perf_counter(); cap.close(); tclose = time.perf_counter() - t0
         if cap:
-            t0 = time.perf_counter(); cap.close(); tclose = time.perf_counter() - t0
             vr = verify(paths.run_dir() / "capture", rid)
-            verifies.append({"run_id": rid, "ok": vr.ok, "records_verified": vr.records_verified, "sealed": vr.sealed,
+            verifies.append({"run_id": rid, "ok": vr.ok, "records_verified": vr.records_verified, "sealed": vr.sealed, "seal_sha256": vr.seal_sha256,
                              "problems": vr.problems[:5], "writer": cap.stats(), "close_drain_s": round(tclose, 2)})
             print(f"[verify] {verifies[-1]}", flush=True)
         passes.append({"pass": k, "capture": on, "loop_s_per_item": [round(x, 3) for x in per], "loop_s_total": round(sum(per), 3)})

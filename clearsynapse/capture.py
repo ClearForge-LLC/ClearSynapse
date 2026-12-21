@@ -18,7 +18,8 @@ GENESIS = "0" * 64
 HOP_KINDS = {"inner-step", "round-handoff", "agent-handoff"}
 SPLITS = {"dev", "sealed", "public-test"}
 CONTENT_CLASSES = {"synthetic", "public-benchmark"}  # non-synthetic is refused until encryption at rest (§8)
-_RUN_ID = re.compile(r"^[A-Za-z0-9_-]+$")
+_RUN_ID = re.compile(r"^[A-Za-z0-9_-]+\Z")
+_RETENTION = re.compile(r"^(synthetic|public-benchmark)-\d{1,4}d\Z")
 
 
 def _now() -> str:
@@ -53,6 +54,8 @@ class CaptureWriter:
             raise ValueError(f"capture refuses content_class={content_class!r}; allowed: {sorted(CONTENT_CLASSES)}")
         if not _RUN_ID.match(run_id):
             raise ValueError("run_id must match [A-Za-z0-9_-]+")
+        if not _RETENTION.match(retention_class) or not retention_class.startswith(content_class):
+            raise ValueError(f"retention_class {retention_class!r} must be '<content_class>-<N>d'")
         d = Path(store_dir).expanduser().resolve()
         if _inside_git_tree(d):
             raise ValueError(f"capture refuses a store inside a git work tree: {d}")
@@ -78,7 +81,7 @@ class CaptureWriter:
         self._thread.start()
 
     # ---- hot path -------------------------------------------------------------------------------
-    def tap(self, tensor, *, task_id, split, hop_kind, round, step, layer, sender_role, receiver_role):
+    def tap(self, tensor, *, task_id, split, hop_kind, round, step, layer, sender_role, receiver_role, adapter_sha256=None):
         if self._exc is not None:
             raise RuntimeError("capture writer failed") from self._exc
         if self._closed:
@@ -89,6 +92,8 @@ class CaptureWriter:
             raise ValueError(f"bad split {split!r}")
         meta = dict(task_id=task_id, split=split, hop_kind=hop_kind, round=round, step=step, layer=layer,
                     sender_role=sender_role, receiver_role=receiver_role, captured_at_utc=_now())
+        if adapter_sha256 is not None:  # the weights that produced this hop, when they change within a run
+            meta["adapter_sha256"] = adapter_sha256
         self._q.put((tensor.detach().clone(), meta))
 
     # ---- writer thread --------------------------------------------------------------------------
@@ -119,7 +124,7 @@ class CaptureWriter:
         c = t.cpu()
         rid = self._n + len(self._pending)
         rec = dict(record_id=rid, prev_record_sha256=None, tensor_sha256=_tensor_hash(c), shard=None,
-                   offset=f"r{rid}", shape=list(c.shape), dtype=str(c.dtype), **self._meta, **meta,
+                   offset=f"r{rid}", shape=list(c.shape), dtype=str(c.dtype), **{**self._meta, **meta},
                    topk_shadow=self.topk_fn(c) if self.topk_fn else None, sender_gloss=None)
         self._pending.append((rec, c.contiguous()))
         if len(self._pending) >= self.shard_size:
@@ -189,6 +194,7 @@ class VerifyReport:
     records_verified: int
     sealed: bool
     problems: list = field(default_factory=list)
+    seal_sha256: str | None = None  # anchor: record this in the git ledger so a full re-hash forgery is detectable
 
 
 def _read_index(store: Path, run_id: str):
@@ -207,12 +213,16 @@ def verify(store_dir, run_id) -> VerifyReport:
         rep.problems.append(f"cannot read index: {e}")
         return rep
     prev, shard_name, shard = GENESIS, None, {}
-    seen_shards, seal = set(), None
+    seen_shards, seal, used = set(), None, {}
+    shard_ok = re.compile(re.escape(run_id) + r"\.shard-\d{5}\.safetensors\Z")
     for i, line in enumerate(lines):
         try:
             rec = json.loads(line)
         except ValueError:
             rep.problems.append(f"line {i}: unparseable")
+            break
+        if not isinstance(rec, dict):
+            rep.problems.append(f"line {i}: not a JSON object")
             break
         if seal is not None:
             rep.problems.append(f"line {i}: data after seal")
@@ -230,15 +240,20 @@ def verify(store_dir, run_id) -> VerifyReport:
         if rec.get("record_id") != rep.records_verified:
             rep.problems.append(f"line {i}: record_id {rec.get('record_id')} != {rep.records_verified}")
             break
+        if not isinstance(rec.get("shard"), str) or not shard_ok.match(rec["shard"]):
+            rep.problems.append(f"record {rec.get('record_id')}: shard name {rec.get('shard')!r} outside this run's pattern")
+            break
         try:
             if rec["shard"] != shard_name:
                 shard_name, shard = rec["shard"], load_file(str(store / rec["shard"]))
                 seen_shards.add(shard_name)
             t = shard[rec["offset"]]
+            used.setdefault(rec["shard"], set()).add(rec["offset"])
+            shape_ok = list(t.shape) == rec["shape"] and str(t.dtype) == rec["dtype"]
         except Exception as e:  # noqa: BLE001
             rep.problems.append(f"record {rec['record_id']}: shard/tensor unreadable: {e}")
             break
-        if list(t.shape) != rec["shape"] or str(t.dtype) != rec["dtype"]:
+        if not shape_ok:
             rep.problems.append(f"record {rec['record_id']}: shape/dtype mismatch")
             break
         if _tensor_hash(t) != rec["tensor_sha256"]:
@@ -258,6 +273,11 @@ def verify(store_dir, run_id) -> VerifyReport:
         extra = {p.name for p in store.glob(f"{run_id}.shard-*")} - seen_shards
         if extra:
             rep.problems.append(f"unreferenced shard files: {sorted(extra)}")
+        for name, keys in used.items():
+            stray = set(load_file(str(store / name)).keys()) - keys
+            if stray:
+                rep.problems.append(f"{name}: tensors no record points at: {sorted(stray)[:5]}")
+        rep.seal_sha256 = seal["record_sha256"]
     rep.ok = not rep.problems and rep.sealed
     return rep
 

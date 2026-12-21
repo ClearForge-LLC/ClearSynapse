@@ -192,3 +192,74 @@ def test_purge(tmp_path):
     assert not list(tmp_path.glob("old.*"))
     assert (tmp_path / "new.index.jsonl").exists() and list(tmp_path.glob("new.shard-*")) and other.exists()
     assert purge(tmp_path, now=future) == ["new"] and other.exists()
+
+
+# ---- adversarial-pass findings (SYN-WO-1000 §5) ---------------------------------------------------
+def _rehash_chain(idx):
+    """Re-hash every record and the seal: what an attacker with write access can always do."""
+    from clearsynapse.capture import _record_hash
+    out, prev = [], "0" * 64
+    for l in lines(idx):
+        r = json.loads(l)
+        r["prev_record_sha256"] = prev
+        if r.get("seal"):
+            r["last_record_sha256"] = prev
+        r["record_sha256"] = prev = _record_hash(r)
+        out.append(json.dumps(r, sort_keys=True, separators=(",", ":")).encode())
+    idx.write_bytes(b"\n".join(out) + b"\n")
+
+
+def test_seal_anchor_detects_full_rehash_forgery(tmp_path):
+    idx = make(tmp_path)
+    anchor = verify(tmp_path, "run1").seal_sha256
+    assert anchor and len(anchor) == 64
+    recs = [json.loads(l) for l in lines(idx)]
+    recs[0]["task_id"] = "forged"
+    idx.write_bytes(b"\n".join(json.dumps(r, sort_keys=True, separators=(",", ":")).encode() for r in recs) + b"\n")
+    _rehash_chain(idx)
+    r = verify(tmp_path, "run1")
+    assert r.ok  # unkeyed chain: a full re-hash passes on its own...
+    assert r.seal_sha256 != anchor  # ...but not against the anchor recorded in the git ledger
+
+
+def test_shard_path_outside_pattern_refused(tmp_path):
+    idx = make(tmp_path)
+    recs = [json.loads(l) for l in lines(idx)]
+    recs[0]["shard"] = "../elsewhere.safetensors"
+    idx.write_bytes(b"\n".join(json.dumps(r, sort_keys=True, separators=(",", ":")).encode() for r in recs) + b"\n")
+    _rehash_chain(idx)
+    r = verify(tmp_path, "run1")
+    assert not r.ok and any("outside this run's pattern" in p for p in r.problems)
+
+
+def test_smuggled_tensor_in_shard(tmp_path):
+    from safetensors.torch import load_file, save_file
+    make(tmp_path)
+    s = next(tmp_path.glob("run1.shard-*.safetensors"))
+    d = load_file(str(s)); d["smuggled"] = torch.zeros(2)
+    save_file(d, str(s))
+    r = verify(tmp_path, "run1")
+    assert not r.ok and any("no record points at" in p for p in r.problems)
+
+
+@pytest.mark.parametrize("junk", [b"[]", b"null", b"42"])
+def test_non_object_line_fails_cleanly(tmp_path, junk):
+    idx = make(tmp_path)
+    ls = lines(idx)
+    idx.write_bytes(b"\n".join([ls[0], junk, *ls[1:]]) + b"\n")
+    r = verify(tmp_path, "run1")
+    assert not r.ok and any("not a JSON object" in p for p in r.problems)
+
+
+@pytest.mark.parametrize("ret", ["forever", "synthetic", "public-benchmark-90d", "synthetic-90d\n"])
+def test_bad_retention_refused(tmp_path, ret):
+    with pytest.raises(ValueError):
+        writer(tmp_path, retention_class=ret)
+
+
+def test_per_record_adapter_hash(tmp_path):
+    with writer(tmp_path, adapter_sha256="init") as w:
+        w.tap(torch.ones(2), **KW)
+        w.tap(torch.ones(2), **{**KW, "step": 1}, adapter_sha256="after-epoch-4")
+    recs = [json.loads(l) for l in lines(tmp_path / "run1.index.jsonl")[:-1]]
+    assert [r["adapter_sha256"] for r in recs] == ["init", "after-epoch-4"]

@@ -103,21 +103,65 @@ def versions():
     return v
 
 
-def ledger(name, config, results, status="completed", seeds=None, notes=None):
-    """One JSON file per run (invariants 8, 9). Spike runs land under results/spike/."""
+_RUN = {}  # set once by start_run(): run id, ledger path, provenance read BEFORE any work
+
+
+def _code_sha256():
+    """Hash of the code a run actually loaded (spike/*.py, run_spike.sh, clearsynapse/*.py), read at start."""
+    h = hashlib.sha256()
+    for f in sorted([*Path(__file__).parent.glob("*.py"), Path(__file__).parent / "run_spike.sh", *(REPO / "clearsynapse").glob("*.py")]):
+        h.update(f.name.encode()); h.update(f.read_bytes())
+    return h.hexdigest()
+
+
+def _env():
+    e = {k: v for k, v in os.environ.items() if k.startswith("CLEARSYNAPSE_") or k in ("OMP_NUM_THREADS", "HF_HUB_OFFLINE")}
+    try:
+        if torch.xpu.is_available():
+            pr = torch.xpu.get_device_properties(0)
+            e["xpu_device"] = pr.name; e["xpu_driver_version"] = getattr(pr, "driver_version", None)
+    except Exception as x:  # noqa: BLE001
+        e["xpu_probe_error"] = str(x)
+    return e
+
+
+def _clean(o):  # strict JSON: NaN/inf become strings
+    if isinstance(o, float) and (o != o or o in (float("inf"), float("-inf"))):
+        return str(o)
+    if isinstance(o, dict):
+        return {k: _clean(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_clean(v) for v in o]
+    return o
+
+
+def start_run(name):
+    """Write a status=started ledger entry before any work (invariant 8: a SIGKILL or OOM kill still leaves a record)."""
     RESULTS.mkdir(parents=True, exist_ok=True)
-    ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    entry = {
-        "run_id": f"{name}-{ts}", "work_order": "SYN-WO-1000 spike", "status": status,
-        "git_sha": git_sha(), "git_dirty": git_dirty(), "script": sys.argv[0],
-        "model_id": paths.model_id(), "model_revision": paths.model_revision(),
-        "packages": versions(), "seeds": seeds or {}, "config": config, "results": results,
-        "notes": notes, "written_at_utc": ts,
-    }
-    p = RESULTS / f"{entry['run_id']}.json"
-    p.write_text(json.dumps(entry, indent=2) + "\n")
-    print(f"[ledger] {p}", flush=True)
-    return p
+    now = datetime.datetime.now(datetime.timezone.utc)
+    rid = f"{name}-{now.strftime('%Y%m%dT%H%M%S')}{now.microsecond // 1000:03d}Z-{os.getpid()}"
+    _RUN.update(run_id=rid, path=RESULTS / f"{rid}.json", started_at_utc=now.isoformat(), git_sha=git_sha(), git_dirty=git_dirty(),
+                code_sha256=_code_sha256(), argv=sys.argv, env=_env())
+    _write({"status": "started", "notes": "if this is still 'started', the process died without reaching its final write"})
+    return rid
+
+
+def _write(fields):
+    entry = {"run_id": _RUN["run_id"], "work_order": "SYN-WO-1000 spike", "git_sha_at_start": _RUN["git_sha"],
+             "git_dirty_at_start": _RUN["git_dirty"], "code_sha256": _RUN["code_sha256"], "argv": _RUN["argv"], "env": _RUN["env"],
+             "model_id": paths.model_id(), "model_revision": paths.model_revision(), "packages": versions(),
+             "started_at_utc": _RUN["started_at_utc"], "written_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(), **fields}
+    tmp = _RUN["path"].with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(_clean(entry), indent=2, allow_nan=False) + "\n"); os.replace(tmp, _RUN["path"])
+    print(f"[ledger] {_RUN['path']}", flush=True)
+    return _RUN["path"]
+
+
+def ledger(name, config, results, status="completed", seeds=None, notes=None):
+    """Final ledger entry (invariants 8, 9); replaces this run's 'started' entry. Spike runs land under results/spike/."""
+    if not _RUN:
+        start_run(name)
+    return _write({"status": status, "seeds": seeds or {}, "config": config, "results": results, "notes": notes})
 
 
 def sha256_bytes(b):
@@ -125,8 +169,11 @@ def sha256_bytes(b):
 
 
 def guarded(name, fn):
-    """Run fn(); if it raises, still write a ledger entry with status=crashed (invariant 8), then re-raise."""
-    import traceback
+    """Write a 'started' entry, run fn(); on an exception still write status=crashed (invariant 8), then re-raise.
+    SIGKILL / OOM-kill / SIGTERM leave the 'started' entry, which says so."""
+    import signal, traceback
+    start_run(name)
+    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt("SIGTERM")))
     try:
         return fn()
     except BaseException as e:
