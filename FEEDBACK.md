@@ -1484,6 +1484,28 @@ The ledger holds the losses. I computed the cosines afterwards from the run's sa
 
 **Tests:** 170 passed, 2 skipped. Mutants for rule 5 (`last × 100 < first` → `last < first`) and rule 4 again (now on the 32): both killed.
 
+### The plain-model baseline (architect, measurement for option B): code and the decisions fixed before its result
+
+**Why.** In replicate j0's ledger (read by the architect, the rules already committed), both the trained links and the start links get 0 of the 32 decode items right, and the start links' texts are garbage. So the episode breaks free-running output, and rule 4 cannot tell trained links from identity. The `plain` phase measures what the frozen model does with no latent episode at all.
+
+**What `f21.py plain` does.**
+- The clean frozen model alone, with no jitter and no links, decodes greedily from the pinned prefill in `cot` mode. That is the episode's template: the same `C.prefill_ids(tok, q, "cot")` call as `ids()`.
+- It decodes `DECODE_MAX` = 8 new tokens, stopping at the tokenizer's eos, scored with `common.first_int == gold`.
+- Items: option A's 32 decode items, `synth_items(3, 32)` (built through `decode_set`, so the overlap assert holds), and the 4 held-out items, `synth_items(2, 4)`.
+- Each is decoded twice: from the full question, and from the masked question (`common.mask_q`), which is how the episode's receiver starts.
+- It is measurement only: no training, CPU, under the same guards. Test: the full and masked prefills reach `greedy` unchanged and are scored. The mutant that ignores `masked` is killed.
+
+**Decisions fixed by the architect before the baseline is read:**
+1. **If the plain model scores below 24 of 32 on the decode set,** the items or the prompt and decode format are the problem, and rule 4 told us nothing. Then:
+   - First, check the format once: the template, the pinned prefill, whether 8 new tokens are enough for the gold, and the scorer.
+   - One fix is allowed, written down here before the rerun.
+   - If it still scores below 24 of 32, build a new frozen set of 32 items that the plain model answers correctly. Draw them from a fresh seed range not used anywhere so far, select them on the plain model only, and commit the set before any B run.
+   - The plain model then scores 32/32 *by construction*, and B is judged on keeping that.
+2. **For B, measure the zero-init gate variant at gate values fixed in advance:** 0, 10⁻³, 10⁻², 10⁻¹ and 1 (1 is today's chain). Gate 0 passes "no harm" by construction, so on its own it proves nothing.
+3. **For every B variant, report both the growth per step and the total growth over the chain,** from the first hop to the last, so that a short chain cannot pass just by being short.
+
+**No B run starts** until the architect has reviewed the B plan (variants, measurements, stop rules). That plan goes here after the baseline.
+
 ## Commit ids after the rebase
 
 Round 2 was built on `f1809f3` and rebased onto main `492cbeb` (PR 4's squash) before parking. The rebase changed no file of round 2; the only tree difference is main's own WO text. The ledgers' `git_sha_at_start` names the pre-rebase commits, which are not on the remote. Their `code_sha256` is content-based and unchanged: `e5f997e…` is the code of `89b0613` (was `2d01146`). Old to new:

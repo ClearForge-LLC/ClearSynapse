@@ -30,6 +30,10 @@ Phases
           gradients at both cells: per link and line point, the jitter seeds' pairwise cosines and the distance from
           identity; the radius is bracketed between the last point whose median pairwise seed cosine is >= RADIUS_COS
           and the first below it (rule fixed before the results were read).
+  plain   (architect, measurement for B) the frozen model alone, no latent episode: greedy decode (DECODE_MAX new
+          tokens, eos, common.first_int == gold) of option A's 32 decode items and the 4 held-out items, from the pinned
+          prefill ("cot", the episode's template) of the full question, and of the masked question (mask_q: how the
+          episode's receiver starts). The clean model, no jitter.
   astop   --traj RUN_ID,... --probe RUN_ID,... --growth RUN_ID,...
           (no model) Option A's stop rules (FEEDBACK, F-21 section 6; architect ruling), evaluated on the replicates'
           ledgers named by run id and written into this run's ledger. Fixed before any replicate ran: see stop_rules.
@@ -485,6 +489,33 @@ def phase_radius(a):
                             "distance": "Frobenius, per link, from identity", "source": str(RD)}, out)
 
 
+# ---- plain: the frozen model alone (measurement for option B) -------------------------------------------------------------
+def plain_decode(model, tok, items, masked):
+    """Greedy decode by the frozen model from the pinned prefill of the question (masked: common.mask_q's, the
+    episode receiver's start), no latent episode; scored as decode_items scores."""
+    out = []
+    for it in items:
+        q = C.mask_q(it["q"]) if masked else it["q"]
+        start = model.get_input_embeddings()(C.prefill_ids(tok, q, "cot", "cpu"))
+        dec, _ = C.greedy(model, start, DECODE_MAX, tok.eos_token_id)
+        text = tok.decode(dec)
+        out.append({"id": it["id"], "gold": it["gold"], "text": text, "correct": C.first_int(text) == it["gold"]})
+    return out
+
+
+def phase_plain(a):
+    tok, model = load(); evals = C.synth_items(2, 4); dset = decode_set(C.synth_items(1, 20), evals)
+    res = {f"{name}_{kind}": plain_decode(model, tok, items, kind == "masked")
+           for name, items in (("decode32", dset), ("decode", evals)) for kind in ("full", "masked")}
+    for k, v in res.items():
+        print(k, sum(x["correct"] for x in v), identical_texts(v), flush=True)
+    C.ledger("f21-plain", {"model": "frozen, clean (no jitter)", "prefill": "pinned, mode cot (the episode's)", "max_new": DECODE_MAX,
+                           "eos": "tokenizer eos", "scorer": "common.first_int == gold", "decode_items": [it["id"] for it in dset],
+                           "eval_items": [it["id"] for it in evals], "masked": "common.mask_q (the episode receiver's start)",
+                           "device": "cpu", "threads": 16},
+             {k: {"correct": sum(x["correct"] for x in v), "n": len(v), "identical_texts": identical_texts(v), "items": v} for k, v in res.items()})
+
+
 # ---- option A's stop rules ----------------------------------------------------------------------------------------------
 # Architect ruling on option A (after Scotty's go, 19:51Z), CPU part: three replicates at (12, 1), AdamW 5e-4, 20 steps,
 # jitter seeds 0, 1, 2. The four rules of FEEDBACK's F-21 section 6, as code, committed before any replicate ran. A rule
@@ -614,7 +645,7 @@ def phase_fp64(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["traj", "probe", "useful", "growth", "fp64", "radius", "astop"])
+    ap.add_argument("phase", choices=["traj", "probe", "useful", "growth", "fp64", "radius", "astop", "plain"])
     ap.add_argument("--cell", choices=list(CELLS), default="12x1"); ap.add_argument("--opt", choices=["adamw", "sgd"])
     ap.add_argument("--lr", type=float); ap.add_argument("--steps", type=int, default=20); ap.add_argument("--eval-every", type=int, default=5)
     ap.add_argument("--tag"); ap.add_argument("--seeds", type=int, default=3)
@@ -626,7 +657,7 @@ def main():
     ap.add_argument("--traj"); ap.add_argument("--probe"); ap.add_argument("--growth")
     a = ap.parse_args(); OUTF.mkdir(parents=True, exist_ok=True)
     {"traj": phase_traj, "probe": phase_probe, "useful": phase_useful, "growth": phase_growth, "fp64": phase_fp64, "radius": phase_radius,
-     "astop": phase_astop}[a.phase](a)
+     "astop": phase_astop, "plain": phase_plain}[a.phase](a)
 
 
 if __name__ == "__main__":

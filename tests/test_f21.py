@@ -265,3 +265,24 @@ def test_the_decode_set_is_32_new_questions():
 def test_identical_texts_counts_the_largest_group():
     dec = [{"text": t} for t in ("5", "5", "5", "12", "7")]
     assert f21.identical_texts(dec) == {"largest_identical_group": 3, "distinct": 3, "n": 5}
+
+
+def test_plain_decode_is_the_frozen_model_alone_from_the_full_or_masked_prefill(monkeypatch):
+    from common import greedy
+    asked = []
+
+    class Tok:
+        eos_token_id = None
+
+        def decode(self, ids):
+            return "13 left" if ids == ref else "no"
+
+    def prefill(tok, q, mode, device):
+        asked.append((q, mode)); return torch.tensor([[1, 5, 9, 13]]) if "some" in q else torch.tensor([[1, 5, 2, 13]])
+    monkeypatch.setattr(f21.C, "prefill_ids", prefill)
+    model = tiny(); items = [{"id": "x", "q": "Leo has 21 shells and gives away 8.", "gold": "13"}]
+    ref, _ = greedy(model, model.get_input_embeddings()(torch.tensor([[1, 5, 2, 13]])), f21.DECODE_MAX, None)
+    full = f21.plain_decode(model, Tok(), items, masked=False)
+    masked = f21.plain_decode(model, Tok(), items, masked=True)
+    assert asked == [(items[0]["q"], "cot"), ("Leo has some shells and gives away some.", "cot")]
+    assert full[0]["correct"] is True and full[0]["text"] == "13 left" and masked[0]["text"] == "no"
