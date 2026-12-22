@@ -1,0 +1,43 @@
+{
+  "run_id": "f21-20261222T130058175Z-638810",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "3ce519900d9c578158e2ffadf27c29db2bc9ab6b",
+  "git_dirty_at_start": false,
+  "code_sha256": "b0b1c9bab54dcaf77971ad3892aab627084e1d203e3e0ecc53e3f3ca0db83731",
+  "argv": [
+    "f21.py",
+    "fp64",
+    "--eps",
+    "0,0.001"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T13:00:58.175304+00:00",
+  "written_at_utc": "2026-12-22T13:00:58.366324+00:00",
+  "status": "started",
+  "config": {
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "notes": "if this is still 'started', the process died without reaching its final write"
+}

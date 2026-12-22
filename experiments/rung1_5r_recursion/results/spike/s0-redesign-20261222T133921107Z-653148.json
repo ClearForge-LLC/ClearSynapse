@@ -1,0 +1,110 @@
+{
+  "run_id": "s0-redesign-20261222T133921107Z-653148",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "e81388a7bec9c406498c411a17891fa12c02b54b",
+  "git_dirty_at_start": false,
+  "code_sha256": "81e40f299e5ed0cfa5c12229cd69e45d7cdbc95c58e55e3a5e2f1b6b4a314e81",
+  "argv": [
+    "s0_redesign.py",
+    "e2e",
+    "--cell",
+    "12x1",
+    "--eps",
+    "3e-05",
+    "--trunc",
+    "13",
+    "--variants",
+    "ref,seed:0"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T13:39:21.107795+00:00",
+  "written_at_utc": "2026-12-22T13:39:47.659786+00:00",
+  "status": "completed",
+  "seeds": {},
+  "config": {
+    "cell": "12x1",
+    "eps": 3e-05,
+    "trunc": 13,
+    "cutoff": 14,
+    "sigma": 5e-07,
+    "attn": "eager_decomposed",
+    "dtype": "fp32",
+    "device": "cpu",
+    "threads": 16,
+    "block": 16,
+    "variants": "ref,seed:0",
+    "links": "identity + 3e-05 * N(0,1) (gen seed 1)",
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {
+    "ref": {
+      "artifact": "e2e-12x1-eps3e-05-ref-k13.pt",
+      "loss": 8.903021812438965,
+      "secs": 9.6,
+      "nonfinite_hops": 0,
+      "grad_norm_global": 89.09241799352883,
+      "grad_norms": {
+        "r_in.w1.weight": 0.023014020606693213,
+        "r_in.w1.bias": 0.023215796178699247,
+        "r_in.w2.weight": 13.914819725478933,
+        "r_in.w2.bias": 33.72688803177341,
+        "r_out_sr.w1.weight": 0.037879831979243495,
+        "r_out_sr.w1.bias": 0.03723132912064942,
+        "r_out_sr.w2.weight": 22.57659209980231,
+        "r_out_sr.w2.bias": 54.53512838685364,
+        "r_out_sr.w3.weight": 55.87975600295654,
+        "r_out_rs.w1.weight": 0.0,
+        "r_out_rs.w1.bias": 0.0,
+        "r_out_rs.w2.weight": 0.0,
+        "r_out_rs.w2.bias": 0.0,
+        "r_out_rs.w3.weight": 0.0
+      }
+    },
+    "seed:0": {
+      "artifact": "e2e-12x1-eps3e-05-seed0-k13.pt",
+      "loss": 8.924601554870605,
+      "secs": 9.8,
+      "nonfinite_hops": 0,
+      "grad_norm_global": 100.84451467408354,
+      "grad_norms": {
+        "r_in.w1.weight": 0.02479141139773033,
+        "r_in.w1.bias": 0.02327161083580003,
+        "r_in.w2.weight": 14.554953237459504,
+        "r_in.w2.bias": 34.04614786674327,
+        "r_out_sr.w1.weight": 0.0396427312289484,
+        "r_out_sr.w1.bias": 0.04757905398643584,
+        "r_out_sr.w2.weight": 25.97898986980508,
+        "r_out_sr.w2.bias": 68.97753120987818,
+        "r_out_sr.w3.weight": 58.01565800353428,
+        "r_out_rs.w1.weight": 0.0,
+        "r_out_rs.w1.bias": 0.0,
+        "r_out_rs.w2.weight": 0.0,
+        "r_out_rs.w2.bias": 0.0,
+        "r_out_rs.w3.weight": 0.0
+      }
+    }
+  },
+  "notes": null
+}

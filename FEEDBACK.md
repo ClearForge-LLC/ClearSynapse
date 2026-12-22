@@ -918,7 +918,7 @@ Tests use fakes, plus real processes: the death signal, a grandchild inheriting 
 | # | Finding | Kind | Recommendation | Decision needed |
 |---|---|---|---|---|
 | F-20 | `common.git_dirty` excluded `experiments/*/results`, which matches no file under it, so untracked ledgers marked every run "dirty". Fixed (`results/**`), with a test | bug (provenance), fixed | The "dirty" flags on the phase 1 ledgers (code `d31314…`) are this bug; their code hash is exact | no |
-| F-21 | Three AdamW steps at §1's lr 5×10⁻⁴ move each W2 as far from identity as stage 0's 10⁻³ perturbation. There, C finds the link gradient's direction not reproducible across rounding (sign flips on R_in; R_out cosines down to −0.9). At identity it already flips R_in in 1 of 10 seeds at (12, 1). Clipping bounds size, not this. Measurement requested by the architect (to follow) | risk, for training | Before §1 trains: a much smaller learning rate or a warm-up, chosen by measuring the seed cosine along a short CPU trajectory. Or track the seed cosine during training and stop when it falls | **yes** |
+| F-21 | Three AdamW steps at §1's lr 5×10⁻⁴ move each W2 nearly as far from identity as stage 0's 10⁻³ perturbation (R_in 2.5 of 2.9, r_out_sr 2.6 of 3.5). There, C finds the link gradient's direction not reproducible across rounding (sign flips on R_in; R_out cosines down to −0.9). At identity it already flips R_in in 1 of 10 seeds at (12, 1). Clipping bounds size, not this. Measured (architect notes 4 and 5): see "F-21: the reproducibility radius, candidate schedules, and whether the gradient is useful" below. No schedule stays inside the radius; §1's lr moved the loss at (12, 1) on one path; (40, 3) overflows within two steps | risk, for training | A smaller learning rate does not help: SGD at 1.4×10⁻⁴ per step already flips R_in's sign by seed after one step. Scotty's choice between options A–C in that section (my pick: A at (12, 1), starting with three jittered CPU replicates). (40, 3) needs B first | **yes** |
 | F-22 | (a), the CPU-cloud distributional check, fails honest members 5 of 9 times at (40, 3), with an envelope 10⁸ wide | method | Drop (a). Use (c) at both cells plus (b) at (12, 1), identity | **yes** (the window is Scotty's) |
 | F-23 | (c) misses a 10⁻⁵ systematic error (0.83–0.90 of the bar), which (b) at identity catches (loss 3.4× its bar; not explained). (b) sees only the loss | method | Run both. Neither alone covers forward-small and gradient-only faults | with F-22 |
 
@@ -1151,6 +1151,206 @@ Architect's GO for one window, after Scotty's okay at 14:59:55 UTC ("Run the 3-m
 - **Test:** `tests/test_cpu_only.py`. A fresh process first blocks torch's own way to the card: Level Zero discovery, the device count and the runtime's init. Then, with the variable set, it imports `common` and `s0_redesign` (so transformers' `masking_utils` too), writes a run record, and tries three card uses. The check: no `/dev/dri` handle in `/proc/self/fd` (0), `is_available()` False, the record says "not queried", and all three card uses raise the clear error. A second test checks that unset changes nothing.
 - **Mutant** (the guard switched off): killed. Its failure also answers what my earlier fix left open. Without the guard, importing transformers reaches Level Zero device discovery (`torch.xpu._device_count_zes`), the code that enumerates the card. So the old handles most likely came from there as well as from the record probe. That is an inference: no run was made to touch the card to confirm it.
 - **Which runs started with it.** From now on, every CPU-only queue and script I start sets the variable. The runner (`q.sh`) sets it, so every F-21 queue item that starts after this commit has it. Each run's record shows it under `env.CLEARSYNAPSE_DEVICE`, because the record keeps every `CLEARSYNAPSE_*` variable. The exact list is in the F-21 section when the study ends. The running study was not restarted.
+
+## F-21: the reproducibility radius, candidate schedules, and whether the gradient is useful (CPU only, 2026-12-22)
+
+Architect notes 4 and 5. All CPU, under `nice -n 19` in a 32 GiB capped scope, 16 threads. No card, no training kept: every trained link state stays in `~/clearsynapse-run/`, outside git. Budget: about 8 hours of wall time (one 16-thread job at a time), hard stop at 9 h, from 13:00:56Z. Used: about 6.5 hours (13:00–19:30Z), including the 3.5-minute pause for the check window.
+
+Rules fixed before any result was read (in `f21.py` from `e81388a`, and in my note to the architect):
+- **Radius:** the Frobenius distance from identity, per link, at which the median pairwise jitter-seed cosine of that link's gradient first falls below 0.9. It is reported as a bracket (last point at or above, first point below), with n and the sign-flip count.
+- **SGD step sizes:** lr = R/20 and 0.1·R/20, with R = 0.028982, the low end of the (12, 1) R_in bracket. With the clip always active (global norm 1.0), an SGD step moves exactly lr in Frobenius distance.
+- **Held-out items:** `synth_items(2, 4)`, the same four throughout. Jitter is σ = 5×10⁻⁷ static weight jitter (the B70-sized one from `s0_redesign`).
+
+### Verdict, in short
+
+- **The question as asked: no schedule stays inside the radius long enough to move the loss.**
+  - Every AdamW and SGD schedule fails the rule after its first or second step.
+  - Even SGD at 1.4×10⁻⁴ per step does: after one step, at 1.4×10⁻⁴ from identity, 200 times inside the line's bracket, R_in's gradient already flips sign by seed. It flips at 19 of the 20 states.
+  - No small-step schedule clearly moved held-out loss beyond the jitter noise (about 0.9 on the four-item mean).
+    - The best end values are 1.6–2.1 below the start, about 2σ, and none moves monotonically.
+    - That is a judgement on one path each, with four items.
+  - So along a trajectory there is no usable radius: one step is enough to reach the failing states.
+- **What the failure is: R_in's gradient keeps its axis but loses its sign.**
+  - Within about 0.07 of identity (the SGD and AdamW 5×10⁻⁶ probes), the seeds agree on the axis (|cos| ≥ 0.85 in every state, usually ≥ 0.99), but the sign depends on rounding.
+  - Further out, the axis goes too: |cos| drops to 0.43 in the 5×10⁻⁵ probe and to 0.30 in the 5×10⁻⁴ one.
+  - At identity itself, 1 seed in 10 flips (9 of 45 pairs). One step along the gradient makes flips the rule rather than the exception.
+  - Under the rule's n = 4, a single flipped run sets the median to about 0.
+  - My reading is that the gradient sits at the bottom of a very narrow valley along that axis. This is a hypothesis, not measured. It fits three things measured here: SGD's distance going back and forth (0.0027 → 0.0018), the step that overshoots its prediction by 20×, and −g lowering the loss too.
+- **Outside the question:** AdamW at §1's lr 5×10⁻⁴ left identity at once and lowered held-out loss from 8.51 to 1.34 in 20 steps. From step 8 on, its gradients reproduce across jitter seeds (cosine ≥ 0.9999).
+  - That is one path, at (12, 1) only, on teacher-forced loss over four items.
+- **(40, 3) became non-finite within two steps at both lrs tried** (AdamW, one path each).
+  - AdamW 5×10⁻⁴ gives a non-finite gradient after one step.
+  - AdamW 5×10⁻⁶ gives one after two steps, at 0.018 from identity. Its gradient norm went 3.4×10⁵ → 3.0×10⁶ → non-finite.
+- **Is the steady gradient useful?**
+  - On the training item, only near identity (ε = 0 and 10⁻⁵), and not linearly: the step overshoots its first-order prediction by up to 20×, and −g lowers the loss too. Further out, a full step can raise it.
+  - On held-out loss, no effect can be detected. At identity, the jitter alone gives one held-out item's loss a standard deviation of up to 2.6 (over 3 models).
+- **Growth per chained step, while the perturbation is still small, is above 1 everywhere measured** (1.37–2.70), at identity and off it. Fewer hops do not bring it below 1, and neither does the non-expanding constraint.
+- **float64 does not remove it.** With fp64 and the same jitter, the gradient flips sign across seeds at 10⁻³ just as fp32 does. Only with jitter shrunk to 10⁻¹² does it reproduce. The chain amplifies a perturbation of the B70's size whatever the arithmetic.
+
+### 1. The radius along the line (`f21-20261222T143306722Z-664869`)
+
+The source is the line runs' saved gradients, identity + ε·N(0,1) with generator seed 1. That is 10 jitter seeds at (12, 1) and 3–4 at (40, 3).
+
+**The radius pools gradients from five commits.**
+- At (12, 1), ε = 0: seeds 0–3 at `367cf88` (`s0-redesign-20261222T090546098Z`) and seeds 4–9 at `c4573cc` (`…101211763Z`).
+- At (12, 1), ε = 10⁻³: all seeds at `367cf88` (`…090842884Z`).
+- At (40, 3), ε = 0 and 10⁻³: `0cdac0b` (`…091635748Z`) and `c4573cc`.
+- At 10⁻⁵, 10⁻⁴ and 3×10⁻⁴: seeds 0–2 at (12, 1), and (40, 3) at 10⁻⁵, are clean runs at `880568a` (`…113305012Z`, `…114652616Z`, `…114809784Z`, `…114956305Z`).
+- The rest are runs at `e81388a` (`…132753389Z` through `…135810384Z`).
+
+**Why the pooled gradients are comparable.** For the reference and the jitter seeds, the e2e code path does the same arithmetic at all five commits:
+- `367cf88` → `0cdac0b` changed tests only.
+- `0cdac0b` → `c4573cc` added a `gc` before reloading the model, plus a docstring.
+- `c4573cc` and `880568a` → `e81388a` changed only how injected variants run (`attn_for()` and `injected()` are no-ops for the reference and seeds).
+
+**The dirty flags.** The "dirty" flags on `…090842884Z` and `…091635748Z` are F-20: their code hash `d313147…` equals the clean `…090546098Z`'s. The one truly dirty run used here, at `880568a` (3×10⁻⁵ at (12, 1)), and the crashed (40, 3) 10⁻⁴ run were rerun in full at `e81388a`, and their saved gradients were overwritten.
+
+| Cell | Link | Bracket (distance) | n | Sign flips at the first point below |
+|---|---|---|---|---|
+| (12, 1) | R_in | (0.029, 0.087] | 10 | 24 of 45 pairs |
+| (12, 1) | r_out_sr | (0.035, 0.106] | 10 | 4 of 45 |
+| (12, 1) | r_out_rs | none: its gradient is zero at one round | – | – |
+| (40, 3) | R_in | (0.029, 0.087]: the gradient is non-finite at 0.087 | 3 | – |
+| (40, 3) | r_out_sr | (0.035, 0.106] | 3 | 2 of 3 |
+| (40, 3) | r_out_rs | (0.035, 0.106] | 3 | 2 of 3 |
+
+**A bracket is the most this line supports; agreement is not a function of distance.**
+- At (12, 1), R_in agrees in axis (|cos| ≥ 0.987 everywhere) but flips sign by seed: 9 of 45 pairs at identity, 0 at 0.029, 24 at 0.087, 21 at 0.29, **0 at 0.87** (both links, cos ≥ 0.9997), then 25 at 2.9.
+- The median sits on whichever sign the majority of seeds took.
+- So the "radius" is the first failing point of a pattern of patches, not the edge of a single safe ball.
+
+### 2. Candidate schedules from identity at (12, 1)
+
+Each trajectory runs 20 steps on `synth_items(1, n)`, one clipped episode per step, from the clean model, with held-out loss every 5 steps. Its probe then takes every saved state and computes the link gradient on the stage 0 item, under the clean model and 3 jitter seeds (n = 4, 6 pairs).
+
+**Noise floor.** At identity, jitter alone moves the four held-out losses by a standard deviation of 1.15, 2.26, 0.11 and 2.58 (useful-step ledger). So their mean has a jitter spread of about 0.9.
+
+| Schedule | First state below 0.9 (link, distance) | Held-out loss at steps 0 / 5 / 10 / 15 / 20 | Reproducible states after that | Ledgers (traj, probe) |
+|---|---|---|---|---|
+| AdamW 5×10⁻⁶ | r_out_sr at step 1 (0.013); R_in at step 2 (0.019) | 8.51 / 7.56 / 6.82 / 7.85 / 6.90 | none in full; R_in alone at step 7 (r_out_sr 0.894) | `…140651140Z-659131`, `…141311270Z-660489` |
+| AdamW 5×10⁻⁵ | r_out_sr at step 1 (0.130); R_in at step 2 (0.159) | 8.51 / 8.61 / 6.17 / 7.51 / 6.39 | none in full; R_in at steps 1 and 7, r_out_sr at step 4 | `…143328022Z-664930`, `…144007740Z-665863` |
+| AdamW 5×10⁻⁴ | both at step 1 (1.02, 1.30) | 8.51 / 3.53 / 3.38 / 2.69 / **1.34** | steps 3–4 and **8–20** | `…150016475Z-672068`, `…150652108Z-676649` |
+| SGD lr = R/20 = 1.449×10⁻³ | both at step 1: R_in at 0.0014; r_out_sr at 6×10⁻⁶ (the clipped step goes almost all to R_in) | 8.51 / 8.72 / 7.13 / 5.58 / 7.74 | R_in flips by seed at 13 of 20 states | `…180200784Z-1152267`, `…180822097Z-1153957` |
+| SGD lr = 0.1·R/20 = 1.449×10⁻⁴ | both at step 1: R_in at 0.00014 | 8.51 / 7.78 / 8.17 / 7.50 / 7.89 | R_in flips by seed at 19 of 20 states | `…182844253Z-1158460`, `…183505902Z-1159907` |
+
+- **5×10⁻⁶ and 5×10⁻⁵, and both SGD steps**, end 0.6–2.1 below the start, but not monotonically. The larger SGD step dips to 5.58 at step 15 (about 3σ) and goes back to 7.74. The best end value (5×10⁻⁵: 6.39) is about 2.3σ below the start. With one path each and four items, I don't count any of them as moving the loss; that is a judgement, not a test.
+- **SGD barely leaves identity.** After 20 steps the larger step is 0.005 from identity and the smaller one 0.0005, against 20 × lr = 0.029 and 0.0029 if every step went the same way. The steps keep reversing, and the stage 0 item's loss jumps between 4.9 and 11.8 from one state to the next.
+- **5×10⁻⁴.** At steps 8–20 the four runs' gradients agree with cosine ≥ 0.99993 and a norm ratio of at most 1.03. Their losses differ only around the fourth or fifth decimal: the jitter is applied, and its effect does not grow along the chain.
+  - It did not re-enter a failing state in the 13 probed states from step 8 to step 20.
+  - The training loss fell from 9.76 to between 1.67 and 4.41 over steps 8–20.
+  - The line agrees: at 0.87 from identity (ε = 3×10⁻⁴) both links reproduce with cos ≥ 0.9997.
+- **What this does not show** (the limits on the 5×10⁻⁴ result):
+  - *One path.* At steps 1, 2, 5, 6 and 7 the gradient fails the rule (by sign flips, except R_in at step 6, whose median is 0.78), so a run under different rounding would take a different path. Whether that path also lands somewhere reproducible with a low loss is untested: `traj` has no jitter-seed option.
+  - *Loss is not "works".* 1.34 is teacher-forced loss on four items. There is no free-running decode.
+  - *"Contracts" is an inference.* Agreement to 10⁻⁵ with equal norms could also mean the links have collapsed, so that the chain no longer depends on its input. Telling these apart needs `growth` run on the saved step-20 state, which takes a code change; it was not run.
+  - *(12, 1) only.* At (40, 3), one AdamW 5×10⁻⁴ step (distance 1.02) gives a non-finite gradient: the largest hop norm is 4.2×10³⁴. The run stopped there (`…173730341Z-1145779`; probe `…174423399Z-1147311`, R_in non-finite, r_out_sr median 0.15).
+- **(40, 3) at a small step (AdamW 5×10⁻⁶, 3 steps; added to cover note 4's (40, 3) trajectory).**
+  - After step 1 (0.010 from identity), R_in is reproducible (median 1.000, no flips) and r_out_sr is not (median 0.46).
+  - At step 2 (0.018) the gradient is non-finite for every run, and the trajectory stopped.
+  - So the (40, 3) trajectory radius is between 0.010 and 0.018, bounded by overflow rather than by sign flips. Held-out loss was read only at step 0 (8.50).
+  - Ledgers: `…185528213Z-1163783` (trajectory), `…190427463Z-1166021` (probe).
+
+### 3. Is the steady gradient useful? (`f21-20261222T153111394Z-695173`)
+
+The points are on the line at (12, 1): ε = 0, 10⁻⁵, 3×10⁻⁵, 10⁻⁴, 3×10⁻⁴, 10⁻³. From each, the run steps c/|g_ref| (c = 0.1 and 1, so the first-order loss change is −c) along six directions:
+- the full gradient of the clean model, and of jitter seed 0;
+- the truncated (K = 13) gradient of both;
+- −g;
+- a random direction.
+
+It scores each step on the stage 0 item and on the held-out mean, under the clean model and jitter seeds 1 and 2.
+
+- **Held-out: no measurable use.** No direction separates from the random one at any point.
+  - At identity, a random step changes the held-out mean by +0.83 on average over the three models, and the clean gradient step by −0.18 to +0.08.
+  - The jitter-only spread is larger than either.
+  - Four held-out items cannot detect an effect of this size.
+- **Training item: the step works only near identity, and not as a linear model predicts.**
+  - At ε = 0, c = 0.1, the full-gradient step lowers it by 1.2–2.1 where −0.1 was predicted. At 10⁻⁵ it lowers it by 0.25–0.28 (c = 0.1) and 0.9–5.7 (c = 1).
+  - Further out it fails: at 3×10⁻⁵, c = 1, it raises the loss by about 1.0–1.1 (−1 predicted); at 10⁻⁴, c = 1, it moves by −0.01 to −0.25.
+  - −g also lowers it: by 0.6 at ε = 0, c = 1, and by 2.7 at 10⁻⁵, c = 1.
+  - At 3×10⁻⁴ the c = 0.1 step matches its prediction (−0.087 against −0.1), and c = 1 overshoots into a rise (+0.39).
+  - At 3×10⁻⁵, seed 0's gradient points opposite to the clean one: its predicted change is +0.1.
+- **The truncated gradient (K = 13) points almost at right angles to the full one.**
+  - Its cosine with the full gradient, read from the predicted change (−pred/c), is between −0.08 and +0.13 at every ε. That is over all links together: for r_out_sr, the last 13 steps carry its whole gradient.
+  - At 3×10⁻⁴ its realised change matches the prediction and the seeds agree (−0.10 realised against −0.126 predicted).
+  - Elsewhere at c = 1 it does not (at identity: −0.105 realised against +0.082 predicted).
+
+### 4. Growth per chained step (`growth`, forward only)
+
+The run perturbs the first inner-link output by δ = 10⁻⁴ (relative, in a fixed direction) and reads the relative difference at every later hop. "Growth" is the geometric mean ratio per sender step in round 1. The arrows show the relative difference at the first hop → at the last.
+
+| Run | ε = 0 | ε = 10⁻⁴ | ε = 10⁻³ | Ledger |
+|---|---|---|---|---|
+| (12, 1) fp32 | 1.82 (1.4×10⁻⁵ → 0.019) | 1.51 (→ 0.054) | 2.57 (→ 1.29) | `…132103420Z-645962` |
+| (12, 1), non-expanding link | 1.82 | 1.44 (→ 0.0063) | 1.87 (→ 0.50) | `…132136206Z-646249` |
+| m = 4, one round | 2.33 | – | 2.70 | `…132210122Z-646448` |
+| m = 40, one round | 1.37 | – | 2.57 | `…132223658Z-646610` |
+| (40, 3) | 1.37 | 1.52 (→ 0.24) | 2.57 (→ 1.23) | `…132318606Z-646784` |
+| (12, 1) fp64 | 1.78 (→ 0.0074) | – | 2.22 (→ 0.88) | `…132711562Z-647809` |
+
+- **The window.** Growth is the geometric mean over the sender's first-round steps while the relative difference is still below 10⁻² (the linear regime). That is 3 steps for m = 4 at both ε. For the longer chains it is 11 steps for (12, 1) and 19 for m = 40 and (40, 3) at ε = 0, and 5–9 at 10⁻³. After it the ratios hover near 1. At 10⁻³ the difference settles near 1 relative, which is saturation, not stability.
+- **Fewer hops only cap the total.** Every window's mean is above 1. Comparing m = 4 with m = 40 per step mixes windows of 3 and 19 steps, so it says nothing about which grows faster.
+- **The non-expanding constraint** bounds each inner link's Jacobian. That cuts the off-identity growth (2.57 → 1.87 at 10⁻³) but leaves it above 1. The expansion comes from the frozen base model between the links, not only from the links.
+
+### 5. One float64 reference at (12, 1) (`f21-20261222T130250444Z-639801`)
+
+End to end in float64, with every hard fp32 cast lifted (RoPE's cos and sin stay fp32-computed constants), for the reference and 3 jitter seeds at each σ. The table gives the median pairwise cosine of each link's gradient over those 4 runs (6 pairs).
+
+The ledger holds the losses. I computed the cosines afterwards from the run's saved gradients (in `~/clearsynapse-run/f21/`, outside git) with a scratch script that uses `f21.per_link`, so they are not in a ledger.
+
+| ε | σ = 5×10⁻⁷ | σ = 6×10⁻⁸ | σ = 10⁻¹² |
+|---|---|---|---|
+| 0 | R_in 0.949, r_out_sr 0.740 | 1.0000, 0.9992 | 1.0, 1.0 |
+| 10⁻³ | R_in −0.00001 (3 negative pairs), r_out_sr 0.054 | −0.99998 (4 negative pairs), −0.31 | 1.0000, 0.9997 |
+
+**Better arithmetic does not fix it.**
+- fp64 with a B70-sized perturbation fails at 10⁻³ as fp32 does.
+- The gradient becomes reproducible only when the perturbation shrinks to 10⁻¹².
+- σ = 5×10⁻⁷ is far above fp64's own rounding, so this does not isolate rounding as such. It shows that the chain amplifies a perturbation of the size the B70's rounding produces, in any precision.
+
+### 6. Options for Scotty
+
+**A. Train at §1's lr (AdamW 5×10⁻⁴) and gate on the seed cosine.**
+- *What it trains:* the links at (12, 1) only, moving fast away from identity.
+- *Costs:* the first test needs no card. A 20-step (12, 1) trajectory took about 6.5 minutes here (16 threads), so three replicates under different jitter seeds take about 20 minutes. That needs one small change: `traj` gets a jitter-seed option. Add a free-running decode on the held-out items. Card time for training follows only if those pass, with a seed-cosine check every few steps (one extra backward per jitter seed).
+- *What it teaches:* whether the reproducible patch that this run found is where training usually ends up, and whether the loss drop decodes.
+- *What it gives up:* (40, 3), which overflows at both lrs tried, and any guarantee along the way. Steps 1, 2 and 5–7 fail the rule, so each run's path is set by its rounding.
+
+**B. Re-shape the chain before training: a contracting link or fewer hops, then measure again.** This is the only option that reaches (40, 3).
+- *What it trains:* nothing yet. It is a design change, followed by this same CPU study.
+- *Costs:* a code change and about another day of CPU measurement. It also departs from the paper's architecture.
+- *What it teaches:* whether growth per step can be brought to 1 or below. The current non-expanding cap does not get there, because the base model expands too.
+- *What it gives up:* time, and fidelity to the RecursiveLink design it was built to test.
+
+**C. Train the truncated (K = 13) gradient only.**
+- *What it trains:* the last 13 steps' credit only.
+- *Costs:* the same as A, with less backward memory.
+- *What it teaches:* whether a reliable but short-sighted signal can move held-out loss at all.
+- *What it gives up:* most of the chain's credit assignment. The truncated gradient points almost at right angles to the full one, so it may learn something other than what the recursion is for.
+
+**My pick: A, at (12, 1) only, starting with the three jittered CPU replicates and a decode check.** The one run that moved the loss left the failing states by step 8 and stayed reproducible through step 20; finding out whether that holds costs about 20 CPU-minutes. (40, 3) waits for B either way.
+
+**What says stop:** any of these ends A and moves to B.
+- The three jittered runs disagree on held-out loss at step 20 by more than the jitter-only spread (about 0.9).
+- Any run has not returned to a median seed cosine of 0.9 or above by step 10.
+- Any gradient is non-finite.
+- The trained links decode no better than identity on the held-out items.
+
+### 7. Which runs used which code
+
+- **Old record code** (`common._env` probed the card; `CLEARSYNAPSE_DEVICE` not set). Every F-21 ledger from `f21-20261222T130058175Z` through `f21-20261222T150652108Z-676649`, the radius phase `…143306722Z-664869`, and the line runs `s0-redesign-20261222T132753389Z` through `…135810384Z-657611`. Their records name the card (`env.xpu_device`).
+- **Started with `CLEARSYNAPSE_DEVICE=cpu`** (record says "not queried"):
+  - `f21-20261222T153111394Z-695173` (useful)
+  - `…173730341Z-1145779` and `…174423399Z-1147311` ((40, 3) AdamW 5×10⁻⁴)
+  - `…180200784Z-1152267`, `…180822097Z-1153957`, `…182844253Z-1158460` and `…183505902Z-1159907` (SGD)
+  - `…185528213Z-1163783` and `…190427463Z-1166021` ((40, 3) AdamW 5×10⁻⁶)
+  - All are clean at `e778434`. Each record shows `env.CLEARSYNAPSE_DEVICE = cpu` and `xpu_device = "not queried"`.
+- **Void, committed for completeness:**
+  - `f21-20261222T130058175Z-638810`: the first fp64 run (at `3ce5199`). It died before its final write, so its status is still "started". It was rerun at `4c3a35d` as `…130250444Z-639801`.
+  - `f21-traj-20261222T113412211Z-558539`: crashed, dirty tree.
+  - `s0-redesign-20261222T113834394Z-558854`: dirty tree.
+  - `s0-redesign-20261222T115951488Z-578361`: crashed, dirty tree.
+  - The clean `s0-redesign-…T113305012Z`, `…T114652616Z`, `…T114809784Z` and `…T114956305Z` ledgers are line runs at `880568a` that the radius uses (section 1).
 
 ## Commit ids after the rebase
 

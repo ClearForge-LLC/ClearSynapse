@@ -1,0 +1,63 @@
+{
+  "run_id": "s0-redesign-20261222T115951488Z-578361",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "880568ae19b697f5508aabadbf5578dce1dfc465",
+  "git_dirty_at_start": true,
+  "code_sha256": "5e360bbfdafd451cacc20e04a13cf522733f5a4adade847b314b9c1d3a5f1c8d",
+  "argv": [
+    "s0_redesign.py",
+    "e2e",
+    "--cell",
+    "40x3",
+    "--eps",
+    "0.0001",
+    "--variants",
+    "ref,seed:0,seed:1,seed:2"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T11:59:51.488463+00:00",
+  "written_at_utc": "2026-12-22T12:00:31.695449+00:00",
+  "status": "crashed",
+  "seeds": {},
+  "config": {
+    "argv": [
+      "s0_redesign.py",
+      "e2e",
+      "--cell",
+      "40x3",
+      "--eps",
+      "0.0001",
+      "--variants",
+      "ref,seed:0,seed:1,seed:2"
+    ],
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {},
+  "notes": {
+    "status_before_crash": null,
+    "error": "KeyboardInterrupt: SIGTERM",
+    "traceback": "y\", line 263, in forward\n    hidden_states, _ = self.self_attn(\n                       ~~~~~~~~~~~~~~^\n        hidden_states=hidden_states,\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<5 lines>...\n        **kwargs,\n        ^^^^^^^^^\n    )\n    ^\n  File \"/home/forge/clearsynapse-run/.venv/lib/python3.14/site-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^\n  File \"/home/forge/clearsynapse-run/.venv/lib/python3.14/site-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n  File \"/home/forge/clearsynapse-run/.venv/lib/python3.14/site-packages/transformers/models/granite/modeling_granite.py\", line 165, in forward\n    attn_output, attn_weights = attention_interface(\n                                ~~~~~~~~~~~~~~~~~~~^\n        self,\n        ^^^^^\n    ...<6 lines>...\n        **kwargs,\n        ^^^^^^^^^\n    )\n    ^\n  File \"/home/forge/ClearSynapse/experiments/rung1_5r_recursion/spike/xpu_attn.py\", line 20, in eager_decomposed\n    value_states = repeat_kv(value, module.num_key_value_groups)\n  File \"/home/forge/clearsynapse-run/.venv/lib/python3.14/site-packages/transformers/models/granite/modeling_granite.py\", line 85, in repeat_kv\n    return hidden_states.reshape(batch, num_key_value_heads * n_rep, slen, head_dim)\n           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/forge/ClearSynapse/experiments/rung1_5r_recursion/spike/common.py\", line 216, in <lambda>\n    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt(\"SIGTERM\")))\n                                             ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/forge/ClearSynapse/experiments/rung1_5r_recursion/spike/common.py\", line 216, in <genexpr>\n    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt(\"SIGTERM\")))\nKeyboardInterrupt: SIGTERM\n"
+  }
+}
