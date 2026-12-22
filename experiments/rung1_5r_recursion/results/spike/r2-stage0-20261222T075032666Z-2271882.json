@@ -1,0 +1,344 @@
+{
+  "run_id": "r2-stage0-20261222T075032666Z-2271882",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "31ce479175b41a8269ac4f7bd6f507e436681b69",
+  "git_dirty_at_start": false,
+  "code_sha256": "880291b99c48d6ad7563167db7a01f66cdc61c8685ee1de3d6e84607e497e841",
+  "argv": [
+    "r2_stage0.py",
+    "window"
+  ],
+  "env": {
+    "OMP_NUM_THREADS": "8",
+    "HF_HUB_OFFLINE": "1",
+    "torch_num_threads": 8,
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T07:50:32.666542+00:00",
+  "written_at_utc": "2026-12-22T07:51:44.511043+00:00",
+  "status": "completed",
+  "seeds": {},
+  "config": {
+    "cell": "40x3",
+    "attn": "eager_decomposed",
+    "dtype": "fp32",
+    "device": "xpu",
+    "mode": "ckpt",
+    "block": 16,
+    "links": "identity + 0.001 * N(0,1) (gen seed 1)",
+    "reference": "cpu-t16.pt (CPU fp32, 16 threads)",
+    "threshold": {
+      "loss": {
+        "rel_l2_max": 0.0001,
+        "cosine_min": 0.9999,
+        "informative": true
+      },
+      "grad:r_in.w1.weight": {
+        "rel_l2_max": 0.0005225749862238952,
+        "cosine_min": 0.9994774250137761,
+        "informative": true
+      },
+      "grad:r_in.w1.bias": {
+        "rel_l2_max": 0.000522207492649516,
+        "cosine_min": 0.9994777925073505,
+        "informative": true
+      },
+      "grad:r_in.w2.weight": {
+        "rel_l2_max": 0.0005218470452589437,
+        "cosine_min": 0.9994781529547411,
+        "informative": true
+      },
+      "grad:r_in.w2.bias": {
+        "rel_l2_max": 0.000521861332733863,
+        "cosine_min": 0.9994781386672661,
+        "informative": true
+      },
+      "grad:r_out_sr.w1.weight": {
+        "rel_l2_max": 0.0001,
+        "cosine_min": 0.9999,
+        "informative": true
+      },
+      "grad:r_out_sr.w1.bias": {
+        "rel_l2_max": 0.0001,
+        "cosine_min": 0.9999,
+        "informative": true
+      },
+      "grad:r_out_sr.w2.weight": {
+        "rel_l2_max": 0.0001,
+        "cosine_min": 0.9999,
+        "informative": true
+      },
+      "grad:r_out_sr.w2.bias": {
+        "rel_l2_max": 0.0001,
+        "cosine_min": 0.9999,
+        "informative": true
+      },
+      "grad:r_out_sr.w3.weight": {
+        "rel_l2_max": 0.0001,
+        "cosine_min": 0.9999,
+        "informative": true
+      },
+      "grad:r_out_rs.w1.weight": {
+        "rel_l2_max": 0.0002197103934090726,
+        "cosine_min": 0.9997802896065909,
+        "informative": true
+      },
+      "grad:r_out_rs.w1.bias": {
+        "rel_l2_max": 0.0002116856869229654,
+        "cosine_min": 0.999788314313077,
+        "informative": true
+      },
+      "grad:r_out_rs.w2.weight": {
+        "rel_l2_max": 0.00021096022194102795,
+        "cosine_min": 0.999789039778059,
+        "informative": true
+      },
+      "grad:r_out_rs.w2.bias": {
+        "rel_l2_max": 0.00020619874275582632,
+        "cosine_min": 0.9997938012572442,
+        "informative": true
+      },
+      "grad:r_out_rs.w3.weight": {
+        "rel_l2_max": 0.00021413600235305514,
+        "cosine_min": 0.9997858639976469,
+        "informative": true
+      },
+      "hop_maxima": {
+        "rel_l2_max": 0.0005138438883376805,
+        "cosine_min": 0.9994861561116624,
+        "informative": true
+      }
+    },
+    "rule": "below), written to the window ledger's config\n                    BEFORE the window opens.\n  window            the B70 part only, in one card window (card_window.py): fp32, eager_decomposed, ckpt, block 16.\n                    After the confirmed restore: compared with the 16-thread CPU reference.",
+    "okay": "Scotty, 2026-12-22 07:12Z: stage 0 check run only, one window of at most 15 minutes",
+    "furnace_export": "/home/forge/clearsynapse-run/furnace777-c705ab3",
+    "card": "evalrun.Card (furnace777 c705ab3)",
+    "deadline_min": 10,
+    "rehearsal": false,
+    "item": "s0-1",
+    "scale": 0.0013714654085478122,
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {
+    "events": [
+      {
+        "utc": "2026-12-22T07:50:33.817Z",
+        "event": "preflight",
+        "unit": "active",
+        "health": [
+          200,
+          "{\"status\": \"ok\"}"
+        ],
+        "b70_free_gib": 7.7
+      },
+      {
+        "utc": "2026-12-22T07:50:33.829Z",
+        "event": "bench-timer-not-paused",
+        "reason": "its next firing is after the window can end",
+        "next_firing_in_s": 74705
+      },
+      {
+        "utc": "2026-12-22T07:50:33.974Z",
+        "event": "card-window-entered",
+        "card": {
+          "service_before": "active",
+          "lock_taken": "2026-12-22T07:50:33Z",
+          "spacing_gap_s": 300.0,
+          "spacing_wait_s": 0.0,
+          "stopped": true
+        },
+        "unit": "inactive"
+      },
+      {
+        "utc": "2026-12-22T07:51:08.686Z",
+        "event": "measurement-done-releasing",
+        "model_to_xpu_s": 1.5,
+        "fwd_bwd_s": 29.0,
+        "loss": 9.125393867492676,
+        "peak_alloc_gib": 10.36,
+        "nonfinite_hops": 0,
+        "hops_seen": 245
+      },
+      {
+        "utc": "2026-12-22T07:51:23.994Z",
+        "event": "card-window-exited",
+        "card": {
+          "service_before": "active",
+          "lock_taken": "2026-12-22T07:50:33Z",
+          "spacing_gap_s": 300.0,
+          "spacing_wait_s": 0.0,
+          "stopped": true,
+          "service_after": "active",
+          "released": "2026-12-22T07:51:23Z"
+        }
+      },
+      {
+        "utc": "2026-12-22T07:51:44.032Z",
+        "event": "restore-confirmed",
+        "unit": "active",
+        "health": [
+          200,
+          "{\"status\": \"ok\"}"
+        ],
+        "v1_models_status": 401,
+        "confirmed": true,
+        "b70_free_gib_after": 6.88,
+        "seconds_to_first_ok": 0.0
+      }
+    ],
+    "measurement": {
+      "model_to_xpu_s": 1.5,
+      "fwd_bwd_s": 29.0,
+      "loss": 9.125393867492676,
+      "peak_alloc_gib": 10.36,
+      "nonfinite_hops": 0,
+      "hops_seen": 245
+    },
+    "restore": {
+      "unit": "active",
+      "health": [
+        200,
+        "{\"status\": \"ok\"}"
+      ],
+      "v1_models_status": 401,
+      "confirmed": true,
+      "b70_free_gib_after": 6.88,
+      "seconds_to_first_ok": 0.0
+    },
+    "comparison": {
+      "loss": {
+        "finite": true,
+        "rel_l2": 0.12955085581055592,
+        "cosine": 1.0,
+        "ref_norm": 10.483546257019043
+      },
+      "grad:r_in.w1.weight": {
+        "finite": true,
+        "rel_l2": 20.806328065162262,
+        "cosine": 0.9999494215916962,
+        "ref_norm": 7457761.385460049
+      },
+      "grad:r_in.w1.bias": {
+        "finite": true,
+        "rel_l2": 20.8028941544098,
+        "cosine": 0.9999537129491438,
+        "ref_norm": 7620144.485743742
+      },
+      "grad:r_in.w2.weight": {
+        "finite": true,
+        "rel_l2": 20.805081241230564,
+        "cosine": 0.9999474835140777,
+        "ref_norm": 134505797.15499794
+      },
+      "grad:r_in.w2.bias": {
+        "finite": true,
+        "rel_l2": 20.803392648888888,
+        "cosine": 0.9999522293598162,
+        "ref_norm": 338131183.1260483
+      },
+      "grad:r_out_sr.w1.weight": {
+        "finite": true,
+        "rel_l2": 1.902391137429973,
+        "cosine": 0.364643015689211,
+        "ref_norm": 0.7797036611448813
+      },
+      "grad:r_out_sr.w1.bias": {
+        "finite": true,
+        "rel_l2": 1.57938809263493,
+        "cosine": 0.5990719539501482,
+        "ref_norm": 0.8818956237080641
+      },
+      "grad:r_out_sr.w2.weight": {
+        "finite": true,
+        "rel_l2": 1.7062697675176233,
+        "cosine": 0.5193147868669253,
+        "ref_norm": 15.046304412343549
+      },
+      "grad:r_out_sr.w2.bias": {
+        "finite": true,
+        "rel_l2": 1.5437531084004374,
+        "cosine": 0.6355145385348122,
+        "ref_norm": 39.002764583839216
+      },
+      "grad:r_out_sr.w3.weight": {
+        "finite": true,
+        "rel_l2": 1.927325492089133,
+        "cosine": 0.3748942345463876,
+        "ref_norm": 34.23241633714707
+      },
+      "grad:r_out_rs.w1.weight": {
+        "finite": true,
+        "rel_l2": 1.059009092592817,
+        "cosine": 0.41215862764248706,
+        "ref_norm": 0.07759101843037425
+      },
+      "grad:r_out_rs.w1.bias": {
+        "finite": true,
+        "rel_l2": 1.033433037550069,
+        "cosine": 0.43513299951447804,
+        "ref_norm": 0.0701869595035917
+      },
+      "grad:r_out_rs.w2.weight": {
+        "finite": true,
+        "rel_l2": 1.062633782434103,
+        "cosine": 0.3910191825349763,
+        "ref_norm": 1.350597254331838
+      },
+      "grad:r_out_rs.w2.bias": {
+        "finite": true,
+        "rel_l2": 1.0504528214251894,
+        "cosine": 0.4022009420843399,
+        "ref_norm": 3.09447095179918
+      },
+      "grad:r_out_rs.w3.weight": {
+        "finite": true,
+        "rel_l2": 1.0738734647102735,
+        "cosine": 0.3806695672532105,
+        "ref_norm": 3.4216120700819466
+      },
+      "hop_maxima": {
+        "finite": true,
+        "rel_l2": 20.780110359110992,
+        "cosine": 0.9999887062595852,
+        "ref_norm": 42967.63756890483
+      },
+      "_hop_tags_match": true
+    },
+    "verdict": {
+      "loss": "FAIL",
+      "grad:r_in.w1.weight": "FAIL",
+      "grad:r_in.w1.bias": "FAIL",
+      "grad:r_in.w2.weight": "FAIL",
+      "grad:r_in.w2.bias": "FAIL",
+      "grad:r_out_sr.w1.weight": "FAIL",
+      "grad:r_out_sr.w1.bias": "FAIL",
+      "grad:r_out_sr.w2.weight": "FAIL",
+      "grad:r_out_sr.w2.bias": "FAIL",
+      "grad:r_out_sr.w3.weight": "FAIL",
+      "grad:r_out_rs.w1.weight": "FAIL",
+      "grad:r_out_rs.w1.bias": "FAIL",
+      "grad:r_out_rs.w2.weight": "FAIL",
+      "grad:r_out_rs.w2.bias": "FAIL",
+      "grad:r_out_rs.w3.weight": "FAIL",
+      "hop_maxima": "FAIL"
+    }
+  },
+  "notes": null
+}
