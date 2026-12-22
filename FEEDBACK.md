@@ -923,6 +923,135 @@ Tests use fakes, plus real processes: the death signal, a grandchild inheriting 
 | F-23 | (c) misses a 10⁻⁵ systematic error (0.83–0.90 of the bar), which (b) at identity catches (loss 3.4× its bar; not explained). (b) sees only the loss | method | Run both. Neither alone covers forward-small and gradient-only faults | with F-22 |
 
 
+## The check window driver and planted errors outside attention (CPU only, 2026-12-22)
+
+Architect notes 5 (A) and 6 (the coordinator's review of `880568a`). **No card window of any kind was opened, nothing was trained, and the card and the resident model were not touched.** Every job ran on CPU under `nice -n 19` in a capped scope (MemoryMax 32G, swap 0). The supervisor was tested with fakes for the unit, the probes and the bench timer; the driver process, the GPU lock and the process group in those tests are real. The only connector used was S25 token minting, for the push.
+
+**The bars did not move.** `bars.json` is the file the power run used (SHA-256 `e95e7421…`, mtime 10:23:01Z, the bars ledger `…102253003Z`), and every judgement below checks that hash.
+
+Ledger ids are `s0-redesign-20261222T<id>` and `s0-window-20261222T<id>` in `experiments/rung1_5r_recursion/results/spike/`. Tensors are in `~/clearsynapse-run/stage0/redesign/`, not in git.
+
+Which code produced what:
+- **The planted errors** ran at `5a050c0`, clean: `…120043835Z` (b), `…120139739Z` and `…120233674Z` (c), judged in `…121002102Z`. Since then the injection code changed by one line, an assertion that refuses nested patching.
+- **The references and the dry runs** ran at `672dfe2`, clean: refs `…122739619Z`, dry `…122948139Z`, dry with an early stop `…123547978Z`. Since then HEAD only dropped an unused import from `s0_window.py` and from a test.
+- **One ledger is void:** `s0-window-…121005345Z` (status "crashed"). That was the first driver's `refs`, which I stopped when the review below found its outputs too large to hold. It wrote nothing.
+
+### Verdict, in short
+
+- **The window driver exists and works end to end on the CPU.** `spike/s0_window.py` runs, in one window:
+  - (c) at (12, 1);
+  - (b) at (12, 1), identity;
+  - (c) at (40, 3).
+
+  Each runs twice back to back. Both passes are judged with the existing c and b judges against the frozen bars.
+  - **Dry run on the CPU** (`…122948139Z`): every pass passes, with relative difference exactly 0 against the CPU reference at both cells. The (b) loss difference is 0, and pass 2 against pass 1 is exactly 0 everywhere.
+  - **Dry run with a stop at 120 s** (`…123547978Z`): (c) at (12, 1) and (b) finish and pass. (c) at (40, 3) stops after 73 of 249 steps, is saved unfinished, and reads **"not run"**.
+- **The cap works on a hung driver.** `spike/s0_supervise.py` is a separate process. At 600 s it:
+  1. ends the driver's process group (TERM, then KILL);
+  2. waits until no member of the group is left;
+  3. takes the GPU lock;
+  4. writes evalrun's start stamp and starts the unit;
+  5. confirms health.
+
+  Tested with a fake driver that holds the GPU lock, ignores TERM and hangs: KILL is used, then the lock is taken, the stamp written, the unit started and health confirmed.
+- **Planted errors outside attention (A).** The bars did not move.
+
+| Planted error | (c) at (12, 1) | (c) at (40, 3) | (b) at (12, 1), identity |
+|---|---|---|---|
+| MLP down projection run as a bf16 GEMM, every layer | FAIL, 132 of 134, worst 539× the bar | FAIL, 1,232 of 1,234, worst 539× | FAIL: loss 0.079, 9.2× its bar |
+| Every RMSNorm's output × (1 + 10⁻³), i.e. its weight scaled | FAIL, 132 of 134, worst 367× | FAIL, 1,232 of 1,234, worst 293× | **pass: loss 1.5×10⁻⁴, 0.018 of its bar. A blind spot of (b).** |
+| Control: the same patching, forward unchanged | pass, 0.0 of the bar | pass, 0.0 | pass, loss 0 |
+
+  In (c), the two quantities that pass under both errors are the loss step's own outputs, as with the attention errors. **(c) catches all five planted errors so far except the 10⁻⁵ scale error; (b) catches the attention errors and the bf16 MLP but not the norm scale.** The two checks still cover each other only in part (F-23, F-24).
+- **Card time for this window: about 2.4 minutes off,** plus the 20 s restore re-probe. Most of it is the CPU grading the card's outputs while the card is held (D below, F-25).
+
+### What the driver does (note 6, items 1–3)
+
+**Before the card is taken**, all on the CPU:
+- **Pins.** `bars.json`, both recorded-state files (`steps-12x1.pt` `f1c62235…`, `steps-40x3.pt` `e68d5605…`) and (b)'s CPU reference (`e2e-12x1-eps0-ref.pt` `1beeb05e…`) must have the SHA-256 the power run used, or the driver refuses. The two steps hashes are the ones the power run's steps ledgers record. Neither `bars.json` nor the (b) reference is hashed in any earlier ledger. Their pins are the files' bytes as they stand, written at 10:23:01Z by the bars run and at 09:06:00Z by `…090546098Z`, and not rewritten since.
+- **References.** The CPU reference one-step outputs are precomputed (`refs`) as one shard per step, with a manifest that holds every shard's SHA-256 and the record's. The window refuses unless every shard matches its manifest and the manifest names the pinned record. The shards are 1.3 GB at (12, 1) and 16.9 GB at (40, 3).
+- **Everything else.** The model is loaded, along with the links, the records and (b)'s inputs.
+
+**On the card:**
+- The recorded state is uploaded once per cell (47 MB and 200 MB).
+- Every step is run twice back to back from the same uploaded input, with every prefix rebuilt on the card from the recorded outputs.
+- **Only metrics are kept.** As each step finishes, its two passes come back to the CPU and are compared with that step's reference shard and with each other. Then they are dropped. A (40, 3) pass's full outputs are about 17 GB and are never held.
+- (b) gets a fresh copy of the identity links for each pass.
+
+**Saving and verdicts:**
+- Each part is saved the moment it finishes. A part stopped by the driver's own deadline is saved as unfinished; a part after that is not run.
+- In the judge, a part that is missing, unfinished, or shorter than its bars reads **"not run"**. One with no informative quantity reads **"uninformative"**. Neither ever reads "pass".
+- The card's own noise is pass 2 against pass 1, per quantity, both as the largest relative difference and as that over the CPU jitter's (the bar ÷ 10). For (b), it is `compare()` of pass 2 against pass 1.
+- The judge runs after the window, as its own step, never while the card is held.
+
+### The hard cap (note 6, item 4)
+
+The supervisor runs the driver in its own process group and holds no GPU memory, so a hung kernel cannot hang it. Every wait in it is bounded, and it ignores TERM and HUP: a closed terminal must not leave the driver uncapped.
+
+The driver also stops itself between steps at 300 s. That leaves the rest of the 600 s for its own release, the unit's start (evalrun allows up to 180 s in "activating") and the probes, so the supervisor's KILL is for a driver that cannot stop.
+
+The supervisor's ledger (`s0-supervise`) records every event. Its status is one of:
+- completed (driver exited 0), `driver-exit-N`, or capped-restored;
+- `restore-not-confirmed`, `restore-blocked-lock-held`, `restore-refused-unit-failed`, or `driver-unkillable`.
+
+It exits 0 only when the service is confirmed.
+
+Each case is tested:
+- **A hung driver** that holds the lock and ignores TERM: KILL, then lock, stamp, start, health; the bench timer resumed.
+- **A capped driver whose unit is still active:** nothing is started, and a timer the operator had stopped is left alone.
+- **A driver that exits cleanly:** not touched.
+- **A driver that left the unit down:** the unit is started.
+- **The lock held by another process:** waited for while it is held briefly. If it is held past the limit, nothing is started and the exit is 3.
+- **A failed unit:** not started (evalrun refuses one too); left to the operator.
+- **A driver that cannot be ended** (as a process stuck in the kernel): nothing is started and the exit is 3.
+- **A grandchild in the driver's group:** ended. A zombie is not counted as alive.
+
+### D. Card time, redone (note 6, item 5)
+
+| Item | Time | Basis |
+|---|---|---|
+| Overhead: stop, model to the card, release, start | 21 s | stage 0's card-off time minus its compute |
+| Recorded state upload, about 250 MB | 0.04 s | stage 0's 7 GB/s to the card |
+| Compute, two passes each: (c) (12, 1) 2 × 1.7, (b) 2 × 2.5, (c) (40, 3) 2 × 19.7 | 48 s | CPU time × 0.173 (the B70's measured (40, 3) fwd+bwd ratio); the one-step VJP on the B70 is not measured |
+| Outputs back to the CPU, 2 × 18.2 GB | about 5 s | assumes the 7 GB/s measured towards the card also holds back; not measured |
+| **The CPU grading each step while the card is held** (three float64 metrics + the shard read) | **70 s** | measured here: 0.24 s per (40, 3) step × 249, plus 5.7 s at (12, 1); the shards were in page cache, a cold read adds up to about 9 s |
+| **Total** | **about 144 s (2.4 min), up to about 2.6 min with cold shards** | plus the 20 s restore re-probe; well inside the driver's own 300 s stop |
+
+**The grading is half the window.** It could run on the card instead, in fp32: fp32 resolves these relative differences, and it would take a few seconds. But then the device under test would grade itself. **My pick: keep the grading on the CPU, in float64.** The cost is about 70 s of card-off time; the gain is that a card fault cannot hide in its own check. A second way to cut it, overlapping each step's CPU grading with the next step's card compute, would hide up to about 45 s but adds threading to the driver. I have not built it (F-25).
+
+### Gates
+
+- **Suite:** 139 passed, 1 skipped.
+- **Mutation, sized to the diff:** 27 of 27 killed on the window, supervisor and injection guards. The first round, at `5a050c0`, left 3 survivors in the supervisor: the lock-wait limit, the start of a unit already active, and the timer resume condition. A second round left 3 more: an unfinished part of full length, an unfinished (b) part, and the zombie filter. Each was closed by a test.
+- **Adversarial pass** (a fresh Opus agent, read-only, against `5a050c0`).
+  - Fixed, high:
+    - **(b) pass 2 reused pass 1's links,** so its gradients added onto pass 1's. Pass 2 would have failed and the card's repeat would have read about 0.5. Each pass now gets a fresh copy, with a test.
+    - **The (c) outputs were held whole:** about 17 GB per (40, 3) pass, about 34 GB inside the window and about 55 GB in the judge, on a 60 GB box with the resident service on it. Now only metrics are kept (above).
+  - Fixed, medium:
+    - the CPU references were not pinned (now a manifest);
+    - the supervisor's wait after KILL was unbounded (now bounded, and it starts nothing on an unkillable driver);
+    - a window that finished could be killed in its own restore by a 150 s margin (now the driver stops at 300 s and the judge runs after);
+    - the tests did not exercise the window's parts and no dry run had been done (now both).
+  - Fixed, low:
+    - the driver's exit code was ignored;
+    - a failed unit would have been started;
+    - the bench timer could be restarted after the operator had stopped it (now it is resumed only after a cap);
+    - the supervisor could be ended by TERM or HUP;
+    - grandchildren were not confirmed gone;
+    - a part shorter than its bars could pass;
+    - a pass with nothing informative read "pass";
+    - nested patching would drop the outer patch;
+    - `phase_judge`'s `max()` failed on an empty sequence.
+  - Kept, and stated above: the `bars.json` and (b) reference pins are traceable to file times, not to a ledger hash.
+- **Reduction pass (diff):** −2 net lines · 1 duplicate removed (the service probe, now shared by the window's restore and the supervisor) · 2 dead imports removed · 0 protected kept · 0 findings.
+
+### Findings
+
+| # | Finding | Kind | Recommendation | Decision needed |
+|---|---|---|---|---|
+| F-24 | (b) at identity misses an RMSNorm weight scaled by 1 + 10⁻³ (loss 0.018 of its bar), which (c) catches at both cells (293–367×). With F-23, (b) misses a norm scale and (c) misses a 10⁻⁵ attention scale | method (power) | Keep both in the window. Neither is redundant | with F-22 |
+| F-25 | The CPU's float64 grading of each step, while the card is held, is about 70 s of the 2.4 min window: more than the card's own compute | cost | Keep it on the CPU so the card does not grade itself. Overlap it with the next step's compute only if the card-off time matters more | **yes** (the window is Scotty's) |
+
 ## Commit ids after the rebase
 
 Round 2 was built on `f1809f3` and rebased onto main `492cbeb` (PR 4's squash) before parking. The rebase changed no file of round 2; the only tree difference is main's own WO text. The ledgers' `git_sha_at_start` names the pre-rebase commits, which are not on the remote. Their `code_sha256` is content-based and unchanged: `e5f997e…` is the code of `89b0613` (was `2d01146`). Old to new:

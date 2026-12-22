@@ -30,7 +30,6 @@ import argparse
 import copy
 import datetime
 import json
-import sys
 import time
 
 import torch

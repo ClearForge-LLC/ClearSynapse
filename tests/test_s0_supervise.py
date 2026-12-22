@@ -1,6 +1,5 @@
 """The window's hard cap outside the driver (spike/s0_supervise.py), on the CPU with fakes for the unit, the service
 probes and the bench timer; the driver, the GPU lock and the process group are real. No card is touched."""
-import os
 import subprocess
 import sys
 import time

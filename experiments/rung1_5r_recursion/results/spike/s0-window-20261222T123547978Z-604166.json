@@ -1,0 +1,239 @@
+{
+  "run_id": "s0-window-20261222T123547978Z-604166",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "672dfe2d5ef496fbc1fabcdfdfe193748841b0c0",
+  "git_dirty_at_start": false,
+  "code_sha256": "433e4b4f06b2503e28f19de20b7b2e01df086cc34fcc609a654d2c5cc1ea2899",
+  "argv": [
+    "s0_window.py",
+    "dry",
+    "--dry-stop-s",
+    "120"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T12:35:47.978972+00:00",
+  "written_at_utc": "2026-12-22T12:37:49.590273+00:00",
+  "status": "completed",
+  "seeds": {},
+  "config": {
+    "device": "cpu",
+    "out": "/home/forge/clearsynapse-run/stage0/redesign/dry-20261222T123559Z",
+    "pinned": {
+      "bars.json": "e95e74216994c6f6b73eb16a9437ecb88e51d18ee81cf312ff75e5a5796471d1",
+      "steps-12x1.pt": "f1c62235be7c0ae9bd1c11a162c10c214654ffbc5801e30161d119911ebf843a",
+      "steps-40x3.pt": "e68d560515dfd0361229ddc2ee844166df2d7a0d35bfdc78ecea188e99ca359f",
+      "e2e-12x1-eps0-ref.pt": "1beeb05e1b018d5960f66d84dc2f2d61b4452e617a184e41c57b75aa09a9b764"
+    },
+    "refs_manifests": {
+      "12x1": "3ee072e122344168e74ecb6309f1e7a352926c50d77cf4c61e8ff7fbab951988",
+      "40x3": "765d3dbcef1f391e50a59956d36753dc17d0f2ae22eaa7e32c812d4bd58814fe"
+    },
+    "dry_stop_s": 120.0,
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {
+    "parts": {
+      "model_to_device_s": 0.0,
+      "upload-12x1_s": 0.0,
+      "c-12x1": {
+        "finished": true,
+        "secs": 22.9
+      },
+      "b-12x1": {
+        "finished": true,
+        "secs": 27.4
+      },
+      "upload-40x3_s": 0.01,
+      "c-40x3": {
+        "finished": false,
+        "secs": 59.5
+      }
+    },
+    "judgement": {
+      "c-12x1-pass1": {
+        "pass": true,
+        "judged": 134,
+        "uninformative": 0,
+        "failing": 0,
+        "failing_steps": 0,
+        "first": [],
+        "worst_ratio": null,
+        "verdict": "pass"
+      },
+      "c-12x1-pass2": {
+        "pass": true,
+        "judged": 134,
+        "uninformative": 0,
+        "failing": 0,
+        "failing_steps": 0,
+        "first": [],
+        "worst_ratio": null,
+        "verdict": "pass"
+      },
+      "repeat-c-12x1": {
+        "out_h": {
+          "max_rel": 0.0,
+          "max_rel_over_cpu_jitter": 0.0,
+          "nonfinite": 0
+        },
+        "out_kv": {
+          "max_rel": 0.0,
+          "max_rel_over_cpu_jitter": 0.0,
+          "nonfinite": 0
+        },
+        "vjp_x": {
+          "max_rel": 0.0,
+          "max_rel_over_cpu_jitter": 0.0,
+          "nonfinite": 0
+        },
+        "vjp_prefix": {
+          "max_rel": 0.0,
+          "max_rel_over_cpu_jitter": 0.0,
+          "nonfinite": 0
+        },
+        "vjp_params": {
+          "max_rel": 0.0,
+          "max_rel_over_cpu_jitter": 0.0,
+          "nonfinite": 0
+        },
+        "out_loss": {
+          "max_rel": 0.0,
+          "max_rel_over_cpu_jitter": 0.0,
+          "nonfinite": 0
+        },
+        "vjp_hs": {
+          "max_rel": 0.0,
+          "max_rel_over_cpu_jitter": 0.0,
+          "nonfinite": 0
+        }
+      },
+      "b-12x1-pass1": {
+        "verdict": "pass",
+        "rows": {
+          "loss": "pass",
+          "grad:r_in.w1.weight": "trivial",
+          "grad:r_in.w1.bias": "trivial",
+          "grad:r_in.w2.weight": "uninformative",
+          "grad:r_in.w2.bias": "uninformative",
+          "grad:r_out_sr.w1.weight": "trivial",
+          "grad:r_out_sr.w1.bias": "trivial",
+          "grad:r_out_sr.w2.weight": "uninformative",
+          "grad:r_out_sr.w2.bias": "uninformative",
+          "grad:r_out_sr.w3.weight": "uninformative",
+          "grad:r_out_rs.w1.weight": "trivial",
+          "grad:r_out_rs.w1.bias": "trivial",
+          "grad:r_out_rs.w2.weight": "trivial",
+          "grad:r_out_rs.w2.bias": "trivial",
+          "grad:r_out_rs.w3.weight": "trivial",
+          "hop_maxima": "uninformative"
+        },
+        "rel_l2": {
+          "loss": 0.0,
+          "grad:r_in.w1.weight": 0.0,
+          "grad:r_in.w1.bias": 0.0,
+          "grad:r_in.w2.weight": 0.0,
+          "grad:r_in.w2.bias": 0.0,
+          "grad:r_out_sr.w1.weight": 0.0,
+          "grad:r_out_sr.w1.bias": 0.0,
+          "grad:r_out_sr.w2.weight": 0.0,
+          "grad:r_out_sr.w2.bias": 0.0,
+          "grad:r_out_sr.w3.weight": 0.0,
+          "grad:r_out_rs.w1.weight": 0.0,
+          "grad:r_out_rs.w1.bias": 0.0,
+          "grad:r_out_rs.w2.weight": 0.0,
+          "grad:r_out_rs.w2.bias": 0.0,
+          "grad:r_out_rs.w3.weight": 0.0,
+          "hop_maxima": 0.0
+        }
+      },
+      "b-12x1-pass2": {
+        "verdict": "pass",
+        "rows": {
+          "loss": "pass",
+          "grad:r_in.w1.weight": "trivial",
+          "grad:r_in.w1.bias": "trivial",
+          "grad:r_in.w2.weight": "uninformative",
+          "grad:r_in.w2.bias": "uninformative",
+          "grad:r_out_sr.w1.weight": "trivial",
+          "grad:r_out_sr.w1.bias": "trivial",
+          "grad:r_out_sr.w2.weight": "uninformative",
+          "grad:r_out_sr.w2.bias": "uninformative",
+          "grad:r_out_sr.w3.weight": "uninformative",
+          "grad:r_out_rs.w1.weight": "trivial",
+          "grad:r_out_rs.w1.bias": "trivial",
+          "grad:r_out_rs.w2.weight": "trivial",
+          "grad:r_out_rs.w2.bias": "trivial",
+          "grad:r_out_rs.w3.weight": "trivial",
+          "hop_maxima": "uninformative"
+        },
+        "rel_l2": {
+          "loss": 0.0,
+          "grad:r_in.w1.weight": 0.0,
+          "grad:r_in.w1.bias": 0.0,
+          "grad:r_in.w2.weight": 0.0,
+          "grad:r_in.w2.bias": 0.0,
+          "grad:r_out_sr.w1.weight": 0.0,
+          "grad:r_out_sr.w1.bias": 0.0,
+          "grad:r_out_sr.w2.weight": 0.0,
+          "grad:r_out_sr.w2.bias": 0.0,
+          "grad:r_out_sr.w3.weight": 0.0,
+          "grad:r_out_rs.w1.weight": 0.0,
+          "grad:r_out_rs.w1.bias": 0.0,
+          "grad:r_out_rs.w2.weight": 0.0,
+          "grad:r_out_rs.w2.bias": 0.0,
+          "grad:r_out_rs.w3.weight": 0.0,
+          "hop_maxima": 0.0
+        }
+      },
+      "repeat-b-12x1": {
+        "loss": 0.0,
+        "grad:r_in.w1.weight": 0.0,
+        "grad:r_in.w1.bias": 0.0,
+        "grad:r_in.w2.weight": 0.0,
+        "grad:r_in.w2.bias": 0.0,
+        "grad:r_out_sr.w1.weight": 0.0,
+        "grad:r_out_sr.w1.bias": 0.0,
+        "grad:r_out_sr.w2.weight": 0.0,
+        "grad:r_out_sr.w2.bias": 0.0,
+        "grad:r_out_sr.w3.weight": 0.0,
+        "grad:r_out_rs.w1.weight": 0.0,
+        "grad:r_out_rs.w1.bias": 0.0,
+        "grad:r_out_rs.w2.weight": 0.0,
+        "grad:r_out_rs.w2.bias": 0.0,
+        "grad:r_out_rs.w3.weight": 0.0,
+        "hop_maxima": 0.0
+      },
+      "c-40x3-pass1": {
+        "verdict": "not run",
+        "saved_unfinished": true
+      },
+      "c-40x3-pass2": {
+        "verdict": "not run",
+        "saved_unfinished": true
+      }
+    }
+  },
+  "notes": null
+}

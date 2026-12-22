@@ -1,0 +1,131 @@
+{
+  "run_id": "s0-redesign-20261222T120043835Z-583473",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "5a050c0d980bc318bd3c13d70cb117cbe0431400",
+  "git_dirty_at_start": false,
+  "code_sha256": "5e360bbfdafd451cacc20e04a13cf522733f5a4adade847b314b9c1d3a5f1c8d",
+  "argv": [
+    "s0_redesign.py",
+    "e2e",
+    "--cell",
+    "12x1",
+    "--eps",
+    "0",
+    "--variants",
+    "inject:modcopy,inject:mlpbf16,inject:rmsw1e-3"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T12:00:43.835471+00:00",
+  "written_at_utc": "2026-12-22T12:01:36.979482+00:00",
+  "status": "completed",
+  "seeds": {},
+  "config": {
+    "cell": "12x1",
+    "eps": 0.0,
+    "trunc": null,
+    "cutoff": null,
+    "sigma": 5e-07,
+    "attn": "eager_decomposed",
+    "dtype": "fp32",
+    "device": "cpu",
+    "threads": 16,
+    "block": 16,
+    "variants": "inject:modcopy,inject:mlpbf16,inject:rmsw1e-3",
+    "links": "identity + 0.0 * N(0,1) (gen seed 1)",
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {
+    "inject:modcopy": {
+      "artifact": "e2e-12x1-eps0-injectmodcopy.pt",
+      "loss": 11.230114936828613,
+      "secs": 13.5,
+      "nonfinite_hops": 0,
+      "grad_norm_global": 31481.60973893652,
+      "grad_norms": {
+        "r_in.w1.weight": 0.0,
+        "r_in.w1.bias": 0.0,
+        "r_in.w2.weight": 11920.932516784256,
+        "r_in.w2.bias": 29137.30077554354,
+        "r_out_sr.w1.weight": 0.0,
+        "r_out_sr.w1.bias": 0.0,
+        "r_out_sr.w2.weight": 7.972948615209219,
+        "r_out_sr.w2.bias": 20.604522159688905,
+        "r_out_sr.w3.weight": 18.30536110995451,
+        "r_out_rs.w1.weight": 0.0,
+        "r_out_rs.w1.bias": 0.0,
+        "r_out_rs.w2.weight": 0.0,
+        "r_out_rs.w2.bias": 0.0,
+        "r_out_rs.w3.weight": 0.0
+      }
+    },
+    "inject:mlpbf16": {
+      "artifact": "e2e-12x1-eps0-injectmlpbf16.pt",
+      "loss": 10.33788776397705,
+      "secs": 23.9,
+      "nonfinite_hops": 0,
+      "grad_norm_global": 1607.182553638104,
+      "grad_norms": {
+        "r_in.w1.weight": 0.0,
+        "r_in.w1.bias": 0.0,
+        "r_in.w2.weight": 591.8283108833166,
+        "r_in.w2.bias": 1493.722380995906,
+        "r_out_sr.w1.weight": 0.0,
+        "r_out_sr.w1.bias": 0.0,
+        "r_out_sr.w2.weight": 11.00835876463695,
+        "r_out_sr.w2.bias": 28.487204700041122,
+        "r_out_sr.w3.weight": 25.21418000463937,
+        "r_out_rs.w1.weight": 0.0,
+        "r_out_rs.w1.bias": 0.0,
+        "r_out_rs.w2.weight": 0.0,
+        "r_out_rs.w2.bias": 0.0,
+        "r_out_rs.w3.weight": 0.0
+      }
+    },
+    "inject:rmsw1e-3": {
+      "artifact": "e2e-12x1-eps0-injectrmsw1e-3.pt",
+      "loss": 11.231831550598145,
+      "secs": 13.9,
+      "nonfinite_hops": 0,
+      "grad_norm_global": 127535.29769070027,
+      "grad_norms": {
+        "r_in.w1.weight": 0.0,
+        "r_in.w1.bias": 0.0,
+        "r_in.w2.weight": 49597.00763733704,
+        "r_in.w2.bias": 117496.32543498329,
+        "r_out_sr.w1.weight": 0.0,
+        "r_out_sr.w1.bias": 0.0,
+        "r_out_sr.w2.weight": 13.841836636350978,
+        "r_out_sr.w2.bias": 34.467064935986464,
+        "r_out_sr.w3.weight": 33.46907473923343,
+        "r_out_rs.w1.weight": 0.0,
+        "r_out_rs.w1.bias": 0.0,
+        "r_out_rs.w2.weight": 0.0,
+        "r_out_rs.w2.bias": 0.0,
+        "r_out_rs.w3.weight": 0.0
+      }
+    }
+  },
+  "notes": null
+}

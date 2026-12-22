@@ -1,0 +1,51 @@
+{
+  "run_id": "s0-window-20261222T121005345Z-586924",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "5a050c0d980bc318bd3c13d70cb117cbe0431400",
+  "git_dirty_at_start": false,
+  "code_sha256": "5e360bbfdafd451cacc20e04a13cf522733f5a4adade847b314b9c1d3a5f1c8d",
+  "argv": [
+    "s0_window.py",
+    "refs"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T12:10:05.345183+00:00",
+  "written_at_utc": "2026-12-22T12:10:06.376577+00:00",
+  "status": "crashed",
+  "seeds": {},
+  "config": {
+    "argv": [
+      "s0_window.py",
+      "refs"
+    ],
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {},
+  "notes": {
+    "status_before_crash": null,
+    "error": "KeyboardInterrupt: SIGTERM",
+    "traceback": "home/forge/clearsynapse-run/.venv/lib/python3.14/site-packages/transformers/modeling_utils.py\", line 4498, in _load_pretrained_model\n    loading_info, disk_offload_index = convert_and_load_state_dict_in_model(\n                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^\n        model=model,\n        ^^^^^^^^^^^^\n    ...<2 lines>...\n        disk_offload_index=disk_offload_index,\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    )\n    ^\n  File \"/home/forge/clearsynapse-run/.venv/lib/python3.14/site-packages/transformers/core_model_loading.py\", line 1787, in convert_and_load_state_dict_in_model\n    realized_value = mapping.convert(\n        first_param_name,\n    ...<3 lines>...\n        loading_info=loading_info,\n    )\n  File \"/home/forge/clearsynapse-run/.venv/lib/python3.14/site-packages/transformers/core_model_loading.py\", line 1041, in convert\n    collected_tensors = self.materialize_tensors()\n  File \"/home/forge/clearsynapse-run/.venv/lib/python3.14/site-packages/transformers/core_model_loading.py\", line 1003, in materialize_tensors\n    tensors = [future.result() for future in tensors if future.result() is not None]\n                                                        ~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.14/concurrent/futures/_base.py\", line 445, in result\n    self._condition.wait(timeout)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^\n  File \"/usr/lib/python3.14/threading.py\", line 369, in wait\n    waiter.acquire()\n    ~~~~~~~~~~~~~~^^\n  File \"/home/forge/ClearSynapse/experiments/rung1_5r_recursion/spike/common.py\", line 216, in <lambda>\n    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt(\"SIGTERM\")))\n                                             ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/forge/ClearSynapse/experiments/rung1_5r_recursion/spike/common.py\", line 216, in <genexpr>\n    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt(\"SIGTERM\")))\nKeyboardInterrupt: SIGTERM\n"
+  }
+}
