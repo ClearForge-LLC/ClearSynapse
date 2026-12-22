@@ -1,0 +1,118 @@
+{
+  "run_id": "f21-20261222T132210122Z-646448",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "e81388a7bec9c406498c411a17891fa12c02b54b",
+  "git_dirty_at_start": false,
+  "code_sha256": "81e40f299e5ed0cfa5c12229cd69e45d7cdbc95c58e55e3a5e2f1b6b4a314e81",
+  "argv": [
+    "f21.py",
+    "growth",
+    "--m",
+    "4",
+    "--rounds",
+    "1",
+    "--eps",
+    "0,0.001"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T13:22:10.122462+00:00",
+  "written_at_utc": "2026-12-22T13:22:21.070267+00:00",
+  "status": "completed",
+  "seeds": {},
+  "config": {
+    "cell": [
+      4,
+      1
+    ],
+    "dtype": "fp32",
+    "delta": 0.0001,
+    "nonexpanding": false,
+    "eps": "0,0.001",
+    "perturbation": "first inner-link output + delta * |out| * u (u fixed, seed 11)",
+    "attn": "eager_decomposed",
+    "hops": "every tapped latent (thoughts and hand-offs), in episode order",
+    "device": "cpu",
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {
+    "0": {
+      "rel_per_hop": [
+        1.3682633788183169e-05,
+        0.00010089998354145115,
+        9.854615905860117e-06,
+        0.00017368702800229645,
+        9.891980532026191e-05,
+        0.010163270508670056,
+        0.017308583827077145,
+        0.018683978893200948,
+        0.02760573164114212
+      ],
+      "ratio_per_hop": [
+        7.374310027108386,
+        0.09766717059781978,
+        17.624941414409893,
+        0.5695290342520802,
+        102.74252436876051,
+        1.7030525569807067,
+        1.0794631773381809,
+        1.4775081795445495
+      ],
+      "rho_inner_link": null,
+      "growth_per_step_sender_round1": 2.332737621336042,
+      "steps_in_linear_regime": 3,
+      "first_hop_rel": 1.3682633788183169e-05,
+      "last_hop_rel": 0.02760573164114212
+    },
+    "0.001": {
+      "rel_per_hop": [
+        1.9683277769192546e-05,
+        0.0001756192563280143,
+        4.9312648095083505e-05,
+        0.00038879749992998383,
+        0.000208350039595711,
+        0.012931308475893166,
+        0.05641915502386114,
+        0.1264751605416572,
+        0.6880616346348285
+      ],
+      "ratio_per_hop": [
+        8.922256668190006,
+        0.2807929444990896,
+        7.8843362696789985,
+        0.5358831773178364,
+        62.06530366389891,
+        4.362988875336088,
+        2.2417060391664414,
+        5.440290660142718
+      ],
+      "rho_inner_link": null,
+      "growth_per_step_sender_round1": 2.7031823770156467,
+      "steps_in_linear_regime": 3,
+      "first_hop_rel": 1.9683277769192546e-05,
+      "last_hop_rel": 0.6880616346348285
+    }
+  },
+  "notes": null
+}

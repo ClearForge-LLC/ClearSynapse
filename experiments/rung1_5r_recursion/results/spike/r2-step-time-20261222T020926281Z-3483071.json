@@ -1,0 +1,282 @@
+{
+  "run_id": "r2-step-time-20261222T020926281Z-3483071",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "98f8c1a4583b50148d09c4d36013066af9363813",
+  "git_dirty_at_start": false,
+  "code_sha256": "a460635126def6c8a848a32c0f34ff116dd73b3deecd24141b32d9b10a0c0ecb",
+  "argv": [
+    "r2_step_time.py"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T02:09:26.281502+00:00",
+  "written_at_utc": "2026-12-22T02:18:34.993734+00:00",
+  "status": "completed",
+  "seeds": {
+    "items": 0,
+    "torch": 0
+  },
+  "config": {
+    "device": "xpu",
+    "dtype": "bf16",
+    "mode": "ckpt",
+    "links": "identity, fresh per run",
+    "item": "s0-1",
+    "cells": "12x1,40x1,80x1,40x2,80x2,40x3,80x3",
+    "configs": "sdpa:0,sdpa:16,eager_decomposed:16",
+    "scale": 0.0013705843900374422,
+    "b70_free_gib_at_start": 8.3
+  },
+  "results": {
+    "rows": [
+      {
+        "m": 12,
+        "rounds": 1,
+        "block": 0,
+        "attn": "sdpa",
+        "fwd_s": 0.93,
+        "bwd_s": 1.72,
+        "peak_alloc_gib": 5.01,
+        "loss": 9.808838844299316,
+        "hops": 25
+      },
+      {
+        "m": 12,
+        "rounds": 1,
+        "block": 16,
+        "attn": "sdpa",
+        "fwd_s": 0.79,
+        "bwd_s": 1.69,
+        "peak_alloc_gib": 5.01,
+        "loss": 9.808838844299316,
+        "hops": 25
+      },
+      {
+        "m": 12,
+        "rounds": 1,
+        "block": 16,
+        "attn": "eager_decomposed",
+        "fwd_s": 1.24,
+        "bwd_s": 2.36,
+        "peak_alloc_gib": 4.99,
+        "loss": 4.991759777069092,
+        "hops": 25
+      },
+      {
+        "m": 40,
+        "rounds": 1,
+        "block": 0,
+        "attn": "sdpa",
+        "fwd_s": 2.89,
+        "bwd_s": 6.46,
+        "peak_alloc_gib": 5.14,
+        "loss": 9.447183609008789,
+        "hops": 81
+      },
+      {
+        "m": 40,
+        "rounds": 1,
+        "block": 16,
+        "attn": "sdpa",
+        "fwd_s": 2.38,
+        "bwd_s": 5.6,
+        "peak_alloc_gib": 5.14,
+        "loss": 9.447183609008789,
+        "hops": 81
+      },
+      {
+        "m": 40,
+        "rounds": 1,
+        "block": 16,
+        "attn": "eager_decomposed",
+        "fwd_s": 3.2,
+        "bwd_s": 7.9,
+        "peak_alloc_gib": 5.11,
+        "loss": 5.792299747467041,
+        "hops": 81
+      },
+      {
+        "m": 80,
+        "rounds": 1,
+        "block": 0,
+        "attn": "sdpa",
+        "fwd_s": 6.98,
+        "bwd_s": 16.33,
+        "peak_alloc_gib": 5.36,
+        "loss": 9.283709526062012,
+        "hops": 161
+      },
+      {
+        "m": 80,
+        "rounds": 1,
+        "block": 16,
+        "attn": "sdpa",
+        "fwd_s": 5.09,
+        "bwd_s": 12.48,
+        "peak_alloc_gib": 5.36,
+        "loss": 9.283709526062012,
+        "hops": 161
+      },
+      {
+        "m": 80,
+        "rounds": 1,
+        "block": 16,
+        "attn": "eager_decomposed",
+        "fwd_s": 6.62,
+        "bwd_s": 15.57,
+        "peak_alloc_gib": 5.34,
+        "loss": 7.1573920249938965,
+        "hops": 161
+      },
+      {
+        "m": 40,
+        "rounds": 2,
+        "block": 0,
+        "attn": "sdpa",
+        "fwd_s": 5.49,
+        "bwd_s": 13.01,
+        "peak_alloc_gib": 5.26,
+        "loss": 9.110343933105469,
+        "hops": 163
+      },
+      {
+        "m": 40,
+        "rounds": 2,
+        "block": 16,
+        "attn": "sdpa",
+        "fwd_s": 4.28,
+        "bwd_s": 9.84,
+        "peak_alloc_gib": 5.26,
+        "loss": 9.110343933105469,
+        "hops": 163
+      },
+      {
+        "m": 40,
+        "rounds": 2,
+        "block": 16,
+        "attn": "eager_decomposed",
+        "fwd_s": 5.29,
+        "bwd_s": 12.17,
+        "peak_alloc_gib": 5.22,
+        "loss": 6.4460129737854,
+        "hops": 163
+      },
+      {
+        "m": 80,
+        "rounds": 2,
+        "block": 0,
+        "attn": "sdpa",
+        "fwd_s": 14.67,
+        "bwd_s": 34.19,
+        "peak_alloc_gib": 5.6,
+        "loss": 9.117341041564941,
+        "hops": 323
+      },
+      {
+        "m": 80,
+        "rounds": 2,
+        "block": 16,
+        "attn": "sdpa",
+        "fwd_s": 8.53,
+        "bwd_s": 20.09,
+        "peak_alloc_gib": 5.63,
+        "loss": 9.117341041564941,
+        "hops": 323
+      },
+      {
+        "m": 80,
+        "rounds": 2,
+        "block": 16,
+        "attn": "eager_decomposed",
+        "fwd_s": 10.69,
+        "bwd_s": 25.15,
+        "peak_alloc_gib": 5.56,
+        "loss": 8.448004722595215,
+        "hops": 323
+      },
+      {
+        "m": 40,
+        "rounds": 3,
+        "block": 0,
+        "attn": "sdpa",
+        "fwd_s": 9.49,
+        "bwd_s": 23.04,
+        "peak_alloc_gib": 5.36,
+        "loss": 9.365448951721191,
+        "hops": 245
+      },
+      {
+        "m": 40,
+        "rounds": 3,
+        "block": 16,
+        "attn": "sdpa",
+        "fwd_s": 6.42,
+        "bwd_s": 15.24,
+        "peak_alloc_gib": 5.38,
+        "loss": 9.365448951721191,
+        "hops": 245
+      },
+      {
+        "m": 40,
+        "rounds": 3,
+        "block": 16,
+        "attn": "eager_decomposed",
+        "fwd_s": 7.99,
+        "bwd_s": 18.83,
+        "peak_alloc_gib": 5.32,
+        "loss": 7.0157952308654785,
+        "hops": 245
+      },
+      {
+        "m": 80,
+        "rounds": 3,
+        "block": 0,
+        "attn": "sdpa",
+        "fwd_s": 27.2,
+        "bwd_s": 64.96,
+        "peak_alloc_gib": 5.81,
+        "loss": 10.518813133239746,
+        "hops": 485
+      },
+      {
+        "m": 80,
+        "rounds": 3,
+        "block": 16,
+        "attn": "sdpa",
+        "fwd_s": 13.06,
+        "bwd_s": 31.6,
+        "peak_alloc_gib": 5.87,
+        "loss": 9.561232566833496,
+        "hops": 485
+      },
+      {
+        "m": 80,
+        "rounds": 3,
+        "block": 16,
+        "attn": "eager_decomposed",
+        "fwd_s": 16.35,
+        "bwd_s": 38.86,
+        "peak_alloc_gib": 5.81,
+        "loss": 7.459785461425781,
+        "hops": 485
+      }
+    ]
+  },
+  "notes": null
+}

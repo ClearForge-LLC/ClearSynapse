@@ -1,0 +1,1623 @@
+{
+  "run_id": "bgate-decode-20261222T215215616Z-1261138",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "30ab2e2d2d9bce8f446f1802ec314e5be3272a17",
+  "git_dirty_at_start": false,
+  "code_sha256": "6d45cbd6c17664d8846076eac75a4415304ae684b017adc47e3efca0ca3d40e8",
+  "argv": [
+    "bgate.py",
+    "decode",
+    "--receiver",
+    "masked"
+  ],
+  "env": {
+    "CLEARSYNAPSE_DEVICE": "cpu",
+    "ZE_AFFINITY_MASK": "99",
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "not queried: this run did not use the card"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T21:52:15.616916+00:00",
+  "written_at_utc": "2026-12-22T21:52:15.746409+00:00",
+  "status": "completed",
+  "seeds": {},
+  "config": {
+    "receiver": "masked",
+    "wrong": false,
+    "gates": "0,0.001,0.01,0.1,1",
+    "cell": "12x1",
+    "template": "direct",
+    "links": "identity (untrained)",
+    "gated": "receiver only (architect ruling): the sender's latent hand-off at (40, 3) is not gated",
+    "max_new": 8,
+    "scorer": "common.first_int == gold",
+    "false_hit": "gold among the numbers of the whole decoded receiver prompt",
+    "attn": "eager_decomposed",
+    "decode_items": [
+      "s3-0",
+      "s3-1",
+      "s3-2",
+      "s3-3",
+      "s3-4",
+      "s3-5",
+      "s3-6",
+      "s3-7",
+      "s3-8",
+      "s3-9",
+      "s3-10",
+      "s3-11",
+      "s3-12",
+      "s3-13",
+      "s3-14",
+      "s3-15",
+      "s3-16",
+      "s3-17",
+      "s3-18",
+      "s3-19",
+      "s3-20",
+      "s3-21",
+      "s3-22",
+      "s3-23",
+      "s3-24",
+      "s3-25",
+      "s3-26",
+      "s3-27",
+      "s3-28",
+      "s3-29",
+      "s3-30",
+      "s3-31"
+    ],
+    "device": "cpu",
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {
+    "0": {
+      "correct": 0,
+      "false_hits": 0,
+      "finite": true,
+      "n": 32,
+      "identical_texts": {
+        "largest_identical_group": 7,
+        "distinct": 22,
+        "n": 32
+      },
+      "examples": [
+        "",
+        " final answer.",
+        "\u6545\u4e8b\u7684\u7ed3\u5c3e\u6570\u91cf\u3002"
+      ],
+      "items": [
+        {
+          "id": "s3-0",
+          "sender_item": "s3-0",
+          "gold": "13",
+          "text": "",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-1",
+          "sender_item": "s3-1",
+          "gold": "27",
+          "text": " final answer.",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-2",
+          "sender_item": "s3-2",
+          "gold": "24",
+          "text": "\u6545\u4e8b\u7684\u7ed3\u5c3e\u6570\u91cf\u3002",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-3",
+          "sender_item": "s3-3",
+          "gold": "26",
+          "text": "",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-4",
+          "sender_item": "s3-4",
+          "gold": "15",
+          "text": " A1",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-5",
+          "sender_item": "s3-5",
+          "gold": "13",
+          "text": "",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-6",
+          "sender_item": "s3-6",
+          "gold": "18",
+          "text": " Ava has now is 25",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-7",
+          "sender_item": "s3-7",
+          "gold": "9",
+          "text": " 123",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-8",
+          "sender_item": "s3-8",
+          "gold": "48",
+          "text": " 123",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-9",
+          "sender_item": "s3-9",
+          "gold": "21",
+          "text": "\u6545\u610f\u7701\u7565\u4e86\u8be6\u7ec6\u8fc7\u7a0b\uff0c",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-10",
+          "sender_item": "s3-10",
+          "gold": "32",
+          "text": "s not specified how many pens L",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-11",
+          "sender_item": "s3-11",
+          "gold": "26",
+          "text": ", .",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-12",
+          "sender_item": "s3-12",
+          "gold": "28",
+          "text": " 123",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-13",
+          "sender_item": "s3-13",
+          "gold": "21",
+          "text": "va had some stickers initially, and",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-14",
+          "sender_item": "s3-14",
+          "gold": "24",
+          "text": "\u6545\u610f\u4e0d\u63d0\u4f9b\u4efb\u4f55\u4fe1\u606f\u3002",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-15",
+          "sender_item": "s3-15",
+          "gold": "64",
+          "text": "\u0422\u0415\u0420",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-16",
+          "sender_item": "s3-16",
+          "gold": "34",
+          "text": "\u610f\u5473\u7740\u6211\u53ea\u4f1a\u63d0\u4f9b\u6700\u7ec8",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-17",
+          "sender_item": "s3-17",
+          "gold": "10",
+          "text": " 50",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-18",
+          "sender_item": "s3-18",
+          "gold": "24",
+          "text": " 123",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-19",
+          "sender_item": "s3-19",
+          "gold": "20",
+          "text": "\u6545\u4e8b\u4e0d\u91cd\u8981\uff0c\u6700\u7ec8\u7ed3\u679c\u53ea",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-20",
+          "sender_item": "s3-20",
+          "gold": "49",
+          "text": " 120",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-21",
+          "sender_item": "s3-21",
+          "gold": "22",
+          "text": " 15",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-22",
+          "sender_item": "s3-22",
+          "gold": "28",
+          "text": " 12",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-23",
+          "sender_item": "s3-23",
+          "gold": "48",
+          "text": " 123",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-24",
+          "sender_item": "s3-24",
+          "gold": "16",
+          "text": "\u6545\u610f\u4e0d\u63d0\u4f9b\u4efb\u4f55\u4fe1\u606f\u3002",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-25",
+          "sender_item": "s3-25",
+          "gold": "34",
+          "text": ".",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-26",
+          "sender_item": "s3-26",
+          "gold": "63",
+          "text": "\u6545\u610f\u4e0d\u63d0\u4f9b\u4efb\u4f55\u4fe1\u606f\u3002",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-27",
+          "sender_item": "s3-27",
+          "gold": "18",
+          "text": "\u610f\u5473\u7740\u6211\u9700\u8981\u4e00\u4e2a\u6700\u7ec8\u7684",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-28",
+          "sender_item": "s3-28",
+          "gold": "23",
+          "text": ". (Number of marbles L",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-29",
+          "sender_item": "s3-29",
+          "gold": "28",
+          "text": " 123",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-30",
+          "sender_item": "s3-30",
+          "gold": "36",
+          "text": " 123",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-31",
+          "sender_item": "s3-31",
+          "gold": "26",
+          "text": " A P L E S",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        }
+      ]
+    },
+    "0.001": {
+      "correct": 0,
+      "false_hits": 0,
+      "finite": true,
+      "n": 32,
+      "identical_texts": {
+        "largest_identical_group": 2,
+        "distinct": 29,
+        "n": 32
+      },
+      "examples": [
+        "\u0440\u0435 \u0441\u0443\u043b\u0435\u044f \u0438\u043c",
+        ".",
+        "\u0440\u0435, \u043d\u043e \u0431\u0435\u0437 \u043e\u0431\u044a\u044f\u0441"
+      ],
+      "items": [
+        {
+          "id": "s3-0",
+          "sender_item": "s3-0",
+          "gold": "13",
+          "text": "\u0440\u0435 \u0441\u0443\u043b\u0435\u044f \u0438\u043c",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-1",
+          "sender_item": "s3-1",
+          "gold": "27",
+          "text": ".",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-2",
+          "sender_item": "s3-2",
+          "gold": "24",
+          "text": "\u0440\u0435, \u043d\u043e \u0431\u0435\u0437 \u043e\u0431\u044a\u044f\u0441",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-3",
+          "sender_item": "s3-3",
+          "gold": "26",
+          "text": "",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-4",
+          "sender_item": "s3-4",
+          "gold": "15",
+          "text": " A: Leo started with X coins",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-5",
+          "sender_item": "s3-5",
+          "gold": "13",
+          "text": ",,,,,,,,",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-6",
+          "sender_item": "s3-6",
+          "gold": "18",
+          "text": ".",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-7",
+          "sender_item": "s3-7",
+          "gold": "9",
+          "text": " \u0442\u0435\u043f\u0435\u0440 Mia Mia M",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-8",
+          "sender_item": "s3-8",
+          "gold": "48",
+          "text": "use,,,,,,,",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-9",
+          "sender_item": "s3-9",
+          "gold": "21",
+          "text": " Aster.",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-10",
+          "sender_item": "s3-10",
+          "gold": "32",
+          "text": ",",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-11",
+          "sender_item": "s3-11",
+          "gold": "26",
+          "text": "\u5e97\u6ca1\u6709\u7684\u5c0f\u660e\uff0c\u6709\u4e00\u4e9b",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-12",
+          "sender_item": "s3-12",
+          "gold": "28",
+          "text": "\u0432\u0435\u0442: 12",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-13",
+          "sender_item": "s3-13",
+          "gold": "21",
+          "text": " As",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-14",
+          "sender_item": "s3-14",
+          "gold": "24",
+          "text": "",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-15",
+          "sender_item": "s3-15",
+          "gold": "64",
+          "text": " A1",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-16",
+          "sender_item": "s3-16",
+          "gold": "34",
+          "text": " number of marbles Tom have now",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-17",
+          "sender_item": "s3-17",
+          "gold": "10",
+          "text": " \u0442 \u0432 \u043a\u043e\u043d\u0446\u0435.",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-18",
+          "sender_item": "s3-18",
+          "gold": "24",
+          "text": "\u0442\u043e Av Ava have more m",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-19",
+          "sender_item": "s3-19",
+          "gold": "20",
+          "text": "0\n\n\n10",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-20",
+          "sender_item": "s3-20",
+          "gold": "49",
+          "text": "\u0440\u0435\u0437\u0443\u043b answer: 1",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-21",
+          "sender_item": "s3-21",
+          "gold": "22",
+          "text": " A, Mia had some pens",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-22",
+          "sender_item": "s3-22",
+          "gold": "28",
+          "text": " AVA LY.",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-23",
+          "sender_item": "s3-23",
+          "gold": "48",
+          "text": "use,,,,,,,",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-24",
+          "sender_item": "s3-24",
+          "gold": "16",
+          "text": "\u6240\u306b\u5408\u308f\u305b\u3066\u3001\u7b54",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-25",
+          "sender_item": "s3-25",
+          "gold": "34",
+          "text": "S1",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-26",
+          "sender_item": "s3-26",
+          "gold": "63",
+          "text": "\u0435\u0437\u043b\u0438\u0432 the total number of m",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-27",
+          "sender_item": "s3-27",
+          "gold": "18",
+          "text": " final answer.",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-28",
+          "sender_item": "s3-28",
+          "gold": "23",
+          "text": "-number: 15",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-29",
+          "sender_item": "s3-29",
+          "gold": "28",
+          "text": "ting,,,,,,,",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-30",
+          "sender_item": "s3-30",
+          "gold": "36",
+          "text": "\u0440ponse with only 15",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-31",
+          "sender_item": "s3-31",
+          "gold": "26",
+          "text": "2",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        }
+      ]
+    },
+    "0.01": {
+      "correct": 0,
+      "false_hits": 0,
+      "finite": true,
+      "n": 32,
+      "identical_texts": {
+        "largest_identical_group": 4,
+        "distinct": 25,
+        "n": 32
+      },
+      "examples": [
+        "\u0440\u0435 \u0441\u0443\u0448\u043b\u0435 \u0441",
+        "\u7b54\u6848\u662f\uff1a\u66f4\u591a\u3002",
+        "\u0440\u0435\u0437\u0443\u0437\u0438"
+      ],
+      "items": [
+        {
+          "id": "s3-0",
+          "sender_item": "s3-0",
+          "gold": "13",
+          "text": "\u0440\u0435 \u0441\u0443\u0448\u043b\u0435 \u0441",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-1",
+          "sender_item": "s3-1",
+          "gold": "27",
+          "text": "\u7b54\u6848\u662f\uff1a\u66f4\u591a\u3002",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-2",
+          "sender_item": "s3-2",
+          "gold": "24",
+          "text": "\u0440\u0435\u0437\u0443\u0437\u0438",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-3",
+          "sender_item": "s3-3",
+          "gold": "26",
+          "text": ": 123",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-4",
+          "sender_item": "s3-4",
+          "gold": "15",
+          "text": "s original number of coins plus or minus",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-5",
+          "sender_item": "s3-5",
+          "gold": "13",
+          "text": "ALY,,,,,,",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-6",
+          "sender_item": "s3-6",
+          "gold": "18",
+          "text": ":\n\n",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-7",
+          "sender_item": "s3-7",
+          "gold": "9",
+          "text": " \u0442\u0435\u043f\u0443 M\u043d\u0443 M\u043d",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-8",
+          "sender_item": "s3-8",
+          "gold": "48",
+          "text": " 123",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-9",
+          "sender_item": "s3-9",
+          "gold": "21",
+          "text": "s had some blocks, bought some",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-10",
+          "sender_item": "s3-10",
+          "gold": "32",
+          "text": " \u0438\u0437,",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-11",
+          "sender_item": "s3-11",
+          "gold": "26",
+          "text": " 123",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-12",
+          "sender_item": "s3-12",
+          "gold": "28",
+          "text": "\u8003\u3048\u306a\u3044\u3067\u304f\u3060\u3055\u3044\u3002\n\n",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-13",
+          "sender_item": "s3-13",
+          "gold": "21",
+          "text": "",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-14",
+          "sender_item": "s3-14",
+          "gold": "24",
+          "text": "",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-15",
+          "sender_item": "s3-15",
+          "gold": "64",
+          "text": ": 123",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-16",
+          "sender_item": "s3-16",
+          "gold": "34",
+          "text": ": 123",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-17",
+          "sender_item": "s3-17",
+          "gold": "10",
+          "text": " \u0442 \u0438 \u0431\u0435\u0437 \u0447\u0442\u043e\u0432.",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-18",
+          "sender_item": "s3-18",
+          "gold": "24",
+          "text": " \u0442,,,,,,,",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-19",
+          "sender_item": "s3-19",
+          "gold": "20",
+          "text": "n;;;;;;;",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-20",
+          "sender_item": "s3-20",
+          "gold": "49",
+          "text": "\u53eb\u505a \"total MarblesS\".",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-21",
+          "sender_item": "s3-21",
+          "gold": "22",
+          "text": " \u0438\u0437 Mia's's's's's",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-22",
+          "sender_item": "s3-22",
+          "gold": "28",
+          "text": "",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-23",
+          "sender_item": "s3-23",
+          "gold": "48",
+          "text": " 123",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-24",
+          "sender_item": "s3-24",
+          "gold": "16",
+          "text": "\u7bb1\u4e2d\u6709\u591a\u5c11\u4e2a\u5e06\uff0c",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-25",
+          "sender_item": "s3-25",
+          "gold": "34",
+          "text": ", so LYKE THATS",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-26",
+          "sender_item": "s3-26",
+          "gold": "63",
+          "text": "        ",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-27",
+          "sender_item": "s3-27",
+          "gold": "18",
+          "text": "",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-28",
+          "sender_item": "s3-28",
+          "gold": "23",
+          "text": "s marbles.",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-29",
+          "sender_item": "s3-29",
+          "gold": "28",
+          "text": " A,,,,,,,",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-30",
+          "sender_item": "s3-30",
+          "gold": "36",
+          "text": "\u0440 A, 1\n\n\n",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-31",
+          "sender_item": "s3-31",
+          "gold": "26",
+          "text": ": + +",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        }
+      ]
+    },
+    "0.1": {
+      "correct": 0,
+      "false_hits": 0,
+      "finite": true,
+      "n": 32,
+      "identical_texts": {
+        "largest_identical_group": 3,
+        "distinct": 26,
+        "n": 32
+      },
+      "examples": [
+        " \u0437,, \u043d\u043e, \u0442, \u0442",
+        ": 10",
+        "\u0440\u0435, \u043d\u043e \u0438 \u043d\u0435\u043e\u0431\u0445\u043e\u0434\u0438\u043c"
+      ],
+      "items": [
+        {
+          "id": "s3-0",
+          "sender_item": "s3-0",
+          "gold": "13",
+          "text": " \u0437,, \u043d\u043e, \u0442, \u0442",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-1",
+          "sender_item": "s3-1",
+          "gold": "27",
+          "text": ": 10",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-2",
+          "sender_item": "s3-2",
+          "gold": "24",
+          "text": "\u0440\u0435, \u043d\u043e \u0438 \u043d\u0435\u043e\u0431\u0445\u043e\u0434\u0438\u043c",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-3",
+          "sender_item": "s3-3",
+          "gold": "26",
+          "text": "",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-4",
+          "sender_item": "s3-4",
+          "gold": "15",
+          "text": " A3",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-5",
+          "sender_item": "s3-5",
+          "gold": "13",
+          "text": "ALSO,,,,,,",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-6",
+          "sender_item": "s3-6",
+          "gold": "18",
+          "text": ",",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-7",
+          "sender_item": "s3-7",
+          "gold": "9",
+          "text": " \u0442,,,,,,,",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-8",
+          "sender_item": "s3-8",
+          "gold": "48",
+          "text": "theta.",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-9",
+          "sender_item": "s3-9",
+          "gold": "21",
+          "text": " (final answer in a box).",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-10",
+          "sender_item": "s3-10",
+          "gold": "32",
+          "text": " \u0437\u0443,,,,,,",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-11",
+          "sender_item": "s3-11",
+          "gold": "26",
+          "text": " A: 0, B: ",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-12",
+          "sender_item": "s3-12",
+          "gold": "28",
+          "text": ".",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-13",
+          "sender_item": "s3-13",
+          "gold": "21",
+          "text": "ance",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-14",
+          "sender_item": "s3-14",
+          "gold": "24",
+          "text": "",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-15",
+          "sender_item": "s3-15",
+          "gold": "64",
+          "text": " \u0442,,,,,,,",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-16",
+          "sender_item": "s3-16",
+          "gold": "34",
+          "text": "(Tom_has_final_number",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-17",
+          "sender_item": "s3-17",
+          "gold": "10",
+          "text": " \u0442\u0443 42",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-18",
+          "sender_item": "s3-18",
+          "gold": "24",
+          "text": " \u0442,,,,,,,",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-19",
+          "sender_item": "s3-19",
+          "gold": "20",
+          "text": "\u0435\u043b,,, \u0442\u044b, \u0442",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-20",
+          "sender_item": "s3-20",
+          "gold": "49",
+          "text": ":",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-21",
+          "sender_item": "s3-21",
+          "gold": "22",
+          "text": " \u0442, \u0442,,,,,",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-22",
+          "sender_item": "s3-22",
+          "gold": "28",
+          "text": ":\n\n\n\n\n\n\n",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-23",
+          "sender_item": "s3-23",
+          "gold": "48",
+          "text": "theta.",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-24",
+          "sender_item": "s3-24",
+          "gold": "16",
+          "text": "\u6545\u610f\u5916\uff0c\u65e0\u6cd5\u56de\u7b54\u3002",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-25",
+          "sender_item": "s3-25",
+          "gold": "34",
+          "text": ",",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-26",
+          "sender_item": "s3-26",
+          "gold": "63",
+          "text": "\u0435\u0434\u043a, the the number of m",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-27",
+          "sender_item": "s3-27",
+          "gold": "18",
+          "text": "\n10",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-28",
+          "sender_item": "s3-28",
+          "gold": "23",
+          "text": ".",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-29",
+          "sender_item": "s3-29",
+          "gold": "28",
+          "text": " \u0437\u043d\u0430,,,,,,",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-30",
+          "sender_item": "s3-30",
+          "gold": "36",
+          "text": "\u0440,",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-31",
+          "sender_item": "s3-31",
+          "gold": "26",
+          "text": " Response:",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        }
+      ]
+    },
+    "1": {
+      "correct": 0,
+      "false_hits": 0,
+      "finite": true,
+      "n": 32,
+      "identical_texts": {
+        "largest_identical_group": 4,
+        "distinct": 25,
+        "n": 32
+      },
+      "examples": [
+        " \u0437,,,,,,,",
+        "",
+        " 2: 42: "
+      ],
+      "items": [
+        {
+          "id": "s3-0",
+          "sender_item": "s3-0",
+          "gold": "13",
+          "text": " \u0437,,,,,,,",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-1",
+          "sender_item": "s3-1",
+          "gold": "27",
+          "text": "",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-2",
+          "sender_item": "s3-2",
+          "gold": "24",
+          "text": " 2: 42: ",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-3",
+          "sender_item": "s3-3",
+          "gold": "26",
+          "text": ".",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-4",
+          "sender_item": "s3-4",
+          "gold": "15",
+          "text": "",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-5",
+          "sender_item": "s3-5",
+          "gold": "13",
+          "text": " AL AL AL AL AL AL AL AL",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-6",
+          "sender_item": "s3-6",
+          "gold": "18",
+          "text": " A,,,,,,,",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-7",
+          "sender_item": "s3-7",
+          "gold": "9",
+          "text": " \u0437\u0435\u0440,,,,,,",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-8",
+          "sender_item": "s3-8",
+          "gold": "48",
+          "text": "A.",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-9",
+          "sender_item": "s3-9",
+          "gold": "21",
+          "text": " .. .. .. .. .. .. .. ..",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-10",
+          "sender_item": "s3-10",
+          "gold": "32",
+          "text": " \u0437\u0443,,,,,,",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-11",
+          "sender_item": "s3-11",
+          "gold": "26",
+          "text": "",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-12",
+          "sender_item": "s3-12",
+          "gold": "28",
+          "text": " \ub354 \ub9ce\uc774 \uc788\uc73c\uba70.\n",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-13",
+          "sender_item": "s3-13",
+          "gold": "21",
+          "text": "And",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-14",
+          "sender_item": "s3-14",
+          "gold": "24",
+          "text": "",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-15",
+          "sender_item": "s3-15",
+          "gold": "64",
+          "text": "s answer: 0",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-16",
+          "sender_item": "s3-16",
+          "gold": "34",
+          "text": " A",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-17",
+          "sender_item": "s3-17",
+          "gold": "10",
+          "text": " 2: 2: 2",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-18",
+          "sender_item": "s3-18",
+          "gold": "24",
+          "text": " \u0437 \u0432 \u0432 \u0432 \u0432 \u0432 \u0432 \u0432",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-19",
+          "sender_item": "s3-19",
+          "gold": "20",
+          "text": "\n\n\n\n\n\n\n\n",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-20",
+          "sender_item": "s3-20",
+          "gold": "49",
+          "text": ",",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-21",
+          "sender_item": "s3-21",
+          "gold": "22",
+          "text": " \u0438,,,,,,,",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-22",
+          "sender_item": "s3-22",
+          "gold": "28",
+          "text": " AMyouMyouou",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-23",
+          "sender_item": "s3-23",
+          "gold": "48",
+          "text": "A.",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-24",
+          "sender_item": "s3-24",
+          "gold": "16",
+          "text": "2 A, 2",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-25",
+          "sender_item": "s3-25",
+          "gold": "34",
+          "text": ",",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-26",
+          "sender_item": "s3-26",
+          "gold": "63",
+          "text": "numbernumbernumberofmarmararbout",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-27",
+          "sender_item": "s3-27",
+          "gold": "18",
+          "text": " A",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-28",
+          "sender_item": "s3-28",
+          "gold": "23",
+          "text": "????.\n\n\n\n\n\n",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-29",
+          "sender_item": "s3-29",
+          "gold": "28",
+          "text": " \u0437\u0440\u0435\u0442,,,,,",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-30",
+          "sender_item": "s3-30",
+          "gold": "36",
+          "text": " \u0437, ,",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        },
+        {
+          "id": "s3-31",
+          "sender_item": "s3-31",
+          "gold": "26",
+          "text": ",",
+          "correct": false,
+          "false_hit": false,
+          "finite": true
+        }
+      ]
+    }
+  },
+  "notes": null
+}

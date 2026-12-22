@@ -1,0 +1,156 @@
+{
+  "run_id": "f21-20261222T205330959Z-1243224",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "162147d90e49d459dfe5e7db0699cb47ba7c331b",
+  "git_dirty_at_start": false,
+  "code_sha256": "2f9de4deeae6b76a4169ce59c3c758ec35670f208389811ed726a7bd6329116e",
+  "argv": [
+    "f21.py",
+    "probe",
+    "--tag",
+    "12x1-adamw-0.0005-n20-j2",
+    "--seeds",
+    "3",
+    "--states",
+    "10,20"
+  ],
+  "env": {
+    "CLEARSYNAPSE_DEVICE": "cpu",
+    "ZE_AFFINITY_MASK": "99",
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "not queried: this run did not use the card"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T20:53:30.959724+00:00",
+  "written_at_utc": "2026-12-22T20:55:50.496535+00:00",
+  "status": "completed",
+  "seeds": {},
+  "config": {
+    "tag": "12x1-adamw-0.0005-n20-j2",
+    "states": "10,20",
+    "item": "stage 0 item (r2_stage0.build)",
+    "runs": [
+      "clean",
+      "seed:0",
+      "seed:1",
+      "seed:2"
+    ],
+    "sigma": 5e-07,
+    "attn": "eager_decomposed",
+    "dtype": "fp32",
+    "device": "cpu",
+    "threads": 16,
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {
+    "states": [
+      {
+        "state": 10,
+        "distance": {
+          "r_in": {
+            "frobenius": 4.873487327993504,
+            "rms_per_element": 0.0016822436125466717
+          },
+          "r_out_sr": {
+            "frobenius": 5.271052803231296,
+            "rms_per_element": 0.001485717068423637
+          },
+          "r_out_rs": {
+            "frobenius": 0.002616238300697165,
+            "rms_per_element": 7.374219237619099e-07
+          }
+        },
+        "losses": [
+          6.28551721572876,
+          6.230368137359619,
+          6.012493133544922,
+          5.823318004608154
+        ],
+        "agreement": {
+          "r_in": {
+            "n_runs": 4,
+            "pairs": 6,
+            "cos_min": -0.999162328883891,
+            "cos_median": -0.9714250995551845,
+            "abs_cos_min": 0.9482578372417405,
+            "negative_pairs": 4,
+            "norm_max_over_min": 42.80832798946269
+          },
+          "r_out_sr": {
+            "n_runs": 4,
+            "pairs": 6,
+            "cos_min": -0.9196663911824213,
+            "cos_median": -0.625961439058017,
+            "abs_cos_min": 0.592187854034922,
+            "negative_pairs": 4,
+            "norm_max_over_min": 8.76098485550098
+          },
+          "r_out_rs": null
+        }
+      },
+      {
+        "state": 20,
+        "distance": {
+          "r_in": {
+            "frobenius": 6.925540238523972,
+            "rms_per_element": 0.002390576818117754
+          },
+          "r_out_sr": {
+            "frobenius": 8.431709885462283,
+            "rms_per_element": 0.0023765907420142244
+          },
+          "r_out_rs": {
+            "frobenius": 0.005232442846063455,
+            "rms_per_element": 1.4748343331301866e-06
+          }
+        },
+        "losses": [
+          3.9822604656219482,
+          5.141030788421631,
+          3.7562992572784424,
+          3.7694900035858154
+        ],
+        "agreement": {
+          "r_in": {
+            "n_runs": 4,
+            "pairs": 6,
+            "cos_min": -0.9999853336512026,
+            "cos_median": -0.9971751503046782,
+            "abs_cos_min": 0.9963308576844582,
+            "negative_pairs": 4,
+            "norm_max_over_min": 1318.2885224981464
+          },
+          "r_out_sr": {
+            "n_runs": 4,
+            "pairs": 6,
+            "cos_min": -0.9978046213948879,
+            "cos_median": -0.6406717140937208,
+            "abs_cos_min": 0.5334739414334843,
+            "negative_pairs": 4,
+            "norm_max_over_min": 1027.434509774077
+          },
+          "r_out_rs": null
+        }
+      }
+    ],
+    "secs": 139
+  },
+  "notes": null
+}

@@ -1,0 +1,51 @@
+{
+  "run_id": "s0-redesign-20261222T095851024Z-275419",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "0cdac0bbb3c1ce24ecb5b9551c48227e2e54cc0a",
+  "git_dirty_at_start": true,
+  "code_sha256": "d313147a7a444eb4d9994a6e9b7903d4a6657487b88d0b7ca6cf2b67e3abb9c9",
+  "argv": [
+    "s0_redesign.py",
+    "bars"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T09:58:51.024245+00:00",
+  "written_at_utc": "2026-12-22T09:58:54.862382+00:00",
+  "status": "crashed",
+  "seeds": {},
+  "config": {
+    "argv": [
+      "s0_redesign.py",
+      "bars"
+    ],
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {},
+  "notes": {
+    "status_before_crash": null,
+    "error": "FileNotFoundError: [Errno 2] No such file or directory: '/home/forge/clearsynapse-run/stage0/redesign/e2e-40x3-eps0.001-seed5.pt'",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/forge/ClearSynapse/experiments/rung1_5r_recursion/spike/common.py\", line 218, in guarded\n    return fn()\n  File \"/home/forge/ClearSynapse/experiments/rung1_5r_recursion/spike/s0_redesign.py\", line 313, in main\n    {\"e2e\": phase_e2e, \"record\": phase_record, \"steps\": phase_steps, \"bars\": s0_analysis.phase_bars, \"power\": s0_analysis.phase_power}[a.phase](a)\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^\n  File \"/home/forge/ClearSynapse/experiments/rung1_5r_recursion/spike/s0_analysis.py\", line 63, in phase_bars\n    runs = {s: e2e(\"40x3\", f\"seed:{s}\") for s in CLOUD_SEEDS}\n               ~~~^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/forge/ClearSynapse/experiments/rung1_5r_recursion/spike/s0_analysis.py\", line 35, in e2e\n    return torch.load(OUT / (f\"e2e-{cell}-eps{eps:g}-{v.replace(':', '')}\" + (\"\" if k is None else f\"-k{k}\") + \".pt\"))\n           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/forge/clearsynapse-run/.venv/lib/python3.14/site-packages/torch/serialization.py\", line 1565, in load\n    with _open_file_like(f, \"rb\") as opened_file:\n         ~~~~~~~~~~~~~~~^^^^^^^^^\n  File \"/home/forge/clearsynapse-run/.venv/lib/python3.14/site-packages/torch/serialization.py\", line 795, in _open_file_like\n    return _open_file(name_or_buffer, mode)\n  File \"/home/forge/clearsynapse-run/.venv/lib/python3.14/site-packages/torch/serialization.py\", line 776, in __init__\n    super().__init__(open(name, mode))  # noqa: SIM115\n                     ~~~~^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/home/forge/clearsynapse-run/stage0/redesign/e2e-40x3-eps0.001-seed5.pt'\n"
+  }
+}

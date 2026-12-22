@@ -1,0 +1,73 @@
+{
+  "run_id": "s0-redesign-20261222T101916681Z-498706",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "c4573cc9ec1f98c82d93fda858559e813b57832a",
+  "git_dirty_at_start": false,
+  "code_sha256": "65c397622f84181504680c999968e256f2c3d096f9ab97c4d551ad34d66dd7a4",
+  "argv": [
+    "s0_redesign.py",
+    "verify",
+    "--cell",
+    "40x3"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T10:19:16.681447+00:00",
+  "written_at_utc": "2026-12-22T10:22:50.150287+00:00",
+  "status": "completed",
+  "seeds": {},
+  "config": {
+    "cell": "40x3",
+    "attn": "eager_decomposed",
+    "dtype": "fp32",
+    "device": "cpu",
+    "threads": 16,
+    "record_sha256": "e68d560515dfd0361229ddc2ee844166df2d7a0d35bfdc78ecea188e99ca359f",
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {
+    "links": {
+      "r_in": {
+        "chain_grad_norm": 364057950.4383729,
+        "rel": 2.9482887711327132e-08,
+        "cos": 0.999999999999988,
+        "finite": true
+      },
+      "r_out_sr": {
+        "chain_grad_norm": 54.04489733195508,
+        "rel": 2.8412140955072286e-08,
+        "cos": 0.9999999999999314,
+        "finite": true
+      },
+      "r_out_rs": {
+        "chain_grad_norm": 4.808143004164396,
+        "rel": 2.714694847161375e-08,
+        "cos": 0.9999999999999143,
+        "finite": true
+      }
+    },
+    "loss": 10.483546257019043
+  },
+  "notes": null
+}

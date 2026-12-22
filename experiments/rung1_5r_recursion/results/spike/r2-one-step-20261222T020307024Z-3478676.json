@@ -1,0 +1,232 @@
+{
+  "run_id": "r2-one-step-20261222T020307024Z-3478676",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "6aaeb374c8ba9341a5903c16f22873fa47029e25",
+  "git_dirty_at_start": true,
+  "code_sha256": "50173662463ef610dc19fe0fcd14e0fe58e6cfc3bb43179c63ba2fcd29a14dfd",
+  "argv": [
+    "r2_one_step.py",
+    "--device",
+    "cpu",
+    "--dtype",
+    "bf16",
+    "--kv-grad",
+    "--answer-forward"
+  ],
+  "env": {
+    "OMP_NUM_THREADS": "16",
+    "HF_HUB_OFFLINE": "1",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T02:03:07.024201+00:00",
+  "written_at_utc": "2026-12-22T02:03:29.604077+00:00",
+  "status": "completed",
+  "seeds": {
+    "items": 0,
+    "torch": 0
+  },
+  "config": {
+    "device": "cpu",
+    "dtype": "bf16",
+    "cell": "40x3",
+    "step": "receiver, last round, last latent step",
+    "kv_grad": true,
+    "answer_forward": true,
+    "links": "identity",
+    "item": "s0-1",
+    "scale": 0.0013701948605794295
+  },
+  "results": {
+    "context_len": 330,
+    "h38_norm": 877.2269897460938,
+    "loss": 9.611711502075195,
+    "grad_max_by_hidden_state_top_down": [
+      {
+        "index": 40,
+        "max_abs": 0.0089111328125
+      },
+      {
+        "index": 39,
+        "max_abs": 0.1103515625
+      },
+      {
+        "index": 38,
+        "max_abs": 0.1298828125
+      },
+      {
+        "index": 37,
+        "max_abs": 0.1474609375
+      },
+      {
+        "index": 36,
+        "max_abs": 0.1416015625
+      },
+      {
+        "index": 35,
+        "max_abs": 0.15625
+      },
+      {
+        "index": 34,
+        "max_abs": 0.158203125
+      },
+      {
+        "index": 33,
+        "max_abs": 0.18359375
+      },
+      {
+        "index": 32,
+        "max_abs": 0.158203125
+      },
+      {
+        "index": 31,
+        "max_abs": 0.16796875
+      },
+      {
+        "index": 30,
+        "max_abs": 0.173828125
+      },
+      {
+        "index": 29,
+        "max_abs": 0.1689453125
+      },
+      {
+        "index": 28,
+        "max_abs": 0.158203125
+      },
+      {
+        "index": 27,
+        "max_abs": 0.1494140625
+      },
+      {
+        "index": 26,
+        "max_abs": 0.15234375
+      },
+      {
+        "index": 25,
+        "max_abs": 0.1416015625
+      },
+      {
+        "index": 24,
+        "max_abs": 0.1396484375
+      },
+      {
+        "index": 23,
+        "max_abs": 0.14453125
+      },
+      {
+        "index": 22,
+        "max_abs": 0.146484375
+      },
+      {
+        "index": 21,
+        "max_abs": 0.1474609375
+      },
+      {
+        "index": 20,
+        "max_abs": 0.1552734375
+      },
+      {
+        "index": 19,
+        "max_abs": 0.1630859375
+      },
+      {
+        "index": 18,
+        "max_abs": 0.166015625
+      },
+      {
+        "index": 17,
+        "max_abs": 0.1572265625
+      },
+      {
+        "index": 16,
+        "max_abs": 0.1533203125
+      },
+      {
+        "index": 15,
+        "max_abs": 0.1572265625
+      },
+      {
+        "index": 14,
+        "max_abs": 0.1572265625
+      },
+      {
+        "index": 13,
+        "max_abs": 0.158203125
+      },
+      {
+        "index": 12,
+        "max_abs": 0.16015625
+      },
+      {
+        "index": 11,
+        "max_abs": 0.158203125
+      },
+      {
+        "index": 10,
+        "max_abs": 0.1533203125
+      },
+      {
+        "index": 9,
+        "max_abs": 0.154296875
+      },
+      {
+        "index": 8,
+        "max_abs": 0.154296875
+      },
+      {
+        "index": 7,
+        "max_abs": 0.15234375
+      },
+      {
+        "index": 6,
+        "max_abs": 0.1484375
+      },
+      {
+        "index": 5,
+        "max_abs": 0.142578125
+      },
+      {
+        "index": 4,
+        "max_abs": 0.134765625
+      },
+      {
+        "index": 3,
+        "max_abs": 0.130859375
+      },
+      {
+        "index": 2,
+        "max_abs": 0.1298828125
+      },
+      {
+        "index": 1,
+        "max_abs": 0.12060546875
+      },
+      {
+        "index": 0,
+        "max_abs": 0.1220703125
+      }
+    ],
+    "grad_max_at_link_output_e": 1.46875,
+    "grad_max_at_h38": 0.00201416015625,
+    "kv_grad": true,
+    "answer_forward": true,
+    "answer_tokens": 3,
+    "grad_max_at_past_kv": 0.0810546875,
+    "past_kv_nonfinite": 0
+  },
+  "notes": null
+}

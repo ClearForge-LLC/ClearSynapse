@@ -1,0 +1,124 @@
+{
+  "run_id": "r2-attn-ops-20261222T030313774Z-3560082",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "2d01146ad20c9ccdb612323e7efc2da0920da31b",
+  "git_dirty_at_start": true,
+  "code_sha256": "e5f997e86b243e78dc72307b7a33c452b95df37d83bbefdeb4771e4b7fb63230",
+  "argv": [
+    "r2_attn_repro.py",
+    "--ops",
+    "--device",
+    "xpu"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "8",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T03:03:13.774567+00:00",
+  "written_at_utc": "2026-12-22T03:03:14.196844+00:00",
+  "status": "completed",
+  "seeds": {
+    "torch_generator": 1
+  },
+  "config": {
+    "device": "xpu",
+    "dtype": "bf16"
+  },
+  "results": {
+    "rows": [
+      {
+        "op": "bmm_qkT",
+        "input": 0,
+        "max": 196.0,
+        "ref_max": 195.492431640625,
+        "rel_err": 0.0032312420662492514
+      },
+      {
+        "op": "bmm_qkT",
+        "input": 1,
+        "max": 37.75,
+        "ref_max": 37.74500274658203,
+        "rel_err": 0.0057686869986355305
+      },
+      {
+        "op": "softmax",
+        "input": 0,
+        "max": 1.0546875,
+        "ref_max": 1.0561341047286987,
+        "rel_err": 0.0087696872651577
+      },
+      {
+        "op": "bmm_pv",
+        "input": 0,
+        "max": 33.75,
+        "ref_max": 33.8125,
+        "rel_err": 0.0036771143786609173
+      },
+      {
+        "op": "bmm_pv",
+        "input": 1,
+        "max": 2.75,
+        "ref_max": 2.744039297103882,
+        "rel_err": 0.0038715528789907694
+      },
+      {
+        "op": "bmm_qkT_4d",
+        "input": 0,
+        "max": 209.0,
+        "ref_max": 208.85464477539062,
+        "rel_err": 0.003244274528697133
+      },
+      {
+        "op": "bmm_qkT_4d",
+        "input": 1,
+        "max": 43.0,
+        "ref_max": 43.082298278808594,
+        "rel_err": 0.005326566752046347
+      },
+      {
+        "op": "bmm_pv_4d",
+        "input": 0,
+        "max": 106.5,
+        "ref_max": 106.40311431884766,
+        "rel_err": 0.0037298330571502447
+      },
+      {
+        "op": "bmm_pv_4d",
+        "input": 1,
+        "max": 4.0,
+        "ref_max": 4.005351543426514,
+        "rel_err": 0.004360266495496035
+      },
+      {
+        "op": "softmax_logit_std9",
+        "input": 0,
+        "max": 1.8046875,
+        "ref_max": 1.7970919609069824,
+        "rel_err": 0.05625733733177185
+      },
+      {
+        "op": "softmax_fp32_then_cast",
+        "input": 0,
+        "max": 8.875,
+        "ref_max": 1.5250940322875977,
+        "rel_err": 6.3741607666015625
+      }
+    ]
+  },
+  "notes": null
+}

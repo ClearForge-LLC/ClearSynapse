@@ -1,0 +1,131 @@
+{
+  "run_id": "s0-redesign-20261222T091635748Z-3453998",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "0cdac0bbb3c1ce24ecb5b9551c48227e2e54cc0a",
+  "git_dirty_at_start": true,
+  "code_sha256": "d313147a7a444eb4d9994a6e9b7903d4a6657487b88d0b7ca6cf2b67e3abb9c9",
+  "argv": [
+    "s0_redesign.py",
+    "e2e",
+    "--cell",
+    "40x3",
+    "--eps",
+    "0",
+    "--variants",
+    "ref,seed:0,seed:1"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T09:16:35.748190+00:00",
+  "written_at_utc": "2026-12-22T09:23:10.557405+00:00",
+  "status": "completed",
+  "seeds": {},
+  "config": {
+    "cell": "40x3",
+    "eps": 0.0,
+    "trunc": null,
+    "cutoff": null,
+    "sigma": 5e-07,
+    "attn": "eager_decomposed",
+    "dtype": "fp32",
+    "device": "cpu",
+    "threads": 16,
+    "block": 16,
+    "variants": "ref,seed:0,seed:1",
+    "links": "identity + 0.0 * N(0,1) (gen seed 1)",
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {
+    "ref": {
+      "artifact": "e2e-40x3-eps0-ref.pt",
+      "loss": 10.304512023925781,
+      "secs": 126.5,
+      "nonfinite_hops": 0,
+      "grad_norm_global": 233044.05186985817,
+      "grad_norms": {
+        "r_in.w1.weight": 0.0,
+        "r_in.w1.bias": 0.0,
+        "r_in.w2.weight": 88189.28540680217,
+        "r_in.w2.bias": 215713.18307256352,
+        "r_out_sr.w1.weight": 0.0,
+        "r_out_sr.w1.bias": 0.0,
+        "r_out_sr.w2.weight": 14.309409710152927,
+        "r_out_sr.w2.bias": 36.208975522596205,
+        "r_out_sr.w3.weight": 34.099662867389945,
+        "r_out_rs.w1.weight": 0.0,
+        "r_out_rs.w1.bias": 0.0,
+        "r_out_rs.w2.weight": 1.2924736129064485,
+        "r_out_rs.w2.bias": 2.8959614155504507,
+        "r_out_rs.w3.weight": 3.3716808860462355
+      }
+    },
+    "seed:0": {
+      "artifact": "e2e-40x3-eps0-seed0.pt",
+      "loss": 10.278854370117188,
+      "secs": 127.8,
+      "nonfinite_hops": 0,
+      "grad_norm_global": 181272.8341501933,
+      "grad_norms": {
+        "r_in.w1.weight": 0.0,
+        "r_in.w1.bias": 0.0,
+        "r_in.w2.weight": 68603.58254875056,
+        "r_in.w2.bias": 167789.7089611602,
+        "r_out_sr.w1.weight": 0.0,
+        "r_out_sr.w1.bias": 0.0,
+        "r_out_sr.w2.weight": 13.57568776867236,
+        "r_out_sr.w2.bias": 34.50898765629515,
+        "r_out_sr.w3.weight": 32.16534286006282,
+        "r_out_rs.w1.weight": 0.0,
+        "r_out_rs.w1.bias": 0.0,
+        "r_out_rs.w2.weight": 1.2256839344519357,
+        "r_out_rs.w2.bias": 2.743526596911739,
+        "r_out_rs.w3.weight": 3.2002122420394743
+      }
+    },
+    "seed:1": {
+      "artifact": "e2e-40x3-eps0-seed1.pt",
+      "loss": 10.314461708068848,
+      "secs": 127.0,
+      "nonfinite_hops": 0,
+      "grad_norm_global": 185970.3323909878,
+      "grad_norms": {
+        "r_in.w1.weight": 0.0,
+        "r_in.w1.bias": 0.0,
+        "r_in.w2.weight": 70388.49176893683,
+        "r_in.w2.bias": 172134.89454747984,
+        "r_out_sr.w1.weight": 0.0,
+        "r_out_sr.w1.bias": 0.0,
+        "r_out_sr.w2.weight": 14.658973379413586,
+        "r_out_sr.w2.bias": 36.946069409149,
+        "r_out_sr.w3.weight": 35.10196046910319,
+        "r_out_rs.w1.weight": 0.0,
+        "r_out_rs.w1.bias": 0.0,
+        "r_out_rs.w2.weight": 1.3447418994744607,
+        "r_out_rs.w2.bias": 3.0159076055359377,
+        "r_out_rs.w3.weight": 3.5053660758341
+      }
+    }
+  },
+  "notes": null
+}

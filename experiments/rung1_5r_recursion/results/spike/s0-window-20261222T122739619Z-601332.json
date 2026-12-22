@@ -1,0 +1,66 @@
+{
+  "run_id": "s0-window-20261222T122739619Z-601332",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "672dfe2d5ef496fbc1fabcdfdfe193748841b0c0",
+  "git_dirty_at_start": false,
+  "code_sha256": "433e4b4f06b2503e28f19de20b7b2e01df086cc34fcc609a654d2c5cc1ea2899",
+  "argv": [
+    "s0_window.py",
+    "refs"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T12:27:39.619130+00:00",
+  "written_at_utc": "2026-12-22T12:29:44.867743+00:00",
+  "status": "completed",
+  "seeds": {},
+  "config": {
+    "device": "cpu",
+    "dtype": "fp32",
+    "attn": "eager_decomposed",
+    "threads": 16,
+    "pinned": {
+      "bars.json": "e95e74216994c6f6b73eb16a9437ecb88e51d18ee81cf312ff75e5a5796471d1",
+      "steps-12x1.pt": "f1c62235be7c0ae9bd1c11a162c10c214654ffbc5801e30161d119911ebf843a",
+      "steps-40x3.pt": "e68d560515dfd0361229ddc2ee844166df2d7a0d35bfdc78ecea188e99ca359f",
+      "e2e-12x1-eps0-ref.pt": "1beeb05e1b018d5960f66d84dc2f2d61b4452e617a184e41c57b75aa09a9b764"
+    },
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {
+    "12x1": {
+      "steps": 29,
+      "secs": 26.2,
+      "manifest_sha256": "3ee072e122344168e74ecb6309f1e7a352926c50d77cf4c61e8ff7fbab951988",
+      "bytes": 1335350629
+    },
+    "40x3": {
+      "steps": 249,
+      "secs": 97.7,
+      "manifest_sha256": "765d3dbcef1f391e50a59956d36753dc17d0f2ae22eaa7e32c812d4bd58814fe",
+      "bytes": 16932099205
+    }
+  },
+  "notes": null
+}

@@ -1,0 +1,3332 @@
+{
+  "run_id": "r2-nan-isolate-20261222T030326277Z-3560265",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "2d01146ad20c9ccdb612323e7efc2da0920da31b",
+  "git_dirty_at_start": true,
+  "code_sha256": "e5f997e86b243e78dc72307b7a33c452b95df37d83bbefdeb4771e4b7fb63230",
+  "argv": [
+    "r2_nan_isolate.py",
+    "--plan",
+    "bwd,bwd-anom",
+    "--name",
+    "anom"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "8",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T03:03:26.277814+00:00",
+  "written_at_utc": "2026-12-22T03:07:01.677249+00:00",
+  "status": "completed",
+  "seeds": {
+    "items": 0,
+    "torch": 0
+  },
+  "config": {
+    "plan": "bwd,bwd-anom",
+    "cell": "40x3",
+    "links": "identity (fresh per bwd)",
+    "mode": "ckpt",
+    "dtype": "bf16",
+    "device": "xpu",
+    "attn": "sdpa",
+    "item": "s0-1",
+    "scale": 0.0013705843900374422
+  },
+  "results": {
+    "steps": [
+      {
+        "action": "bwd",
+        "loss": 9.365448951721191,
+        "anomaly": null,
+        "grads_finite": false,
+        "r_in.w2_norm": "nan",
+        "nonfinite_params": [
+          "r_in.w1.bias",
+          "r_in.w1.weight",
+          "r_in.w2.bias",
+          "r_in.w2.weight",
+          "r_out_rs.w1.bias",
+          "r_out_rs.w1.weight",
+          "r_out_rs.w2.bias",
+          "r_out_rs.w2.weight",
+          "r_out_rs.w3.weight",
+          "r_out_sr.w1.bias",
+          "r_out_sr.w1.weight",
+          "r_out_sr.w2.bias",
+          "r_out_sr.w2.weight",
+          "r_out_sr.w3.weight"
+        ],
+        "hop_grad_stats": [
+          {
+            "i": 0,
+            "hop": "inner-step:r3:s39:receiver",
+            "max_abs_finite": 0.00579833984375,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 1,
+            "hop": "inner-step:r3:s38:receiver",
+            "max_abs_finite": 2.150468822069412e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 2,
+            "hop": "inner-step:r3:s37:receiver",
+            "max_abs_finite": 1.5762598695796736e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 3,
+            "hop": "inner-step:r3:s36:receiver",
+            "max_abs_finite": 1.6775908611955098e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 4,
+            "hop": "inner-step:r3:s35:receiver",
+            "max_abs_finite": 2.713418775490724e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 5,
+            "hop": "inner-step:r3:s34:receiver",
+            "max_abs_finite": 2.5895697857380352e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 6,
+            "hop": "inner-step:r3:s33:receiver",
+            "max_abs_finite": 1.7676628537429197e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 7,
+            "hop": "inner-step:r3:s32:receiver",
+            "max_abs_finite": 2.0266198323167232e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 8,
+            "hop": "inner-step:r3:s31:receiver",
+            "max_abs_finite": 2.0491378304535757e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 9,
+            "hop": "inner-step:r3:s30:receiver",
+            "max_abs_finite": 2.623346782943314e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 10,
+            "hop": "inner-step:r3:s29:receiver",
+            "max_abs_finite": 4.300937644138824e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 11,
+            "hop": "inner-step:r3:s28:receiver",
+            "max_abs_finite": 6.305039478318694e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 12,
+            "hop": "inner-step:r3:s27:receiver",
+            "max_abs_finite": 2.105432825795707e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 13,
+            "hop": "inner-step:r3:s26:receiver",
+            "max_abs_finite": 1.2553783961295258e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 14,
+            "hop": "inner-step:r3:s25:receiver",
+            "max_abs_finite": 7.0368744177664e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 15,
+            "hop": "inner-step:r3:s24:receiver",
+            "max_abs_finite": 1.778921852811346e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 16,
+            "hop": "inner-step:r3:s23:receiver",
+            "max_abs_finite": 6.051711999279104e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 17,
+            "hop": "inner-step:r3:s22:receiver",
+            "max_abs_finite": 6.980579422424269e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 18,
+            "hop": "inner-step:r3:s21:receiver",
+            "max_abs_finite": 5.246693565886628e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 19,
+            "hop": "inner-step:r3:s20:receiver",
+            "max_abs_finite": 2.398166801574789e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 20,
+            "hop": "inner-step:r3:s19:receiver",
+            "max_abs_finite": 1.075234411034706e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 21,
+            "hop": "inner-step:r3:s18:receiver",
+            "max_abs_finite": 4.796333603149578e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 22,
+            "hop": "inner-step:r3:s17:receiver",
+            "max_abs_finite": 3.152519739159347e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 23,
+            "hop": "inner-step:r3:s16:receiver",
+            "max_abs_finite": 1.49744687610069e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 24,
+            "hop": "inner-step:r3:s15:receiver",
+            "max_abs_finite": 7.430939385161318e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 25,
+            "hop": "inner-step:r3:s14:receiver",
+            "max_abs_finite": 1.5875188686481e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 26,
+            "hop": "inner-step:r3:s13:receiver",
+            "max_abs_finite": 2.116691824864133e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 27,
+            "hop": "inner-step:r3:s12:receiver",
+            "max_abs_finite": 1.6100368667849523e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 28,
+            "hop": "inner-step:r3:s11:receiver",
+            "max_abs_finite": 1.4749288779638374e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 29,
+            "hop": "inner-step:r3:s10:receiver",
+            "max_abs_finite": 9.85162418487296e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 30,
+            "hop": "inner-step:r3:s9:receiver",
+            "max_abs_finite": 4.109534659975578e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 31,
+            "hop": "inner-step:r3:s8:receiver",
+            "max_abs_finite": 1.266637395197952e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 32,
+            "hop": "inner-step:r3:s7:receiver",
+            "max_abs_finite": 1.2947848928690176e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 33,
+            "hop": "inner-step:r3:s6:receiver",
+            "max_abs_finite": 5.17913957147607e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 34,
+            "hop": "inner-step:r3:s5:receiver",
+            "max_abs_finite": 4.334714641344102e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 35,
+            "hop": "inner-step:r3:s4:receiver",
+            "max_abs_finite": 1.080863910568919e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 36,
+            "hop": "inner-step:r3:s3:receiver",
+            "max_abs_finite": 7.295831396340204e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 37,
+            "hop": "inner-step:r3:s2:receiver",
+            "max_abs_finite": 5.314247560297185e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 38,
+            "hop": "inner-step:r3:s1:receiver",
+            "max_abs_finite": 4.935945191598064e+18,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 39,
+            "hop": "inner-step:r3:s0:receiver",
+            "max_abs_finite": 6.232981884280766e+18,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 40,
+            "hop": "agent-handoff:r3:s-1:sender",
+            "max_abs_finite": 2.620913397992653e+23,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 41,
+            "hop": "inner-step:r3:s39:sender",
+            "max_abs_finite": 3.7181718523570815e+19,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 42,
+            "hop": "inner-step:r3:s38:sender",
+            "max_abs_finite": 1.6025608914035173e+20,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 43,
+            "hop": "inner-step:r3:s37:sender",
+            "max_abs_finite": 1.844674407370955e+20,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 44,
+            "hop": "inner-step:r3:s36:sender",
+            "max_abs_finite": 2.974537481885665e+20,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 45,
+            "hop": "inner-step:r3:s35:sender",
+            "max_abs_finite": 4.496393867966703e+20,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 46,
+            "hop": "inner-step:r3:s34:sender",
+            "max_abs_finite": 1.0330176681277349e+21,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 47,
+            "hop": "inner-step:r3:s33:sender",
+            "max_abs_finite": 6.530147402093181e+21,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 48,
+            "hop": "inner-step:r3:s32:sender",
+            "max_abs_finite": 5.832122606344012e+23,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 49,
+            "hop": "inner-step:r3:s31:sender",
+            "max_abs_finite": 1.1286455894058452e+24,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 50,
+            "hop": "inner-step:r3:s30:sender",
+            "max_abs_finite": 1.5017125415525472e+24,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 51,
+            "hop": "inner-step:r3:s29:sender",
+            "max_abs_finite": 7.555786372591432e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 52,
+            "hop": "inner-step:r3:s28:sender",
+            "max_abs_finite": 3.143207130998036e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 53,
+            "hop": "inner-step:r3:s27:sender",
+            "max_abs_finite": 1.8662792340300838e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 54,
+            "hop": "inner-step:r3:s26:sender",
+            "max_abs_finite": 1.4431551971649636e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 55,
+            "hop": "inner-step:r3:s25:sender",
+            "max_abs_finite": 2.130731757070784e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 56,
+            "hop": "inner-step:r3:s24:sender",
+            "max_abs_finite": 1.4990680163221402e+26,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 57,
+            "hop": "inner-step:r3:s23:sender",
+            "max_abs_finite": 1.245193594203068e+26,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 58,
+            "hop": "inner-step:r3:s22:sender",
+            "max_abs_finite": 1.0819886085550931e+26,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 59,
+            "hop": "inner-step:r3:s21:sender",
+            "max_abs_finite": 3.9169196555513985e+26,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 60,
+            "hop": "inner-step:r3:s20:sender",
+            "max_abs_finite": 2.4952228916845946e+27,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 61,
+            "hop": "inner-step:r3:s19:sender",
+            "max_abs_finite": 5.80284393415022e+26,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 62,
+            "hop": "inner-step:r3:s18:sender",
+            "max_abs_finite": 7.272897730801609e+27,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 63,
+            "hop": "inner-step:r3:s17:sender",
+            "max_abs_finite": 1.1218831606023759e+28,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 64,
+            "hop": "inner-step:r3:s16:sender",
+            "max_abs_finite": 8.897694032363671e+27,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 65,
+            "hop": "inner-step:r3:s15:sender",
+            "max_abs_finite": 2.8047079015059397e+27,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 66,
+            "hop": "inner-step:r3:s14:sender",
+            "max_abs_finite": 1.412025357309887e+27,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 67,
+            "hop": "inner-step:r3:s13:sender",
+            "max_abs_finite": 1.8182244327004023e+27,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 68,
+            "hop": "inner-step:r3:s12:sender",
+            "max_abs_finite": 1.711838960574315e+27,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 69,
+            "hop": "inner-step:r3:s11:sender",
+            "max_abs_finite": 6.721627557057338e+26,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 70,
+            "hop": "inner-step:r3:s10:sender",
+            "max_abs_finite": 3.3463066686932936e+27,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 71,
+            "hop": "inner-step:r3:s9:sender",
+            "max_abs_finite": 1.1654044901085025e+27,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 72,
+            "hop": "inner-step:r3:s8:sender",
+            "max_abs_finite": 8.269052606164064e+26,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 73,
+            "hop": "inner-step:r3:s7:sender",
+            "max_abs_finite": 1.0251690950332055e+27,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 74,
+            "hop": "inner-step:r3:s6:sender",
+            "max_abs_finite": 5.8270224505425126e+26,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 75,
+            "hop": "inner-step:r3:s5:sender",
+            "max_abs_finite": 3.6267774588438875e+26,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 76,
+            "hop": "inner-step:r3:s4:sender",
+            "max_abs_finite": 5.464344704658124e+26,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 77,
+            "hop": "inner-step:r3:s3:sender",
+            "max_abs_finite": 4.473025532574128e+26,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 78,
+            "hop": "inner-step:r3:s2:sender",
+            "max_abs_finite": 7.543697114395286e+26,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 79,
+            "hop": "inner-step:r3:s1:sender",
+            "max_abs_finite": 1.3056398851837995e+27,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 80,
+            "hop": "inner-step:r3:s0:sender",
+            "max_abs_finite": 1.9246099048264896e+27,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 81,
+            "hop": "round-handoff:r3:s-1:receiver",
+            "max_abs_finite": 1.901475900342344e+30,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 82,
+            "hop": "inner-step:r2:s39:receiver",
+            "max_abs_finite": 2.8893327088789637e+26,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 83,
+            "hop": "inner-step:r2:s38:receiver",
+            "max_abs_finite": 6.431485360349827e+26,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 84,
+            "hop": "inner-step:r2:s37:receiver",
+            "max_abs_finite": 7.640411179964456e+26,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 85,
+            "hop": "inner-step:r2:s36:receiver",
+            "max_abs_finite": 2.340480386773922e+27,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 86,
+            "hop": "inner-step:r2:s35:receiver",
+            "max_abs_finite": 2.0696810031802451e+27,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 87,
+            "hop": "inner-step:r2:s34:receiver",
+            "max_abs_finite": 1.1450945363389768e+28,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 88,
+            "hop": "inner-step:r2:s33:receiver",
+            "max_abs_finite": 2.1044980667851465e+28,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 89,
+            "hop": "inner-step:r2:s32:receiver",
+            "max_abs_finite": 2.9710560942849127e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 90,
+            "hop": "inner-step:r2:s31:receiver",
+            "max_abs_finite": 2.6244328832850062e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 91,
+            "hop": "inner-step:r2:s30:receiver",
+            "max_abs_finite": 2.6863298852492752e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 92,
+            "hop": "inner-step:r2:s29:receiver",
+            "max_abs_finite": 5.075554161070059e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 93,
+            "hop": "inner-step:r2:s28:receiver",
+            "max_abs_finite": 6.387770602712562e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 94,
+            "hop": "inner-step:r2:s27:receiver",
+            "max_abs_finite": 7.081017024712375e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 95,
+            "hop": "inner-step:r2:s26:receiver",
+            "max_abs_finite": 2.9215384927134974e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 96,
+            "hop": "inner-step:r2:s25:receiver",
+            "max_abs_finite": 1.7454954553923862e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 97,
+            "hop": "inner-step:r2:s24:receiver",
+            "max_abs_finite": 1.4607692463567487e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 98,
+            "hop": "inner-step:r2:s23:receiver",
+            "max_abs_finite": 2.6739504848564214e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 99,
+            "hop": "inner-step:r2:s22:receiver",
+            "max_abs_finite": 3.4909909107847724e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 100,
+            "hop": "inner-step:r2:s21:receiver",
+            "max_abs_finite": 2.079739265999439e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 101,
+            "hop": "inner-step:r2:s20:receiver",
+            "max_abs_finite": 2.7482268872135442e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 102,
+            "hop": "inner-step:r2:s19:receiver",
+            "max_abs_finite": 1.3493546428210645e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 103,
+            "hop": "inner-step:r2:s18:receiver",
+            "max_abs_finite": 1.6464602522495558e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 104,
+            "hop": "inner-step:r2:s17:receiver",
+            "max_abs_finite": 2.4016036762136377e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 105,
+            "hop": "inner-step:r2:s16:receiver",
+            "max_abs_finite": 2.1663950687494155e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 106,
+            "hop": "inner-step:r2:s15:receiver",
+            "max_abs_finite": 2.079739265999439e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 107,
+            "hop": "inner-step:r2:s14:receiver",
+            "max_abs_finite": 3.961408125713217e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 108,
+            "hop": "inner-step:r2:s13:receiver",
+            "max_abs_finite": 8.120886657712095e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 109,
+            "hop": "inner-step:r2:s12:receiver",
+            "max_abs_finite": 8.279342982740623e+30,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 110,
+            "hop": "inner-step:r2:s11:receiver",
+            "max_abs_finite": 3.2958915605933964e+31,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 111,
+            "hop": "inner-step:r2:s10:receiver",
+            "max_abs_finite": 2.4243817729364887e+31,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 112,
+            "hop": "inner-step:r2:s9:receiver",
+            "max_abs_finite": 3.574774692643607e+32,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 113,
+            "hop": "inner-step:r2:s8:receiver",
+            "max_abs_finite": 1.358921443444662e+33,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 114,
+            "hop": "inner-step:r2:s7:receiver",
+            "max_abs_finite": 1.5820279490848303e+34,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 115,
+            "hop": "inner-step:r2:s6:receiver",
+            "max_abs_finite": 4.543259751217974e+34,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 116,
+            "hop": "inner-step:r2:s5:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 117,
+            "hop": "inner-step:r2:s4:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 118,
+            "hop": "inner-step:r2:s3:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 119,
+            "hop": "inner-step:r2:s2:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 120,
+            "hop": "inner-step:r2:s1:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 121,
+            "hop": "inner-step:r2:s0:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 122,
+            "hop": "agent-handoff:r2:s-1:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 81920
+          },
+          {
+            "i": 123,
+            "hop": "inner-step:r2:s39:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 124,
+            "hop": "inner-step:r2:s38:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 125,
+            "hop": "inner-step:r2:s37:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 126,
+            "hop": "inner-step:r2:s36:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 127,
+            "hop": "inner-step:r2:s35:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 128,
+            "hop": "inner-step:r2:s34:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 129,
+            "hop": "inner-step:r2:s33:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 130,
+            "hop": "inner-step:r2:s32:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 131,
+            "hop": "inner-step:r2:s31:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 132,
+            "hop": "inner-step:r2:s30:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 133,
+            "hop": "inner-step:r2:s29:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 134,
+            "hop": "inner-step:r2:s28:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 135,
+            "hop": "inner-step:r2:s27:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 136,
+            "hop": "inner-step:r2:s26:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 137,
+            "hop": "inner-step:r2:s25:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 138,
+            "hop": "inner-step:r2:s24:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 139,
+            "hop": "inner-step:r2:s23:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 140,
+            "hop": "inner-step:r2:s22:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 141,
+            "hop": "inner-step:r2:s21:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 142,
+            "hop": "inner-step:r2:s20:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 143,
+            "hop": "inner-step:r2:s19:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 144,
+            "hop": "inner-step:r2:s18:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 145,
+            "hop": "inner-step:r2:s17:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 146,
+            "hop": "inner-step:r2:s16:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 147,
+            "hop": "inner-step:r2:s15:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 148,
+            "hop": "inner-step:r2:s14:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 149,
+            "hop": "inner-step:r2:s13:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 150,
+            "hop": "inner-step:r2:s12:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 151,
+            "hop": "inner-step:r2:s11:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 152,
+            "hop": "inner-step:r2:s10:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 153,
+            "hop": "inner-step:r2:s9:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 154,
+            "hop": "inner-step:r2:s8:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 155,
+            "hop": "inner-step:r2:s7:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 156,
+            "hop": "inner-step:r2:s6:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 157,
+            "hop": "inner-step:r2:s5:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 158,
+            "hop": "inner-step:r2:s4:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 159,
+            "hop": "inner-step:r2:s3:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 160,
+            "hop": "inner-step:r2:s2:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 161,
+            "hop": "inner-step:r2:s1:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 162,
+            "hop": "inner-step:r2:s0:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 163,
+            "hop": "round-handoff:r2:s-1:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 81920
+          },
+          {
+            "i": 164,
+            "hop": "inner-step:r1:s39:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 165,
+            "hop": "inner-step:r1:s38:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 166,
+            "hop": "inner-step:r1:s37:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 167,
+            "hop": "inner-step:r1:s36:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 168,
+            "hop": "inner-step:r1:s35:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 169,
+            "hop": "inner-step:r1:s34:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 170,
+            "hop": "inner-step:r1:s33:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 171,
+            "hop": "inner-step:r1:s32:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 172,
+            "hop": "inner-step:r1:s31:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 173,
+            "hop": "inner-step:r1:s30:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 174,
+            "hop": "inner-step:r1:s29:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 175,
+            "hop": "inner-step:r1:s28:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 176,
+            "hop": "inner-step:r1:s27:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 177,
+            "hop": "inner-step:r1:s26:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 178,
+            "hop": "inner-step:r1:s25:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 179,
+            "hop": "inner-step:r1:s24:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 180,
+            "hop": "inner-step:r1:s23:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 181,
+            "hop": "inner-step:r1:s22:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 182,
+            "hop": "inner-step:r1:s21:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 183,
+            "hop": "inner-step:r1:s20:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 184,
+            "hop": "inner-step:r1:s19:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 185,
+            "hop": "inner-step:r1:s18:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 186,
+            "hop": "inner-step:r1:s17:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 187,
+            "hop": "inner-step:r1:s16:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 188,
+            "hop": "inner-step:r1:s15:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 189,
+            "hop": "inner-step:r1:s14:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 190,
+            "hop": "inner-step:r1:s13:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 191,
+            "hop": "inner-step:r1:s12:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 192,
+            "hop": "inner-step:r1:s11:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 193,
+            "hop": "inner-step:r1:s10:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 194,
+            "hop": "inner-step:r1:s9:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 195,
+            "hop": "inner-step:r1:s8:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 196,
+            "hop": "inner-step:r1:s7:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 197,
+            "hop": "inner-step:r1:s6:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 198,
+            "hop": "inner-step:r1:s5:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 199,
+            "hop": "inner-step:r1:s4:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 200,
+            "hop": "inner-step:r1:s3:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 201,
+            "hop": "inner-step:r1:s2:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 202,
+            "hop": "inner-step:r1:s1:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 203,
+            "hop": "inner-step:r1:s0:receiver",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 204,
+            "hop": "agent-handoff:r1:s-1:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 81920
+          },
+          {
+            "i": 205,
+            "hop": "inner-step:r1:s39:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 206,
+            "hop": "inner-step:r1:s38:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 207,
+            "hop": "inner-step:r1:s37:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 208,
+            "hop": "inner-step:r1:s36:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 209,
+            "hop": "inner-step:r1:s35:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 210,
+            "hop": "inner-step:r1:s34:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 211,
+            "hop": "inner-step:r1:s33:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 212,
+            "hop": "inner-step:r1:s32:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 213,
+            "hop": "inner-step:r1:s31:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 214,
+            "hop": "inner-step:r1:s30:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 215,
+            "hop": "inner-step:r1:s29:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 216,
+            "hop": "inner-step:r1:s28:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 217,
+            "hop": "inner-step:r1:s27:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 218,
+            "hop": "inner-step:r1:s26:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 219,
+            "hop": "inner-step:r1:s25:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 220,
+            "hop": "inner-step:r1:s24:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 221,
+            "hop": "inner-step:r1:s23:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 222,
+            "hop": "inner-step:r1:s22:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 223,
+            "hop": "inner-step:r1:s21:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 224,
+            "hop": "inner-step:r1:s20:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 225,
+            "hop": "inner-step:r1:s19:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 226,
+            "hop": "inner-step:r1:s18:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 227,
+            "hop": "inner-step:r1:s17:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 228,
+            "hop": "inner-step:r1:s16:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 229,
+            "hop": "inner-step:r1:s15:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 230,
+            "hop": "inner-step:r1:s14:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 231,
+            "hop": "inner-step:r1:s13:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 232,
+            "hop": "inner-step:r1:s12:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 233,
+            "hop": "inner-step:r1:s11:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 234,
+            "hop": "inner-step:r1:s10:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 235,
+            "hop": "inner-step:r1:s9:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 236,
+            "hop": "inner-step:r1:s8:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 237,
+            "hop": "inner-step:r1:s7:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 238,
+            "hop": "inner-step:r1:s6:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 239,
+            "hop": "inner-step:r1:s5:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 240,
+            "hop": "inner-step:r1:s4:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 241,
+            "hop": "inner-step:r1:s3:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 242,
+            "hop": "inner-step:r1:s2:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 243,
+            "hop": "inner-step:r1:s1:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          },
+          {
+            "i": 244,
+            "hop": "inner-step:r1:s0:sender",
+            "max_abs_finite": null,
+            "inf": 0,
+            "nan": 2048
+          }
+        ],
+        "hop_grads_seen": 245,
+        "first_nonfinite_hop": {
+          "index_in_backward_order": 116,
+          "hop": "inner-step:r2:s5:receiver"
+        }
+      },
+      {
+        "action": "bwd-anom",
+        "loss": 9.365448951721191,
+        "anomaly": "Function 'MulBackward0' returned nan values in its 1th output.",
+        "grads_finite": true,
+        "r_in.w2_norm": null,
+        "nonfinite_params": [],
+        "hop_grad_stats": [
+          {
+            "i": 0,
+            "hop": "inner-step:r3:s39:receiver",
+            "max_abs_finite": 0.00579833984375,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 1,
+            "hop": "inner-step:r3:s38:receiver",
+            "max_abs_finite": 1761280.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 2,
+            "hop": "inner-step:r3:s37:receiver",
+            "max_abs_finite": 1196032.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 3,
+            "hop": "inner-step:r3:s36:receiver",
+            "max_abs_finite": 1417216.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 4,
+            "hop": "inner-step:r3:s35:receiver",
+            "max_abs_finite": 1261568.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 5,
+            "hop": "inner-step:r3:s34:receiver",
+            "max_abs_finite": 1220608.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 6,
+            "hop": "inner-step:r3:s33:receiver",
+            "max_abs_finite": 1343488.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 7,
+            "hop": "inner-step:r3:s32:receiver",
+            "max_abs_finite": 1171456.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 8,
+            "hop": "inner-step:r3:s31:receiver",
+            "max_abs_finite": 1589248.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 9,
+            "hop": "inner-step:r3:s30:receiver",
+            "max_abs_finite": 1548288.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 10,
+            "hop": "inner-step:r3:s29:receiver",
+            "max_abs_finite": 1376256.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 11,
+            "hop": "inner-step:r3:s28:receiver",
+            "max_abs_finite": 1769472.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 12,
+            "hop": "inner-step:r3:s27:receiver",
+            "max_abs_finite": 1036288.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 13,
+            "hop": "inner-step:r3:s26:receiver",
+            "max_abs_finite": 456704.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 14,
+            "hop": "inner-step:r3:s25:receiver",
+            "max_abs_finite": 321536.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 15,
+            "hop": "inner-step:r3:s24:receiver",
+            "max_abs_finite": 203776.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 16,
+            "hop": "inner-step:r3:s23:receiver",
+            "max_abs_finite": 688128.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 17,
+            "hop": "inner-step:r3:s22:receiver",
+            "max_abs_finite": 268288.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 18,
+            "hop": "inner-step:r3:s21:receiver",
+            "max_abs_finite": 460800.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 19,
+            "hop": "inner-step:r3:s20:receiver",
+            "max_abs_finite": 252928.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 20,
+            "hop": "inner-step:r3:s19:receiver",
+            "max_abs_finite": 126976.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 21,
+            "hop": "inner-step:r3:s18:receiver",
+            "max_abs_finite": 237568.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 22,
+            "hop": "inner-step:r3:s17:receiver",
+            "max_abs_finite": 335872.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 23,
+            "hop": "inner-step:r3:s16:receiver",
+            "max_abs_finite": 101888.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 24,
+            "hop": "inner-step:r3:s15:receiver",
+            "max_abs_finite": 89600.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 25,
+            "hop": "inner-step:r3:s14:receiver",
+            "max_abs_finite": 405504.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 26,
+            "hop": "inner-step:r3:s13:receiver",
+            "max_abs_finite": 475136.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 27,
+            "hop": "inner-step:r3:s12:receiver",
+            "max_abs_finite": 128000.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 28,
+            "hop": "inner-step:r3:s11:receiver",
+            "max_abs_finite": 139264.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 29,
+            "hop": "inner-step:r3:s10:receiver",
+            "max_abs_finite": 125952.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 30,
+            "hop": "inner-step:r3:s9:receiver",
+            "max_abs_finite": 82944.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 31,
+            "hop": "inner-step:r3:s8:receiver",
+            "max_abs_finite": 364544.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 32,
+            "hop": "inner-step:r3:s7:receiver",
+            "max_abs_finite": 585728.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 33,
+            "hop": "inner-step:r3:s6:receiver",
+            "max_abs_finite": 292864.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 34,
+            "hop": "inner-step:r3:s5:receiver",
+            "max_abs_finite": 252928.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 35,
+            "hop": "inner-step:r3:s4:receiver",
+            "max_abs_finite": 252928.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 36,
+            "hop": "inner-step:r3:s3:receiver",
+            "max_abs_finite": 942080.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 37,
+            "hop": "inner-step:r3:s2:receiver",
+            "max_abs_finite": 522240.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 38,
+            "hop": "inner-step:r3:s1:receiver",
+            "max_abs_finite": 1327104.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 39,
+            "hop": "inner-step:r3:s0:receiver",
+            "max_abs_finite": 811008.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 40,
+            "hop": "agent-handoff:r3:s-1:sender",
+            "max_abs_finite": 405874409472.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 41,
+            "hop": "inner-step:r3:s39:sender",
+            "max_abs_finite": 26869760.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 42,
+            "hop": "inner-step:r3:s38:sender",
+            "max_abs_finite": 20447232.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 43,
+            "hop": "inner-step:r3:s37:sender",
+            "max_abs_finite": 11796480.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 44,
+            "hop": "inner-step:r3:s36:sender",
+            "max_abs_finite": 37486592.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 45,
+            "hop": "inner-step:r3:s35:sender",
+            "max_abs_finite": 57671680.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 46,
+            "hop": "inner-step:r3:s34:sender",
+            "max_abs_finite": 183500800.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 47,
+            "hop": "inner-step:r3:s33:sender",
+            "max_abs_finite": 658505728.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 48,
+            "hop": "inner-step:r3:s32:sender",
+            "max_abs_finite": 64424509440.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 49,
+            "hop": "inner-step:r3:s31:sender",
+            "max_abs_finite": 128849018880.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 50,
+            "hop": "inner-step:r3:s30:sender",
+            "max_abs_finite": 172872433664.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 51,
+            "hop": "inner-step:r3:s29:sender",
+            "max_abs_finite": 8933531975680.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 52,
+            "hop": "inner-step:r3:s28:sender",
+            "max_abs_finite": 3762391351296.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 53,
+            "hop": "inner-step:r3:s27:sender",
+            "max_abs_finite": 2199023255552.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 54,
+            "hop": "inner-step:r3:s26:sender",
+            "max_abs_finite": 1709396983808.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 55,
+            "hop": "inner-step:r3:s25:sender",
+            "max_abs_finite": 2422361554944.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 56,
+            "hop": "inner-step:r3:s24:sender",
+            "max_abs_finite": 17867063951360.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 57,
+            "hop": "inner-step:r3:s23:sender",
+            "max_abs_finite": 15255723835392.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 58,
+            "hop": "inner-step:r3:s22:sender",
+            "max_abs_finite": 13469017440256.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 59,
+            "hop": "inner-step:r3:s21:sender",
+            "max_abs_finite": 49478023249920.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 60,
+            "hop": "inner-step:r3:s20:sender",
+            "max_abs_finite": 314460325543936.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 61,
+            "hop": "inner-step:r3:s19:sender",
+            "max_abs_finite": 73117523247104.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 62,
+            "hop": "inner-step:r3:s18:sender",
+            "max_abs_finite": 936783906865152.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 63,
+            "hop": "inner-step:r3:s17:sender",
+            "max_abs_finite": 1521724092841984.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 64,
+            "hop": "inner-step:r3:s16:sender",
+            "max_abs_finite": 1196268651020288.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 65,
+            "hop": "inner-step:r3:s15:sender",
+            "max_abs_finite": 376032976699392.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 66,
+            "hop": "inner-step:r3:s14:sender",
+            "max_abs_finite": 174822348816384.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 67,
+            "hop": "inner-step:r3:s13:sender",
+            "max_abs_finite": 234195976716288.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 68,
+            "hop": "inner-step:r3:s12:sender",
+            "max_abs_finite": 244091581366272.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 69,
+            "hop": "inner-step:r3:s11:sender",
+            "max_abs_finite": 93458488360960.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 70,
+            "hop": "inner-step:r3:s10:sender",
+            "max_abs_finite": 457396837154816.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 71,
+            "hop": "inner-step:r3:s9:sender",
+            "max_abs_finite": 159429186027520.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 72,
+            "hop": "inner-step:r3:s8:sender",
+            "max_abs_finite": 107752139522048.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 73,
+            "hop": "inner-step:r3:s7:sender",
+            "max_abs_finite": 137438953472000.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 74,
+            "hop": "inner-step:r3:s6:sender",
+            "max_abs_finite": 79714593013760.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 75,
+            "hop": "inner-step:r3:s5:sender",
+            "max_abs_finite": 48103633715200.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 76,
+            "hop": "inner-step:r3:s4:sender",
+            "max_abs_finite": 71468255805440.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 77,
+            "hop": "inner-step:r3:s3:sender",
+            "max_abs_finite": 64046552317952.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 78,
+            "hop": "inner-step:r3:s2:sender",
+            "max_abs_finite": 97306779058176.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 79,
+            "hop": "inner-step:r3:s1:sender",
+            "max_abs_finite": 167125767421952.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 80,
+            "hop": "inner-step:r3:s0:sender",
+            "max_abs_finite": 244091581366272.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 81,
+            "hop": "round-handoff:r3:s-1:receiver",
+            "max_abs_finite": 2.5220157913274778e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 82,
+            "hop": "inner-step:r2:s39:receiver",
+            "max_abs_finite": 34772055228416.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 83,
+            "hop": "inner-step:r2:s38:receiver",
+            "max_abs_finite": 80814104641536.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 84,
+            "hop": "inner-step:r2:s37:receiver",
+            "max_abs_finite": 93458488360960.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 85,
+            "hop": "inner-step:r2:s36:receiver",
+            "max_abs_finite": 292470092988416.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 86,
+            "hop": "inner-step:r2:s35:receiver",
+            "max_abs_finite": 261683767410688.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 87,
+            "hop": "inner-step:r2:s34:receiver",
+            "max_abs_finite": 1512927999819776.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 88,
+            "hop": "inner-step:r2:s33:receiver",
+            "max_abs_finite": 2744381022928896.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 89,
+            "hop": "inner-step:r2:s32:receiver",
+            "max_abs_finite": 4.137682157646643e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 90,
+            "hop": "inner-step:r2:s31:receiver",
+            "max_abs_finite": 3.77176468792279e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 91,
+            "hop": "inner-step:r2:s30:receiver",
+            "max_abs_finite": 3.996944669291315e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 92,
+            "hop": "inner-step:r2:s29:receiver",
+            "max_abs_finite": 7.177611906121728e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 93,
+            "hop": "inner-step:r2:s28:receiver",
+            "max_abs_finite": 8.95090425939886e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 94,
+            "hop": "inner-step:r2:s27:receiver",
+            "max_abs_finite": 9.739034194188698e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 95,
+            "hop": "inner-step:r2:s26:receiver",
+            "max_abs_finite": 3.828059683264922e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 96,
+            "hop": "inner-step:r2:s25:receiver",
+            "max_abs_finite": 2.4347585485471744e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 97,
+            "hop": "inner-step:r2:s24:receiver",
+            "max_abs_finite": 2.040693581152256e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 98,
+            "hop": "inner-step:r2:s23:receiver",
+            "max_abs_finite": 3.743617190251725e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 99,
+            "hop": "inner-step:r2:s22:receiver",
+            "max_abs_finite": 4.92581209243648e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 100,
+            "hop": "inner-step:r2:s21:receiver",
+            "max_abs_finite": 2.9273397577908224e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 101,
+            "hop": "inner-step:r2:s20:receiver",
+            "max_abs_finite": 3.687322194909594e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 102,
+            "hop": "inner-step:r2:s19:receiver",
+            "max_abs_finite": 1.8718085951258624e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 103,
+            "hop": "inner-step:r2:s18:receiver",
+            "max_abs_finite": 2.336242306698445e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 104,
+            "hop": "inner-step:r2:s17:receiver",
+            "max_abs_finite": 3.433994715870003e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 105,
+            "hop": "inner-step:r2:s16:receiver",
+            "max_abs_finite": 3.025855999639552e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 106,
+            "hop": "inner-step:r2:s15:receiver",
+            "max_abs_finite": 2.9273397577908224e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 107,
+            "hop": "inner-step:r2:s14:receiver",
+            "max_abs_finite": 5.488762045857792e+16,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 108,
+            "hop": "inner-step:r2:s13:receiver",
+            "max_abs_finite": 1.035827914295214e+17,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 109,
+            "hop": "inner-step:r2:s12:receiver",
+            "max_abs_finite": 1.0763603109415485e+18,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 110,
+            "hop": "inner-step:r2:s11:receiver",
+            "max_abs_finite": 4.0352252661239644e+18,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 111,
+            "hop": "inner-step:r2:s10:receiver",
+            "max_abs_finite": 2.9003181600265994e+18,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 112,
+            "hop": "inner-step:r2:s9:receiver",
+            "max_abs_finite": 4.294632604660505e+19,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 113,
+            "hop": "inner-step:r2:s8:receiver",
+            "max_abs_finite": 1.5333856011271065e+20,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 114,
+            "hop": "inner-step:r2:s7:receiver",
+            "max_abs_finite": 1.8354510353341004e+21,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 115,
+            "hop": "inner-step:r2:s6:receiver",
+            "max_abs_finite": 5.275768805080932e+21,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 116,
+            "hop": "inner-step:r2:s5:receiver",
+            "max_abs_finite": 1.4572927818230546e+21,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 117,
+            "hop": "inner-step:r2:s4:receiver",
+            "max_abs_finite": 2.434970217729661e+21,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 118,
+            "hop": "inner-step:r2:s3:receiver",
+            "max_abs_finite": 8.808320295196311e+20,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 119,
+            "hop": "inner-step:r2:s2:receiver",
+            "max_abs_finite": 9.592306918328967e+20,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 120,
+            "hop": "inner-step:r2:s1:receiver",
+            "max_abs_finite": 1.9461314997763577e+21,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 121,
+            "hop": "inner-step:r2:s0:receiver",
+            "max_abs_finite": 5.34955578137577e+21,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 122,
+            "hop": "agent-handoff:r2:s-1:sender",
+            "max_abs_finite": 2.0400623205996867e+24,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 123,
+            "hop": "inner-step:r2:s39:sender",
+            "max_abs_finite": 7.231123676894144e+21,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 124,
+            "hop": "inner-step:r2:s38:sender",
+            "max_abs_finite": 1.1436981325699922e+22,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 125,
+            "hop": "inner-step:r2:s37:sender",
+            "max_abs_finite": 3.135946492530624e+21,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 126,
+            "hop": "inner-step:r2:s36:sender",
+            "max_abs_finite": 1.151076830199476e+22,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 127,
+            "hop": "inner-step:r2:s35:sender",
+            "max_abs_finite": 1.770887431076117e+21,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 128,
+            "hop": "inner-step:r2:s34:sender",
+            "max_abs_finite": 2.600990914393047e+21,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 129,
+            "hop": "inner-step:r2:s33:sender",
+            "max_abs_finite": 5.386449269523189e+21,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 130,
+            "hop": "inner-step:r2:s32:sender",
+            "max_abs_finite": 2.2726388698810168e+22,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 131,
+            "hop": "inner-step:r2:s31:sender",
+            "max_abs_finite": 1.232242504123798e+22,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 132,
+            "hop": "inner-step:r2:s30:sender",
+            "max_abs_finite": 1.9922483599606316e+22,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 133,
+            "hop": "inner-step:r2:s29:sender",
+            "max_abs_finite": 4.279644625100616e+21,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 134,
+            "hop": "inner-step:r2:s28:sender",
+            "max_abs_finite": 1.5273904093031509e+22,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 135,
+            "hop": "inner-step:r2:s27:sender",
+            "max_abs_finite": 1.688246017625898e+23,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 136,
+            "hop": "inner-step:r2:s26:sender",
+            "max_abs_finite": 1.2561494844433256e+24,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 137,
+            "hop": "inner-step:r2:s25:sender",
+            "max_abs_finite": 3.154540810556923e+24,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 138,
+            "hop": "inner-step:r2:s24:sender",
+            "max_abs_finite": 7.404670645139604e+24,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 139,
+            "hop": "inner-step:r2:s23:sender",
+            "max_abs_finite": 9.369175102013376e+24,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 140,
+            "hop": "inner-step:r2:s22:sender",
+            "max_abs_finite": 1.6849403610878894e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 141,
+            "hop": "inner-step:r2:s21:sender",
+            "max_abs_finite": 2.2667359117774297e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 142,
+            "hop": "inner-step:r2:s20:sender",
+            "max_abs_finite": 3.4001038676661446e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 143,
+            "hop": "inner-step:r2:s19:sender",
+            "max_abs_finite": 1.0955890240257577e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 144,
+            "hop": "inner-step:r2:s18:sender",
+            "max_abs_finite": 2.327182202758161e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 145,
+            "hop": "inner-step:r2:s17:sender",
+            "max_abs_finite": 1.556491992753835e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 146,
+            "hop": "inner-step:r2:s16:sender",
+            "max_abs_finite": 5.742397643169489e+24,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 147,
+            "hop": "inner-step:r2:s15:sender",
+            "max_abs_finite": 4.624141260025957e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 148,
+            "hop": "inner-step:r2:s14:sender",
+            "max_abs_finite": 2.4178516392292583e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 149,
+            "hop": "inner-step:r2:s13:sender",
+            "max_abs_finite": 1.5942709246167922e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 150,
+            "hop": "inner-step:r2:s12:sender",
+            "max_abs_finite": 2.6143020849166356e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 151,
+            "hop": "inner-step:r2:s11:sender",
+            "max_abs_finite": 1.730275079323438e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 152,
+            "hop": "inner-step:r2:s10:sender",
+            "max_abs_finite": 5.175713665225131e+24,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 153,
+            "hop": "inner-step:r2:s9:sender",
+            "max_abs_finite": 3.0827608400173044e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 154,
+            "hop": "inner-step:r2:s8:sender",
+            "max_abs_finite": 3.3245460039402302e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 155,
+            "hop": "inner-step:r2:s7:sender",
+            "max_abs_finite": 1.9191697386382238e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 156,
+            "hop": "inner-step:r2:s6:sender",
+            "max_abs_finite": 1.571603565499018e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 157,
+            "hop": "inner-step:r2:s5:sender",
+            "max_abs_finite": 1.556491992753835e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 158,
+            "hop": "inner-step:r2:s4:sender",
+            "max_abs_finite": 1.677384574715298e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 159,
+            "hop": "inner-step:r2:s3:sender",
+            "max_abs_finite": 1.4960457017731036e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 160,
+            "hop": "inner-step:r2:s2:sender",
+            "max_abs_finite": 2.1609549025611496e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 161,
+            "hop": "inner-step:r2:s1:sender",
+            "max_abs_finite": 9.187836229071182e+25,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 162,
+            "hop": "inner-step:r2:s0:sender",
+            "max_abs_finite": 2.647547544956038e+26,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 163,
+            "hop": "round-handoff:r2:s-1:receiver",
+            "max_abs_finite": 4.6794133484987374e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 164,
+            "hop": "inner-step:r1:s39:receiver",
+            "max_abs_finite": 6.431485360349827e+26,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 165,
+            "hop": "inner-step:r1:s38:receiver",
+            "max_abs_finite": 3.0464930654288655e+26,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 166,
+            "hop": "inner-step:r1:s37:receiver",
+            "max_abs_finite": 1.5474250491067253e+27,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 167,
+            "hop": "inner-step:r1:s36:receiver",
+            "max_abs_finite": 7.621068366850622e+27,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 168,
+            "hop": "inner-step:r1:s35:receiver",
+            "max_abs_finite": 1.4004196694415864e+28,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 169,
+            "hop": "inner-step:r1:s34:receiver",
+            "max_abs_finite": 1.3230484169862502e+28,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 170,
+            "hop": "inner-step:r1:s33:receiver",
+            "max_abs_finite": 3.5590776129454683e+27,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 171,
+            "hop": "inner-step:r1:s32:receiver",
+            "max_abs_finite": 7.025309722944533e+28,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 172,
+            "hop": "inner-step:r1:s31:receiver",
+            "max_abs_finite": 1.2626988400710879e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 173,
+            "hop": "inner-step:r1:s30:receiver",
+            "max_abs_finite": 2.1199723172762137e+28,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 174,
+            "hop": "inner-step:r1:s29:receiver",
+            "max_abs_finite": 1.2626988400710879e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 175,
+            "hop": "inner-step:r1:s28:receiver",
+            "max_abs_finite": 1.2874576408567955e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 176,
+            "hop": "inner-step:r1:s27:receiver",
+            "max_abs_finite": 6.3134942003554394e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 177,
+            "hop": "inner-step:r1:s26:receiver",
+            "max_abs_finite": 1.2626988400710879e+30,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 178,
+            "hop": "inner-step:r1:s25:receiver",
+            "max_abs_finite": 1.0151108322140118e+30,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 179,
+            "hop": "inner-step:r1:s24:receiver",
+            "max_abs_finite": 3.812855320998971e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 180,
+            "hop": "inner-step:r1:s23:receiver",
+            "max_abs_finite": 7.823781048283603e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 181,
+            "hop": "inner-step:r1:s22:receiver",
+            "max_abs_finite": 1.9683246624637546e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 182,
+            "hop": "inner-step:r1:s21:receiver",
+            "max_abs_finite": 2.079739265999439e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 183,
+            "hop": "inner-step:r1:s20:receiver",
+            "max_abs_finite": 1.621701451463848e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 184,
+            "hop": "inner-step:r1:s19:receiver",
+            "max_abs_finite": 3.020573695856328e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 185,
+            "hop": "inner-step:r1:s18:receiver",
+            "max_abs_finite": 1.448389845963895e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 186,
+            "hop": "inner-step:r1:s17:receiver",
+            "max_abs_finite": 7.82997074848003e+28,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 187,
+            "hop": "inner-step:r1:s16:receiver",
+            "max_abs_finite": 4.766069151248714e+28,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 188,
+            "hop": "inner-step:r1:s15:receiver",
+            "max_abs_finite": 7.984713253390703e+28,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 189,
+            "hop": "inner-step:r1:s14:receiver",
+            "max_abs_finite": 6.004009190534094e+28,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 190,
+            "hop": "inner-step:r1:s13:receiver",
+            "max_abs_finite": 7.21100072883734e+28,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 191,
+            "hop": "inner-step:r1:s12:receiver",
+            "max_abs_finite": 5.415987671873539e+28,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 192,
+            "hop": "inner-step:r1:s11:receiver",
+            "max_abs_finite": 5.508833174819942e+28,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 193,
+            "hop": "inner-step:r1:s10:receiver",
+            "max_abs_finite": 1.5288559485174446e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 194,
+            "hop": "inner-step:r1:s9:receiver",
+            "max_abs_finite": 7.922816251426434e+28,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 195,
+            "hop": "inner-step:r1:s8:receiver",
+            "max_abs_finite": 8.232301261247779e+28,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 196,
+            "hop": "inner-step:r1:s7:receiver",
+            "max_abs_finite": 1.695977853820971e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 197,
+            "hop": "inner-step:r1:s6:receiver",
+            "max_abs_finite": 1.643984372170985e+30,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 198,
+            "hop": "inner-step:r1:s5:receiver",
+            "max_abs_finite": 2.2406714711065383e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 199,
+            "hop": "inner-step:r1:s4:receiver",
+            "max_abs_finite": 5.768800583069872e+29,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 200,
+            "hop": "inner-step:r1:s3:receiver",
+            "max_abs_finite": 2.772985687999252e+30,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 201,
+            "hop": "inner-step:r1:s2:receiver",
+            "max_abs_finite": 1.188422437713965e+31,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 202,
+            "hop": "inner-step:r1:s1:receiver",
+            "max_abs_finite": 1.0648265041917127e+32,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 203,
+            "hop": "inner-step:r1:s0:receiver",
+            "max_abs_finite": 5.983310833077243e+32,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 204,
+            "hop": "agent-handoff:r1:s-1:sender",
+            "max_abs_finite": 2.2067261648773017e+35,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 205,
+            "hop": "inner-step:r1:s39:sender",
+            "max_abs_finite": 2.2513474660053354e+33,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 206,
+            "hop": "inner-step:r1:s38:sender",
+            "max_abs_finite": 8.478047214326398e+33,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 207,
+            "hop": "inner-step:r1:s37:sender",
+            "max_abs_finite": 2.525159995654633e+33,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 208,
+            "hop": "inner-step:r1:s36:sender",
+            "max_abs_finite": 4.117329149541289e+33,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 209,
+            "hop": "inner-step:r1:s35:sender",
+            "max_abs_finite": 1.1865209618136227e+33,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 210,
+            "hop": "inner-step:r1:s34:sender",
+            "max_abs_finite": 8.467906009524572e+32,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 211,
+            "hop": "inner-step:r1:s33:sender",
+            "max_abs_finite": 5.6283686650133385e+32,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 212,
+            "hop": "inner-step:r1:s32:sender",
+            "max_abs_finite": 9.025672273624993e+32,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 213,
+            "hop": "inner-step:r1:s31:sender",
+            "max_abs_finite": 5.24807348494487e+32,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 214,
+            "hop": "inner-step:r1:s30:sender",
+            "max_abs_finite": 1.1195890101215722e+34,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 215,
+            "hop": "inner-step:r1:s29:sender",
+            "max_abs_finite": 3.1478299704867392e+34,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 216,
+            "hop": "inner-step:r1:s28:sender",
+            "max_abs_finite": 3.0115321779502e+35,
+            "inf": 0,
+            "nan": 0
+          }
+        ],
+        "hop_grads_seen": 217,
+        "first_nonfinite_hop": null
+      }
+    ]
+  },
+  "notes": null
+}

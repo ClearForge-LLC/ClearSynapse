@@ -131,13 +131,13 @@ def test_topk_off_hot_path(tmp_path):
     gate, entered = threading.Event(), threading.Event()
     main = threading.current_thread()
 
-    def topk(t):
+    def topk(ts):
         assert threading.current_thread() is not main
         entered.set()
         gate.wait(10)
-        return [["tok", 0.5]]
+        return [[["tok", 0.5]] for _ in ts]
 
-    w = writer(tmp_path, topk_fn=topk)
+    w = writer(tmp_path, topk_fn=topk, shard_size=1)
     t0 = time.perf_counter()
     for i in range(20):
         w.tap(torch.randn(8), **KW)  # writer is blocked inside topk_fn; tap must not wait
@@ -151,7 +151,7 @@ def test_topk_off_hot_path(tmp_path):
 
 def test_tap_does_not_hash(tmp_path, monkeypatch):
     gate = threading.Event()
-    w = writer(tmp_path, topk_fn=lambda t: gate.wait(10))
+    w = writer(tmp_path, topk_fn=lambda ts: [gate.wait(10)] * len(ts), shard_size=1)
     w.tap(torch.randn(4), **KW)  # writer thread now hashes it then blocks in topk_fn
     time.sleep(0.2)
     calls = []
@@ -166,7 +166,7 @@ def test_tap_does_not_hash(tmp_path, monkeypatch):
 
 
 def test_bad_tap_args_and_writer_error_surfaces(tmp_path):
-    w = writer(tmp_path, topk_fn=lambda t: 1 / 0)
+    w = writer(tmp_path, topk_fn=lambda ts: 1 / 0)
     with pytest.raises(ValueError):
         w.tap(torch.zeros(1), **{**KW, "hop_kind": "x"})
     with pytest.raises(ValueError):
@@ -352,3 +352,26 @@ def test_guard_content_class_prefix_of_retention(tmp_path, cls):
     # the retention check alone accepts these (retention "synthetic-90d" starts with each); only the content-class check refuses
     with pytest.raises(ValueError, match="content_class"):
         writer(tmp_path, content_class=cls, retention_class="synthetic-90d")
+
+
+def test_topk_batched_once_per_shard(tmp_path):
+    calls = []
+
+    def topk(ts):
+        calls.append(len(ts))
+        return [[["n", float(t.sum())]] for t in ts]
+
+    with writer(tmp_path, topk_fn=topk, shard_size=4) as w:
+        for i in range(10):
+            w.tap(torch.full((3,), float(i)), **KW)
+    assert calls == [4, 4, 2]
+    recs = [json.loads(l) for l in lines(tmp_path / "run1.index.jsonl")[:-1]]
+    assert [r["topk_shadow"][0][1] for r in recs] == [3.0 * i for i in range(10)]  # each shadow on its own record
+    assert verify(tmp_path, "run1").ok
+
+
+def test_topk_wrong_count_fails_the_writer(tmp_path):
+    w = writer(tmp_path, topk_fn=lambda ts: [], shard_size=2)
+    w.tap(torch.zeros(2), **KW); w.tap(torch.zeros(2), **KW)
+    with pytest.raises(RuntimeError):
+        w.close()

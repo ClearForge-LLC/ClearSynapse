@@ -35,6 +35,29 @@ A and B are two different meanings of "recursive hidden states". A recurses alon
 - **[measured]** In the full-context lane the trained bridge learns cleanly but adds about nothing over the receiver's own context (+0.083 on 12 items, one flipped row).
 - **[hypothesis]** The collapse is a property of what we built, not of the mechanism: one vector and one round is the most degenerate deployment of RecursiveLink. The three axes we have not exercised together are sequence length near m≈80, recursion rounds, and enough n and model capacity to see a signal. **This is what Phase 1 tests**, and it is the most important open question in the project.
 
+**Rung 1.5R spike (SYN-WO-1000, PR 6, December 2026).** Granite 3.3 2B, CPU only, untrained or briefly trained links, small n. Every ledger is under `experiments/rung1_5r_recursion/results/spike/`; the full record is `FEEDBACK.md`. **Where to pick up:** [`experiments/rung1_5r_recursion/README.md`](../experiments/rung1_5r_recursion/README.md).
+
+- **[measured]** The latent chain amplifies small perturbations, in any precision.
+  - Growth per step is above 1: 1.37–2.70 per thought in the linear window across F-21's runs, and 2.54 in option B. A non-expanding inner link still leaves it above 1, because the frozen base model between the links expands too.
+  - A perturbation of the size the B70's rounding makes changes the result in fp64 as in fp32. The gradient becomes reproducible only when the perturbation shrinks to 10⁻¹².
+  - Over a whole chain the amplification is about 10⁴ (option B, below).
+  - Source: FEEDBACK F-21; `bgate-growth-*`.
+- **[measured]** Training the links does not reproduce. Three jittered replicates of the same 20-step run (AdamW 5×10⁻⁴, (12, 1)) end at held-out losses of 5.1, 2.6 and 4.4, against 1.34 for the earlier run. Their spread is above the jitter-only spread (1.31 against 1.24), and one replicate's gradients point the opposite way across seeds (median cosine −0.97). The earlier good run was luck (`f21-20261222T205625409Z-1244160`).
+- **[measured]** Two separate faults hid behind "the trained links decode 0 of 32":
+  - (a) The test could not score. The `cot` prompt asks for reasoning first, so 8 new tokens never reach the answer: the plain model alone scores 1 of 32 there, and that 1 is a false hit. With the answer-only `direct` prompt it scores 24 of 32 (`f21-20261222T205734887Z-1244695`, `…210220381Z-1247156`).
+  - (b) The loop also breaks fluent output. Under the same `cot` prompt the plain model writes fluent text, even from the masked question. The episode, at identity or trained, writes newlines, comma runs and foreign-script repeats.
+  - The old training target (`" " + gold` straight after the `cot` prompt) does not match what that prompt asks for.
+- **[measured]** **Moving the answer away from the prompt alone breaks the plain model.**
+  - Today's readout puts the answer 2m positions after the prompt. Leaving that gap empty, with no latents at all, the plain model with the full question scores 24, 24, 23, 8 and 2 of 32 at gaps of 0, 1, 4, 12 and 24 positions.
+  - The first answer token is untouched; the damage starts at the second ("13" becomes "12").
+  - It is reproduced through the stock `transformers` `generate` path with explicit `position_ids` and `sdpa` attention, independent of our episode and mask code. **It is a real effect, not a bug in our code** (`gapcheck-20261222T221754190Z-1344073`, `bgate-control-20261222T212112447Z-1254023`).
+- **[measured]** An attention gate on the receiver's latent positions (bias log g; g = 1 is today's chain), with identity links and no training: **STOP** (`bgate-bstop-20261222T221235863Z-1340039`).
+  - The full-question receiver scores 15, 3, 9, 3 and 1 of 32 at g = 0, 10⁻³, 10⁻², 10⁻¹ and 1, against 24 for the plain model.
+  - The masked receiver scores 0 of 32 at every g. Nothing gets through *before training*; that does not show that a trained gate could not.
+  - Total growth over the chain is about 7×10³ to 1.8×10⁴ at every g, at (12, 1) and (40, 3).
+  - The gate departs from the RecursiveLink design.
+- **[hypothesis]** Most of what sank options A and B is the readout, not the latent channel: the 2m-position gap, and reading the answer off the last thought. A readout from a real token after the latents, with positions closed up, makes g = 0 exactly the plain model and isolates what the latents add. That is the next experiment (see the README above); transmission still needs training.
+
 ## 3. Lever B: in-model depth recursion
 
 - **[cited]** Recurrent-depth models (Geiping et al., arXiv:2502.05171) iterate a block of layers at test time and get better at reasoning benchmarks as the iteration count rises. Their model was trained from scratch at a scale (hundreds of billions of tokens) far beyond one B70. **(abstract)**
@@ -94,6 +117,7 @@ What cuts against it: our every single-round variant collapsed [measured]; the r
 | Date | Change | Reason |
 |---|---|---|
 | 2026-12-21 | Created. | Revival of ClearSynapse; the threads it draws on were scattered across the README, `CLAUDE.md`, the 2026-06 docs and the main chat. |
+| 2026-12-22 | §2: the Rung 1.5R spike's measured lessons (options A and B, the plain baseline, the position gap) and the pointer to where to pick up. | The round was parked (ClearSynapse not a priority now); the architect asked that the research be durable in the repo, outside FEEDBACK. |
 
 ## 11. Provenance
 

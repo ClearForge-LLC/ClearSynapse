@@ -1,7 +1,8 @@
 """Capture store (architecture §5.1-5.2; invariants 3, 4): hash-chained JSONL index + safetensors shards.
 
 tap() is the hot path (detach+clone, timestamp, enqueue). Hashing, device->host, top-k and all I/O
-happen on one writer thread. A shard is durable (tmp, fsync, rename, dir fsync) before its index lines
+happen on one writer thread. The top-k shadow is computed once per shard, batched: topk_fn takes the
+shard's list of tensors and returns one shadow per tensor (F-8). A shard is durable (tmp, fsync, rename, dir fsync) before its index lines
 are appended, so the index never points at a missing shard. close() appends a chained seal line.
 
 CLI: python -m clearsynapse.capture verify <store_dir> <run_id>
@@ -125,7 +126,7 @@ class CaptureWriter:
         rid = self._n + len(self._pending)
         rec = dict(record_id=rid, prev_record_sha256=None, tensor_sha256=_tensor_hash(c), shard=None,
                    offset=f"r{rid}", shape=list(c.shape), dtype=str(c.dtype), **{**self._meta, **meta},
-                   topk_shadow=self.topk_fn(c) if self.topk_fn else None, sender_gloss=None)
+                   topk_shadow=None, sender_gloss=None)
         self._pending.append((rec, c.contiguous()))
         if len(self._pending) >= self.shard_size:
             self._flush()
@@ -133,6 +134,12 @@ class CaptureWriter:
     def _flush(self):
         if not self._pending:
             return
+        if self.topk_fn:  # one batched call per shard (F-8)
+            shadows = self.topk_fn([t for _, t in self._pending])
+            if len(shadows) != len(self._pending):
+                raise ValueError(f"topk_fn returned {len(shadows)} shadows for {len(self._pending)} tensors")
+            for (rec, _), sh in zip(self._pending, shadows):
+                rec["topk_shadow"] = sh
         name = f"{self.run_id}.shard-{self._shard_no:05d}.safetensors"
         path = self.dir / name
         tmp = path.with_name(name + ".tmp")

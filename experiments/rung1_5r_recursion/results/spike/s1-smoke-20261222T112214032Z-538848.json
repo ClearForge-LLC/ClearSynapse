@@ -1,0 +1,903 @@
+{
+  "run_id": "s1-smoke-20261222T112214032Z-538848",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "c4573cc9ec1f98c82d93fda858559e813b57832a",
+  "git_dirty_at_start": false,
+  "code_sha256": "65c397622f84181504680c999968e256f2c3d096f9ab97c4d551ad34d66dd7a4",
+  "argv": [
+    "s1_smoke.py",
+    "--steps",
+    "3",
+    "--accum",
+    "2"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T11:22:14.032818+00:00",
+  "written_at_utc": "2026-12-22T11:23:38.177631+00:00",
+  "status": "completed",
+  "seeds": {},
+  "config": {
+    "kind": "training",
+    "smoke": true,
+    "cell": "12x1",
+    "attn": "eager_decomposed",
+    "dtype": "fp32",
+    "device": "cpu",
+    "threads": 16,
+    "block": 16,
+    "optimizer": "AdamW lr 0.0005",
+    "clip": 1.0,
+    "steps": 3,
+    "accum": 2,
+    "items": [
+      "s0-0",
+      "s0-1",
+      "s0-2",
+      "s0-3",
+      "s0-4",
+      "s0-5"
+    ],
+    "links": "identity (W2 = 0, W3 = I)",
+    "scale": 0.0013714654085478122,
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {
+    "status": "completed",
+    "steps": [
+      {
+        "step": 0,
+        "micro": 0,
+        "item": "s0-0",
+        "loss": 6.473978042602539,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.036424883534201695,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.005765318749234958,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.007302310639130457,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.006229674498750647,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.007630794705812054,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 0.009837874063934148,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 0.012549603883554914,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 0.016458291900070057,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 0.01541199457934644,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 0.01729990189856308,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 0.01221178767079086,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 0.02127625845908897,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 213.32695968459456,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 0.08028711475671148,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 0.14509251377186966,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 0.37217947355167236,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 0.18016791693632675,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 0.36440753287195476,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 0.13825870457430414,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 0.20475582126160444,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 0.24410095780811128,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 17.76013130367808,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 51.91961705796929,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 2080.7462453871485,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 35684.058655817644,
+            "finite": true
+          }
+        ],
+        "grad_norm": 30436367.05643111,
+        "clip_factor": 3.2855432389349604e-08,
+        "clipped": true
+      },
+      {
+        "step": 0,
+        "micro": 1,
+        "item": "s0-1",
+        "loss": 11.230114936828613,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.05002878508643361,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.01389555032424067,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.009887075078248955,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.005077009050886974,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.004612809845449401,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 0.0034299993746644327,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 0.00359696703675151,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 0.003679159081199687,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 0.0035945121744980113,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 0.0040854779718610245,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 0.006531323200316062,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 0.004449207012148248,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 18.907003333618103,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 0.005843193121965306,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 0.008267018762643316,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 0.005880592893652963,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 0.007440444462428221,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 0.007209622727293278,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 0.011242898964041901,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 0.023200042865152665,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 0.039668883990243306,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 0.37320260277371214,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 9.682464845034703,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 4.797516095002345,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 29.74241041463067,
+            "finite": true
+          }
+        ],
+        "grad_norm": 31481.60973893652,
+        "clip_factor": 3.176457647155183e-05,
+        "clipped": true
+      },
+      {
+        "step": 1,
+        "micro": 0,
+        "item": "s0-2",
+        "loss": 4.1657233238220215,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.04048140873438684,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.02858777206079296,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.08514830032415333,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.1634535680178604,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.44401235568353037,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 1.6760663063925128,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 0.8832397532650654,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 9.927792509473903,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 7.559629597692249,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 17.105822668753788,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 157.11473534691763,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 36.62237260940263,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 110827.28106894568,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 121.6482065965854,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 7292.714008482594,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 18603.09607749426,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 14060.884517193555,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 21669.02653461256,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 65681.32663317176,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 310174.30776949984,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 132085.80685373183,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 350435.5565211045,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 946578.6091668465,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 4078949.677707533,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 23134934.54816679,
+            "finite": true
+          }
+        ],
+        "grad_norm": 84168667842.27074,
+        "clip_factor": 1.1880905634314738e-11,
+        "clipped": true
+      },
+      {
+        "step": 1,
+        "micro": 1,
+        "item": "s0-3",
+        "loss": 8.115561485290527,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.03542380687910155,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.007163726848316387,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.015727251670357257,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.018543900011598533,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.04974312698349838,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 0.019734467649402697,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 0.01184261426502144,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 0.024337846550496353,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 0.11889782902107171,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 0.744800087389932,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 0.27011779678195114,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 0.9425446953255936,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 78914.62029786577,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 94.63550923196705,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 676.6363672991008,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 2223.584148169916,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 26574.649829127855,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 181141.12063981383,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 1597204.4677918884,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 392000.7158634968,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 1399309.2336372067,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 5787166.801218222,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 4566551.468511943,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 15482180.00870881,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 1070063556.3721987,
+            "finite": true
+          }
+        ],
+        "grad_norm": 4924307825039.187,
+        "clip_factor": 2.0307422596840648e-13,
+        "clipped": true
+      },
+      {
+        "step": 2,
+        "micro": 0,
+        "item": "s0-4",
+        "loss": 7.143089294433594,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.03489972109210197,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.013598353209727547,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.008204929340444771,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.016403351067550566,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.03636210491396614,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 0.043300070641125184,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 0.07742209945209817,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 0.33722189047846723,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 0.7571491863614276,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 1.0193782908536841,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 0.9073939793829177,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 2.0900872996447095,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 5839.029798631983,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 2.136877283472291,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 12.311224760339258,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 9.656572178685504,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 7.4971756006579175,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 55.06638987608843,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 52.51899370828031,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 294.6718122788664,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 1102.1785059543347,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 16790.233444148384,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 42445.86940673921,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 170257.39605494728,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 113135.04445506459,
+            "finite": true
+          }
+        ],
+        "grad_norm": 256860300.49193147,
+        "clip_factor": 3.893166822918251e-09,
+        "clipped": true
+      },
+      {
+        "step": 2,
+        "micro": 1,
+        "item": "s0-5",
+        "loss": 4.129255771636963,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.04177791635573329,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.2419974358602333,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.08639587963434024,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.6116944288754187,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.16891369917985646,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 0.3027251112456323,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 2.1750468298186303,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 2.5795480326233617,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 22.549694546833305,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 23.278146851151753,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 200.42769368494365,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 327.832982016193,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 22996878.096502718,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 29261.371986300346,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 11283.156349696332,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 12058.548504477783,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 43011.12639234906,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 11391.324346261972,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 20194.43194333716,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 43474.041008416876,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 25070.6005015223,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 155592.18696659952,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 41365.960994715046,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 91867.05456896842,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 120258.09294123702,
+            "finite": true
+          }
+        ],
+        "grad_norm": 261830677.06608286,
+        "clip_factor": 3.819262170519508e-09,
+        "clipped": true
+      }
+    ],
+    "params_finite": true,
+    "link_drift_from_identity": {
+      "r_in.w2.weight": 1.9869279612597628,
+      "r_in.w2.bias": 0.04453373673907923,
+      "r_out_sr.w2.weight": 1.4980941229770817,
+      "r_out_sr.w2.bias": 0.040707556894731406,
+      "r_out_rs.w2.weight": 0.0,
+      "r_out_rs.w2.bias": 0.0
+    }
+  },
+  "notes": null
+}

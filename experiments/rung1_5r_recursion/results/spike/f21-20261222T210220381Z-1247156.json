@@ -1,0 +1,572 @@
+{
+  "run_id": "f21-20261222T210220381Z-1247156",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "b28ee50aac09b54ef124974fdebae744d2755d3f",
+  "git_dirty_at_start": false,
+  "code_sha256": "722f67aa9fdefe956ce200daf0ce4b8b4f8f55065ab91a30d2f2f3c0db0e99c3",
+  "argv": [
+    "f21.py",
+    "plain",
+    "--mode",
+    "direct"
+  ],
+  "env": {
+    "CLEARSYNAPSE_DEVICE": "cpu",
+    "ZE_AFFINITY_MASK": "99",
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "not queried: this run did not use the card"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T21:02:20.381707+00:00",
+  "written_at_utc": "2026-12-22T21:03:33.713481+00:00",
+  "status": "completed",
+  "seeds": {},
+  "config": {
+    "model": "frozen, clean (no jitter)",
+    "prefill": "pinned, mode direct",
+    "mode": "direct",
+    "max_new": 8,
+    "eos": "tokenizer eos",
+    "scorer": "common.first_int == gold",
+    "decode_items": [
+      "s3-0",
+      "s3-1",
+      "s3-2",
+      "s3-3",
+      "s3-4",
+      "s3-5",
+      "s3-6",
+      "s3-7",
+      "s3-8",
+      "s3-9",
+      "s3-10",
+      "s3-11",
+      "s3-12",
+      "s3-13",
+      "s3-14",
+      "s3-15",
+      "s3-16",
+      "s3-17",
+      "s3-18",
+      "s3-19",
+      "s3-20",
+      "s3-21",
+      "s3-22",
+      "s3-23",
+      "s3-24",
+      "s3-25",
+      "s3-26",
+      "s3-27",
+      "s3-28",
+      "s3-29",
+      "s3-30",
+      "s3-31"
+    ],
+    "eval_items": [
+      "s2-0",
+      "s2-1",
+      "s2-2",
+      "s2-3"
+    ],
+    "masked": "common.mask_q (the episode receiver's start)",
+    "device": "cpu",
+    "threads": 16,
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {
+    "decode32_full": {
+      "correct": 24,
+      "n": 32,
+      "identical_texts": {
+        "largest_identical_group": 6,
+        "distinct": 20,
+        "n": 32
+      },
+      "items": [
+        {
+          "id": "s3-0",
+          "gold": "13",
+          "text": "13",
+          "correct": true
+        },
+        {
+          "id": "s3-1",
+          "gold": "27",
+          "text": "27",
+          "correct": true
+        },
+        {
+          "id": "s3-2",
+          "gold": "24",
+          "text": "24",
+          "correct": true
+        },
+        {
+          "id": "s3-3",
+          "gold": "26",
+          "text": "26",
+          "correct": true
+        },
+        {
+          "id": "s3-4",
+          "gold": "15",
+          "text": "8",
+          "correct": false
+        },
+        {
+          "id": "s3-5",
+          "gold": "13",
+          "text": "13",
+          "correct": true
+        },
+        {
+          "id": "s3-6",
+          "gold": "18",
+          "text": "24",
+          "correct": false
+        },
+        {
+          "id": "s3-7",
+          "gold": "9",
+          "text": "9",
+          "correct": true
+        },
+        {
+          "id": "s3-8",
+          "gold": "48",
+          "text": "48",
+          "correct": true
+        },
+        {
+          "id": "s3-9",
+          "gold": "21",
+          "text": "21",
+          "correct": true
+        },
+        {
+          "id": "s3-10",
+          "gold": "32",
+          "text": "32",
+          "correct": true
+        },
+        {
+          "id": "s3-11",
+          "gold": "26",
+          "text": "26",
+          "correct": true
+        },
+        {
+          "id": "s3-12",
+          "gold": "28",
+          "text": "12",
+          "correct": false
+        },
+        {
+          "id": "s3-13",
+          "gold": "21",
+          "text": "19",
+          "correct": false
+        },
+        {
+          "id": "s3-14",
+          "gold": "24",
+          "text": "24",
+          "correct": true
+        },
+        {
+          "id": "s3-15",
+          "gold": "64",
+          "text": "64",
+          "correct": true
+        },
+        {
+          "id": "s3-16",
+          "gold": "34",
+          "text": "24",
+          "correct": false
+        },
+        {
+          "id": "s3-17",
+          "gold": "10",
+          "text": "10",
+          "correct": true
+        },
+        {
+          "id": "s3-18",
+          "gold": "24",
+          "text": "24",
+          "correct": true
+        },
+        {
+          "id": "s3-19",
+          "gold": "20",
+          "text": "10",
+          "correct": false
+        },
+        {
+          "id": "s3-20",
+          "gold": "49",
+          "text": "49",
+          "correct": true
+        },
+        {
+          "id": "s3-21",
+          "gold": "22",
+          "text": "22",
+          "correct": true
+        },
+        {
+          "id": "s3-22",
+          "gold": "28",
+          "text": "28",
+          "correct": true
+        },
+        {
+          "id": "s3-23",
+          "gold": "48",
+          "text": "48",
+          "correct": true
+        },
+        {
+          "id": "s3-24",
+          "gold": "16",
+          "text": "16",
+          "correct": true
+        },
+        {
+          "id": "s3-25",
+          "gold": "34",
+          "text": "24",
+          "correct": false
+        },
+        {
+          "id": "s3-26",
+          "gold": "63",
+          "text": "63",
+          "correct": true
+        },
+        {
+          "id": "s3-27",
+          "gold": "18",
+          "text": "27",
+          "correct": false
+        },
+        {
+          "id": "s3-28",
+          "gold": "23",
+          "text": "23",
+          "correct": true
+        },
+        {
+          "id": "s3-29",
+          "gold": "28",
+          "text": "28",
+          "correct": true
+        },
+        {
+          "id": "s3-30",
+          "gold": "36",
+          "text": "36",
+          "correct": true
+        },
+        {
+          "id": "s3-31",
+          "gold": "26",
+          "text": "26",
+          "correct": true
+        }
+      ]
+    },
+    "decode32_masked": {
+      "correct": 0,
+      "n": 32,
+      "identical_texts": {
+        "largest_identical_group": 11,
+        "distinct": 17,
+        "n": 32
+      },
+      "items": [
+        {
+          "id": "s3-0",
+          "gold": "13",
+          "text": "2",
+          "correct": false
+        },
+        {
+          "id": "s3-1",
+          "gold": "27",
+          "text": "1 (initial apples) + x",
+          "correct": false
+        },
+        {
+          "id": "s3-2",
+          "gold": "24",
+          "text": "10 (assuming Ed started with",
+          "correct": false
+        },
+        {
+          "id": "s3-3",
+          "gold": "26",
+          "text": "15",
+          "correct": false
+        },
+        {
+          "id": "s3-4",
+          "gold": "15",
+          "text": "50",
+          "correct": false
+        },
+        {
+          "id": "s3-5",
+          "gold": "13",
+          "text": "12 (assuming Mia initially",
+          "correct": false
+        },
+        {
+          "id": "s3-6",
+          "gold": "18",
+          "text": "15",
+          "correct": false
+        },
+        {
+          "id": "s3-7",
+          "gold": "9",
+          "text": "12 (assuming Mia initially",
+          "correct": false
+        },
+        {
+          "id": "s3-8",
+          "gold": "48",
+          "text": "120",
+          "correct": false
+        },
+        {
+          "id": "s3-9",
+          "gold": "21",
+          "text": "9",
+          "correct": false
+        },
+        {
+          "id": "s3-10",
+          "gold": "32",
+          "text": "2",
+          "correct": false
+        },
+        {
+          "id": "s3-11",
+          "gold": "26",
+          "text": "0 (assuming she doesn't receive",
+          "correct": false
+        },
+        {
+          "id": "s3-12",
+          "gold": "28",
+          "text": "23",
+          "correct": false
+        },
+        {
+          "id": "s3-13",
+          "gold": "21",
+          "text": "12 (assuming Ava initially",
+          "correct": false
+        },
+        {
+          "id": "s3-14",
+          "gold": "24",
+          "text": "120",
+          "correct": false
+        },
+        {
+          "id": "s3-15",
+          "gold": "64",
+          "text": "120",
+          "correct": false
+        },
+        {
+          "id": "s3-16",
+          "gold": "34",
+          "text": "12 (assuming Tom initially had",
+          "correct": false
+        },
+        {
+          "id": "s3-17",
+          "gold": "10",
+          "text": "120",
+          "correct": false
+        },
+        {
+          "id": "s3-18",
+          "gold": "24",
+          "text": "12 (assuming Ava initially",
+          "correct": false
+        },
+        {
+          "id": "s3-19",
+          "gold": "20",
+          "text": "12",
+          "correct": false
+        },
+        {
+          "id": "s3-20",
+          "gold": "49",
+          "text": "120",
+          "correct": false
+        },
+        {
+          "id": "s3-21",
+          "gold": "22",
+          "text": "10",
+          "correct": false
+        },
+        {
+          "id": "s3-22",
+          "gold": "28",
+          "text": "12 (assuming Lily initially",
+          "correct": false
+        },
+        {
+          "id": "s3-23",
+          "gold": "48",
+          "text": "120",
+          "correct": false
+        },
+        {
+          "id": "s3-24",
+          "gold": "16",
+          "text": "120",
+          "correct": false
+        },
+        {
+          "id": "s3-25",
+          "gold": "34",
+          "text": "12 (assuming Lily originally",
+          "correct": false
+        },
+        {
+          "id": "s3-26",
+          "gold": "63",
+          "text": "120",
+          "correct": false
+        },
+        {
+          "id": "s3-27",
+          "gold": "18",
+          "text": "120",
+          "correct": false
+        },
+        {
+          "id": "s3-28",
+          "gold": "23",
+          "text": "12 (assuming Lily initially",
+          "correct": false
+        },
+        {
+          "id": "s3-29",
+          "gold": "28",
+          "text": "120",
+          "correct": false
+        },
+        {
+          "id": "s3-30",
+          "gold": "36",
+          "text": "120",
+          "correct": false
+        },
+        {
+          "id": "s3-31",
+          "gold": "26",
+          "text": "12 (assuming Ben initially had",
+          "correct": false
+        }
+      ]
+    },
+    "decode_full": {
+      "correct": 2,
+      "n": 4,
+      "identical_texts": {
+        "largest_identical_group": 2,
+        "distinct": 3,
+        "n": 4
+      },
+      "items": [
+        {
+          "id": "s2-0",
+          "gold": "20",
+          "text": "20",
+          "correct": true
+        },
+        {
+          "id": "s2-1",
+          "gold": "28",
+          "text": "28",
+          "correct": true
+        },
+        {
+          "id": "s2-2",
+          "gold": "24",
+          "text": "22",
+          "correct": false
+        },
+        {
+          "id": "s2-3",
+          "gold": "26",
+          "text": "28",
+          "correct": false
+        }
+      ]
+    },
+    "decode_masked": {
+      "correct": 0,
+      "n": 4,
+      "identical_texts": {
+        "largest_identical_group": 1,
+        "distinct": 4,
+        "n": 4
+      },
+      "items": [
+        {
+          "id": "s2-0",
+          "gold": "20",
+          "text": "Sarah now has an unknown number of",
+          "correct": false
+        },
+        {
+          "id": "s2-1",
+          "gold": "28",
+          "text": "0 (assuming Ava started with",
+          "correct": false
+        },
+        {
+          "id": "s2-2",
+          "gold": "24",
+          "text": "5",
+          "correct": false
+        },
+        {
+          "id": "s2-3",
+          "gold": "26",
+          "text": "9",
+          "correct": false
+        }
+      ]
+    }
+  },
+  "notes": null
+}

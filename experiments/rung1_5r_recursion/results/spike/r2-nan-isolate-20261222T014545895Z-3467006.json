@@ -1,0 +1,106 @@
+{
+  "run_id": "r2-nan-isolate-20261222T014545895Z-3467006",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "58233e75338a8280c2fa72ec3e1db6545b8911ee",
+  "git_dirty_at_start": true,
+  "code_sha256": "4a548243d775eebf93497baad994071bf1114839eba9c00c23ccdd75acb903fd",
+  "argv": [
+    "r2_nan_isolate.py",
+    "--plan",
+    "bwd,opt,empty,bwd",
+    "--name",
+    "opt"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T01:45:45.895767+00:00",
+  "written_at_utc": "2026-12-22T01:47:02.167525+00:00",
+  "status": "completed",
+  "seeds": {
+    "items": 0,
+    "torch": 0
+  },
+  "config": {
+    "plan": "bwd,opt,empty,bwd",
+    "cell": "40x3",
+    "links": "identity (fresh per bwd)",
+    "mode": "ckpt",
+    "dtype": "bf16",
+    "item": "s0-1",
+    "scale": 0.0013705843900374422
+  },
+  "results": {
+    "steps": [
+      {
+        "action": "bwd",
+        "loss": 9.365448951721191,
+        "anomaly": null,
+        "grads_finite": false,
+        "r_in.w2_norm": "nan",
+        "nonfinite_params": [
+          "r_in.w1.bias",
+          "r_in.w1.weight",
+          "r_in.w2.bias",
+          "r_in.w2.weight",
+          "r_out_rs.w1.bias",
+          "r_out_rs.w1.weight",
+          "r_out_rs.w2.bias",
+          "r_out_rs.w2.weight",
+          "r_out_rs.w3.weight",
+          "r_out_sr.w1.bias",
+          "r_out_sr.w1.weight",
+          "r_out_sr.w2.bias",
+          "r_out_sr.w2.weight",
+          "r_out_sr.w3.weight"
+        ],
+        "hop_grads_seen": 245,
+        "first_nonfinite_hop": {
+          "index_in_backward_order": 116,
+          "hop": "inner-step:r2:s5:receiver"
+        }
+      },
+      {
+        "action": "opt",
+        "note": "AdamW step on the last Links (grads nan_to_num'd), optimizer then dropped"
+      },
+      {
+        "action": "empty"
+      },
+      {
+        "action": "bwd",
+        "loss": 9.365448951721191,
+        "anomaly": null,
+        "grads_finite": false,
+        "r_in.w2_norm": "nan",
+        "nonfinite_params": [
+          "r_in.w1.bias",
+          "r_in.w1.weight",
+          "r_in.w2.bias",
+          "r_in.w2.weight"
+        ],
+        "hop_grads_seen": 245,
+        "first_nonfinite_hop": {
+          "index_in_backward_order": 215,
+          "hop": "inner-step:r1:s29:sender"
+        }
+      }
+    ]
+  },
+  "notes": null
+}

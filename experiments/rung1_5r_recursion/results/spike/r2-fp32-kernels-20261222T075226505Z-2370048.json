@@ -1,0 +1,97 @@
+{
+  "run_id": "r2-fp32-kernels-20261222T075226505Z-2370048",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "299e9b5b635f2a79478f4228c0b62fbd0f208df6",
+  "git_dirty_at_start": false,
+  "code_sha256": "3611edb4f52afb91e1008c86779d6f985aad836b84405b536090681a3921647d",
+  "argv": [
+    "r2_fp32_kernels.py"
+  ],
+  "env": {
+    "OMP_NUM_THREADS": "8",
+    "HF_HUB_OFFLINE": "1",
+    "torch_num_threads": 8,
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T07:52:26.505903+00:00",
+  "written_at_utc": "2026-12-22T07:52:28.458963+00:00",
+  "status": "completed",
+  "seeds": {
+    "torch_generator": 0
+  },
+  "config": {
+    "device": "xpu vs cpu",
+    "dtype": "fp32",
+    "reference": "cpu float64",
+    "shapes": {
+      "T": 512,
+      "D": 2048,
+      "F": 8192,
+      "V": 49159
+    },
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {
+    "rows": [
+      {
+        "op": "linear_2048x8192",
+        "cpu_fp32": 2.5492744867165337e-07,
+        "xpu_fp32": 8.091787288150389e-07
+      },
+      {
+        "op": "linear_lm_head_49159",
+        "cpu_fp32": 2.5510480047619107e-07,
+        "xpu_fp32": 8.042674425604836e-07
+      },
+      {
+        "op": "matmul_2d",
+        "cpu_fp32": 2.5492744867165337e-07,
+        "xpu_fp32": 8.091787288150389e-07
+      },
+      {
+        "op": "bmm_qkT",
+        "cpu_fp32": 1.4384809827972667e-07,
+        "xpu_fp32": 1.4435016175757316e-07
+      },
+      {
+        "op": "softmax_fwd",
+        "cpu_fp32": 2.6716180542006953e-07,
+        "xpu_fp32": 2.1821337388947226e-07
+      },
+      {
+        "op": "rms_norm",
+        "cpu_fp32": 5.3077351430178655e-08,
+        "xpu_fp32": 4.583759411910874e-08
+      },
+      {
+        "op": "silu_mul",
+        "cpu_fp32": 4.773926604187262e-08,
+        "xpu_fp32": 4.834946579462748e-08
+      }
+    ],
+    "settings": {
+      "float32_matmul_precision": "highest",
+      "torch.backends.mkldnn.matmul.fp32_precision": "none",
+      "torch.backends.mkldnn.fp32_precision": "none",
+      "torch.backends.fp32_precision": "none"
+    }
+  },
+  "notes": null
+}

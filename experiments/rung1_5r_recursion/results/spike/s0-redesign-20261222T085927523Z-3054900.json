@@ -1,0 +1,55 @@
+{
+  "run_id": "s0-redesign-20261222T085927523Z-3054900",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "3498fefb68164fad1480122b3d16fcb34fa8aad7",
+  "git_dirty_at_start": true,
+  "code_sha256": "5cf5195720d86d56e05fe302b901654cdaa5b42448cbad9e7b6eeb0d8545bc21",
+  "argv": [
+    "s0_redesign.py",
+    "record",
+    "--cell",
+    "12x1"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T08:59:27.523759+00:00",
+  "written_at_utc": "2026-12-22T08:59:42.149345+00:00",
+  "status": "crashed",
+  "seeds": {},
+  "config": {
+    "argv": [
+      "s0_redesign.py",
+      "record",
+      "--cell",
+      "12x1"
+    ],
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {},
+  "notes": {
+    "status_before_crash": null,
+    "error": "AttributeError: 'NoneType' object has no attribute 'detach'",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/forge/ClearSynapse/experiments/rung1_5r_recursion/spike/common.py\", line 215, in guarded\n    return fn()\n  File \"/home/forge/ClearSynapse/experiments/rung1_5r_recursion/spike/s0_redesign.py\", line 313, in main\n    {\"e2e\": phase_e2e, \"record\": phase_record, \"steps\": phase_steps, \"bars\": s0_analysis.phase_bars, \"power\": s0_analysis.phase_power}[a.phase](a)\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^\n  File \"/home/forge/ClearSynapse/experiments/rung1_5r_recursion/spike/s0_redesign.py\", line 264, in phase_record\n    r = run(model, L, full, masked, y, \"cpu\", cell=cell)\n  File \"/home/forge/ClearSynapse/experiments/rung1_5r_recursion/spike/r2_stage0.py\", line 65, in run\n    \"grads\": {n: p.grad.detach().to(\"cpu\", torch.float64) for n, p in L.named_parameters()},\n                 ^^^^^^^^^^^^^\nAttributeError: 'NoneType' object has no attribute 'detach'\n"
+  }
+}

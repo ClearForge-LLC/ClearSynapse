@@ -61,7 +61,7 @@ def main():
                "teacher_forced_argmax_agreement": round(argagree / poscount, 4), "teacher_forced_positions": poscount,
                "seconds": round(secs, 1), "reference_file_sha256": ref_sha}
     print(res, flush=True)
-    C.ledger(f"q1-parity-{o.arm}", {"arm": o.arm, "n": N, "max_new": MAX_NEW, "prefill": "cot (test_a_v4.build_prefill)",
+    C.ledger(f"q1-parity-{o.arm}", {"arm": o.arm, "n": N, "max_new": MAX_NEW, "prefill": "cot (pinned_prefill.build_prefill_pinned)",
                                      "reference": "cpu-fp32", "logit_space": "model output (after logits_scaling)"},
              res, seeds={"items": SEED, "torch": 0})
 

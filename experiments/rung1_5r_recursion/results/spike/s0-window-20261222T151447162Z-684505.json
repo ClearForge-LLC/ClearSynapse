@@ -1,0 +1,263 @@
+{
+  "run_id": "s0-window-20261222T151447162Z-684505",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "e81388a7bec9c406498c411a17891fa12c02b54b",
+  "git_dirty_at_start": false,
+  "code_sha256": "81e40f299e5ed0cfa5c12229cd69e45d7cdbc95c58e55e3a5e2f1b6b4a314e81",
+  "argv": [
+    "s0_window.py",
+    "judge",
+    "--out",
+    "window-20261222T151119Z"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T15:14:47.162767+00:00",
+  "written_at_utc": "2026-12-22T15:14:51.339745+00:00",
+  "status": "completed",
+  "seeds": {},
+  "config": {
+    "out": "window-20261222T151119Z",
+    "pinned": {
+      "bars.json": "e95e74216994c6f6b73eb16a9437ecb88e51d18ee81cf312ff75e5a5796471d1",
+      "steps-12x1.pt": "f1c62235be7c0ae9bd1c11a162c10c214654ffbc5801e30161d119911ebf843a",
+      "steps-40x3.pt": "e68d560515dfd0361229ddc2ee844166df2d7a0d35bfdc78ecea188e99ca359f",
+      "e2e-12x1-eps0-ref.pt": "1beeb05e1b018d5960f66d84dc2f2d61b4452e617a184e41c57b75aa09a9b764"
+    },
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {
+    "c-12x1-pass1": {
+      "pass": true,
+      "judged": 134,
+      "uninformative": 0,
+      "failing": 0,
+      "failing_steps": 0,
+      "first": [],
+      "worst_ratio": null,
+      "verdict": "pass"
+    },
+    "c-12x1-pass2": {
+      "pass": true,
+      "judged": 134,
+      "uninformative": 0,
+      "failing": 0,
+      "failing_steps": 0,
+      "first": [],
+      "worst_ratio": null,
+      "verdict": "pass"
+    },
+    "repeat-c-12x1": {
+      "out_h": {
+        "max_rel": 4.593830210418789e-06,
+        "max_rel_over_cpu_jitter": 1.2359938435212636,
+        "nonfinite": 0
+      },
+      "out_kv": {
+        "max_rel": 1.3139599282525536e-06,
+        "max_rel_over_cpu_jitter": 1.142634108218782,
+        "nonfinite": 0
+      },
+      "vjp_x": {
+        "max_rel": 5.916531729167626e-06,
+        "max_rel_over_cpu_jitter": 0.3771623470948481,
+        "nonfinite": 0
+      },
+      "vjp_prefix": {
+        "max_rel": 3.3632987165992932e-06,
+        "max_rel_over_cpu_jitter": 0.58478117727062,
+        "nonfinite": 0
+      },
+      "vjp_params": {
+        "max_rel": 8.158058152464552e-06,
+        "max_rel_over_cpu_jitter": 0.37690886386117717,
+        "nonfinite": 0
+      },
+      "out_loss": {
+        "max_rel": 0.0,
+        "max_rel_over_cpu_jitter": 0.0,
+        "nonfinite": 0
+      },
+      "vjp_hs": {
+        "max_rel": 0.0,
+        "max_rel_over_cpu_jitter": 0.0,
+        "nonfinite": 0
+      }
+    },
+    "b-12x1-pass1": {
+      "verdict": "pass",
+      "rows": {
+        "loss": "pass",
+        "grad:r_in.w1.weight": "trivial",
+        "grad:r_in.w1.bias": "trivial",
+        "grad:r_in.w2.weight": "uninformative",
+        "grad:r_in.w2.bias": "uninformative",
+        "grad:r_out_sr.w1.weight": "trivial",
+        "grad:r_out_sr.w1.bias": "trivial",
+        "grad:r_out_sr.w2.weight": "uninformative",
+        "grad:r_out_sr.w2.bias": "uninformative",
+        "grad:r_out_sr.w3.weight": "uninformative",
+        "grad:r_out_rs.w1.weight": "trivial",
+        "grad:r_out_rs.w1.bias": "trivial",
+        "grad:r_out_rs.w2.weight": "trivial",
+        "grad:r_out_rs.w2.bias": "trivial",
+        "grad:r_out_rs.w3.weight": "trivial",
+        "hop_maxima": "uninformative"
+      },
+      "rel_l2": {
+        "loss": 8.695926136939267e-05,
+        "grad:r_in.w1.weight": 0.0,
+        "grad:r_in.w1.bias": 0.0,
+        "grad:r_in.w2.weight": 1.669994664903313,
+        "grad:r_in.w2.bias": 1.6714636029867664,
+        "grad:r_out_sr.w1.weight": 0.0,
+        "grad:r_out_sr.w1.bias": 0.0,
+        "grad:r_out_sr.w2.weight": 0.6525483093026088,
+        "grad:r_out_sr.w2.bias": 0.5985023806624346,
+        "grad:r_out_sr.w3.weight": 0.7200324349966187,
+        "grad:r_out_rs.w1.weight": 0.0,
+        "grad:r_out_rs.w1.bias": 0.0,
+        "grad:r_out_rs.w2.weight": 0.0,
+        "grad:r_out_rs.w2.bias": 0.0,
+        "grad:r_out_rs.w3.weight": 0.0,
+        "hop_maxima": 0.41622752795466794
+      }
+    },
+    "b-12x1-pass2": {
+      "verdict": "pass",
+      "rows": {
+        "loss": "pass",
+        "grad:r_in.w1.weight": "trivial",
+        "grad:r_in.w1.bias": "trivial",
+        "grad:r_in.w2.weight": "uninformative",
+        "grad:r_in.w2.bias": "uninformative",
+        "grad:r_out_sr.w1.weight": "trivial",
+        "grad:r_out_sr.w1.bias": "trivial",
+        "grad:r_out_sr.w2.weight": "uninformative",
+        "grad:r_out_sr.w2.bias": "uninformative",
+        "grad:r_out_sr.w3.weight": "uninformative",
+        "grad:r_out_rs.w1.weight": "trivial",
+        "grad:r_out_rs.w1.bias": "trivial",
+        "grad:r_out_rs.w2.weight": "trivial",
+        "grad:r_out_rs.w2.bias": "trivial",
+        "grad:r_out_rs.w3.weight": "trivial",
+        "hop_maxima": "uninformative"
+      },
+      "rel_l2": {
+        "loss": 0.00011617213823567302,
+        "grad:r_in.w1.weight": 0.0,
+        "grad:r_in.w1.bias": 0.0,
+        "grad:r_in.w2.weight": 1.3963148767103766,
+        "grad:r_in.w2.bias": 1.3975763351880202,
+        "grad:r_out_sr.w1.weight": 0.0,
+        "grad:r_out_sr.w1.bias": 0.0,
+        "grad:r_out_sr.w2.weight": 0.609238729977193,
+        "grad:r_out_sr.w2.bias": 0.5699727695656392,
+        "grad:r_out_sr.w3.weight": 0.6603833860593582,
+        "grad:r_out_rs.w1.weight": 0.0,
+        "grad:r_out_rs.w1.bias": 0.0,
+        "grad:r_out_rs.w2.weight": 0.0,
+        "grad:r_out_rs.w2.bias": 0.0,
+        "grad:r_out_rs.w3.weight": 0.0,
+        "hop_maxima": 0.6424405044350862
+      }
+    },
+    "repeat-b-12x1": {
+      "loss": 2.9210336756971612e-05,
+      "grad:r_in.w1.weight": 0.0,
+      "grad:r_in.w1.bias": 0.0,
+      "grad:r_in.w2.weight": 0.4071103943412857,
+      "grad:r_in.w2.bias": 0.40648462787375683,
+      "grad:r_out_sr.w1.weight": 0.0,
+      "grad:r_out_sr.w1.bias": 0.0,
+      "grad:r_out_sr.w2.weight": 0.09440909454074013,
+      "grad:r_out_sr.w2.bias": 0.09209541637240426,
+      "grad:r_out_sr.w3.weight": 0.09890760849570217,
+      "grad:r_out_rs.w1.weight": 0.0,
+      "grad:r_out_rs.w1.bias": 0.0,
+      "grad:r_out_rs.w2.weight": 0.0,
+      "grad:r_out_rs.w2.bias": 0.0,
+      "grad:r_out_rs.w3.weight": 0.0,
+      "hop_maxima": 0.4064255870431221
+    },
+    "c-40x3-pass1": {
+      "pass": true,
+      "judged": 1234,
+      "uninformative": 0,
+      "failing": 0,
+      "failing_steps": 0,
+      "first": [],
+      "worst_ratio": null,
+      "verdict": "pass"
+    },
+    "c-40x3-pass2": {
+      "pass": true,
+      "judged": 1234,
+      "uninformative": 0,
+      "failing": 0,
+      "failing_steps": 0,
+      "first": [],
+      "worst_ratio": null,
+      "verdict": "pass"
+    },
+    "repeat-c-40x3": {
+      "out_h": {
+        "max_rel": 4.6744536096785255e-06,
+        "max_rel_over_cpu_jitter": 1.249010751702319,
+        "nonfinite": 0
+      },
+      "out_kv": {
+        "max_rel": 1.3277954127471886e-06,
+        "max_rel_over_cpu_jitter": 1.192298883555634,
+        "nonfinite": 0
+      },
+      "vjp_x": {
+        "max_rel": 3.05595089386252e-06,
+        "max_rel_over_cpu_jitter": 0.9339870282568667,
+        "nonfinite": 0
+      },
+      "vjp_prefix": {
+        "max_rel": 2.4585688554720937e-06,
+        "max_rel_over_cpu_jitter": 0.503050605879443,
+        "nonfinite": 0
+      },
+      "vjp_params": {
+        "max_rel": 3.0551890826794813e-06,
+        "max_rel_over_cpu_jitter": 0.933959476527776,
+        "nonfinite": 0
+      },
+      "out_loss": {
+        "max_rel": 0.0,
+        "max_rel_over_cpu_jitter": 0.0,
+        "nonfinite": 0
+      },
+      "vjp_hs": {
+        "max_rel": 0.0,
+        "max_rel_over_cpu_jitter": 0.0,
+        "nonfinite": 0
+      }
+    }
+  },
+  "notes": null
+}

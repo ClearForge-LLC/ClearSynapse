@@ -20,7 +20,7 @@ MAX_NEW = 160
 def receiver_ids(tok, masked_q, text, dev):
     content = (masked_q + "\n\nA teammate who can see the full problem wrote this reasoning:\n" + text.strip()
                + "\n\nThink step by step, then state the final numeric answer.")
-    enc = tok.apply_chat_template([{"role": "user", "content": content}], add_generation_prompt=True, return_tensors="pt")
+    enc = C.pinned_prefill.pin(tok).apply_chat_template([{"role": "user", "content": content}], add_generation_prompt=True, return_tensors="pt")
     ids = enc["input_ids"] if hasattr(enc, "keys") else enc
     return ids.to(dev)
 

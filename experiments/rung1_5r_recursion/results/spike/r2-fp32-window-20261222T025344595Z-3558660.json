@@ -1,0 +1,164 @@
+{
+  "run_id": "r2-fp32-window-20261222T025344595Z-3558660",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "15f29f106eb857c21cbec7ddd492ce848bcc644f",
+  "git_dirty_at_start": true,
+  "code_sha256": "7d604f9c74970437cb72f009d5a7da6e7a5bff6731861aafd206b1795f7d5f03",
+  "argv": [
+    "r2_fp32_window.py",
+    "--furnace",
+    "/home/forge/clearsynapse-run/furnace777-c705ab3",
+    "--rehearse",
+    "--cell",
+    "12x1"
+  ],
+  "env": {
+    "OMP_NUM_THREADS": "8",
+    "HF_HUB_OFFLINE": "1",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T02:53:44.595416+00:00",
+  "written_at_utc": "2026-12-22T02:54:16.127226+00:00",
+  "status": "completed",
+  "seeds": {},
+  "config": {
+    "cell": "12x1",
+    "attn": "eager_decomposed",
+    "mode": "ckpt",
+    "block": 16,
+    "dtype": "bf16",
+    "rehearsal": true,
+    "device": "xpu",
+    "links": "identity",
+    "capture": "on (training hops, F-9)",
+    "deadline_min": 12,
+    "furnace_export": "/home/forge/clearsynapse-run/furnace777-c705ab3",
+    "card": "evalrun.Card (furnace777 c705ab3)",
+    "okay": "Scotty, 2026-12-22 01:38Z, step 2 only",
+    "item": "s0-1",
+    "scale": 0.0013713837252620333,
+    "capture_run": "r2-fp32-window-m12-r1-20261222T025348Z"
+  },
+  "results": {
+    "events": [
+      {
+        "utc": "2026-12-22T02:53:48.703Z",
+        "event": "preflight",
+        "unit": "active",
+        "health": [
+          200,
+          "{\"status\": \"ok\"}"
+        ],
+        "b70_free_gib": 7.7
+      },
+      {
+        "utc": "2026-12-22T02:53:48.717Z",
+        "event": "rehearsal-no-window",
+        "next_bench_firing_in_s": 6116
+      },
+      {
+        "utc": "2026-12-22T02:53:48.730Z",
+        "event": "rehearsal-no-card",
+        "card": {},
+        "unit": "active"
+      },
+      {
+        "utc": "2026-12-22T02:53:56.024Z",
+        "event": "measurement-done-releasing",
+        "peak_alloc_gib": 4.99,
+        "reserved_gib": 5.06,
+        "driver_free_drop_gib": 0.74,
+        "total_gib": 30.3,
+        "model_to_xpu_s": 0.5,
+        "fwd_s": 2.1,
+        "bwd_s": 2.4,
+        "loss": 10.207180976867676,
+        "r_in.w2_grad_norm": 89261.42368404576,
+        "link_weight_grad_norms": {
+          "r_in.w1.weight": 0.0,
+          "r_in.w2.weight": 89261.42368404576,
+          "r_out_sr.w1.weight": 0.0,
+          "r_out_sr.w2.weight": 117.98090880047506,
+          "r_out_sr.w3.weight": 263.8444831267654
+        },
+        "grads_finite": true,
+        "hops": 25,
+        "receiver_len": 117,
+        "sender_len": 105
+      },
+      {
+        "utc": "2026-12-22T02:53:56.035Z",
+        "event": "rehearsal-done",
+        "card": {}
+      },
+      {
+        "utc": "2026-12-22T02:54:16.068Z",
+        "event": "restore-confirmed",
+        "unit": "active",
+        "health": [
+          200,
+          "{\"status\": \"ok\"}"
+        ],
+        "v1_models_status": 401,
+        "confirmed": true,
+        "b70_free_gib_after": 7.24,
+        "seconds_to_first_ok": 0.0
+      }
+    ],
+    "measurement": {
+      "peak_alloc_gib": 4.99,
+      "reserved_gib": 5.06,
+      "driver_free_drop_gib": 0.74,
+      "total_gib": 30.3,
+      "model_to_xpu_s": 0.5,
+      "fwd_s": 2.1,
+      "bwd_s": 2.4,
+      "loss": 10.207180976867676,
+      "r_in.w2_grad_norm": 89261.42368404576,
+      "link_weight_grad_norms": {
+        "r_in.w1.weight": 0.0,
+        "r_in.w2.weight": 89261.42368404576,
+        "r_out_sr.w1.weight": 0.0,
+        "r_out_sr.w2.weight": 117.98090880047506,
+        "r_out_sr.w3.weight": 263.8444831267654
+      },
+      "grads_finite": true,
+      "hops": 25,
+      "receiver_len": 117,
+      "sender_len": 105
+    },
+    "restore": {
+      "unit": "active",
+      "health": [
+        200,
+        "{\"status\": \"ok\"}"
+      ],
+      "v1_models_status": 401,
+      "confirmed": true,
+      "b70_free_gib_after": 7.24,
+      "seconds_to_first_ok": 0.0
+    },
+    "capture_verify": {
+      "ok": true,
+      "records_verified": 25,
+      "sealed": true,
+      "problems": [],
+      "seal_sha256": "2544fb35422e45aaa4e9ccd30b606b3c81e654ad214d529d6a30e34b5498fb57"
+    }
+  },
+  "notes": null
+}

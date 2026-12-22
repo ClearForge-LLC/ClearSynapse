@@ -1,0 +1,494 @@
+{
+  "run_id": "f21-20261222T143306722Z-664869",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "e81388a7bec9c406498c411a17891fa12c02b54b",
+  "git_dirty_at_start": false,
+  "code_sha256": "81e40f299e5ed0cfa5c12229cd69e45d7cdbc95c58e55e3a5e2f1b6b4a314e81",
+  "argv": [
+    "f21.py",
+    "radius"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T14:33:06.722790+00:00",
+  "written_at_utc": "2026-12-22T14:33:53.772281+00:00",
+  "status": "completed",
+  "seeds": {},
+  "config": {
+    "rule": "median pairwise jitter-seed cosine < 0.9",
+    "line": "identity + eps * N(0,1), generator seed 1",
+    "distance": "Frobenius, per link, from identity",
+    "source": "/home/forge/clearsynapse-run/stage0/redesign",
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {
+    "12x1": {
+      "points": {
+        "0": {
+          "r_in": {
+            "distance": 0.0,
+            "agreement": {
+              "n_runs": 10,
+              "pairs": 45,
+              "cos_min": -0.9963651523971044,
+              "cos_median": 0.999491777686144,
+              "abs_cos_min": 0.9890792027989176,
+              "negative_pairs": 9,
+              "norm_max_over_min": 2.3173804120814268
+            }
+          },
+          "r_out_sr": {
+            "distance": 0.0,
+            "agreement": {
+              "n_runs": 10,
+              "pairs": 45,
+              "cos_min": 0.5495861144881239,
+              "cos_median": 0.9159969185484759,
+              "abs_cos_min": 0.5495861144881239,
+              "negative_pairs": 0,
+              "norm_max_over_min": 1.1783418952307227
+            }
+          },
+          "r_out_rs": {
+            "distance": 0.0,
+            "agreement": null
+          },
+          "n_seeds": 10
+        },
+        "1e-05": {
+          "r_in": {
+            "distance": 0.028982078936943528,
+            "agreement": {
+              "n_runs": 10,
+              "pairs": 45,
+              "cos_min": 0.9869089628225738,
+              "cos_median": 0.9986527093689364,
+              "abs_cos_min": 0.9869089628225738,
+              "negative_pairs": 0,
+              "norm_max_over_min": 2.459183755687891
+            }
+          },
+          "r_out_sr": {
+            "distance": 0.035469096306820574,
+            "agreement": {
+              "n_runs": 10,
+              "pairs": 45,
+              "cos_min": 0.9602898245954588,
+              "cos_median": 0.9969010458414324,
+              "abs_cos_min": 0.9602898245954588,
+              "negative_pairs": 0,
+              "norm_max_over_min": 1.2361550109889916
+            }
+          },
+          "r_out_rs": {
+            "distance": 0.03547889751807041,
+            "agreement": null
+          },
+          "n_seeds": 10
+        },
+        "3e-05": {
+          "r_in": {
+            "distance": 0.08694623711603987,
+            "agreement": {
+              "n_runs": 10,
+              "pairs": 45,
+              "cos_min": -0.9999941900434232,
+              "cos_median": -0.999645920818753,
+              "abs_cos_min": 0.9995850179305434,
+              "negative_pairs": 24,
+              "norm_max_over_min": 7.7557888502492665
+            }
+          },
+          "r_out_sr": {
+            "distance": 0.10640728880588586,
+            "agreement": {
+              "n_runs": 10,
+              "pairs": 45,
+              "cos_min": -0.26785989867078863,
+              "cos_median": 0.7760100132399881,
+              "abs_cos_min": 0.04879324903797017,
+              "negative_pairs": 4,
+              "norm_max_over_min": 2.2894152805276122
+            }
+          },
+          "r_out_rs": {
+            "distance": 0.10643669213340869,
+            "agreement": null
+          },
+          "n_seeds": 10
+        },
+        "0.0001": {
+          "r_in": {
+            "distance": 0.2898207905546247,
+            "agreement": {
+              "n_runs": 10,
+              "pairs": 45,
+              "cos_min": -0.9999994456553061,
+              "cos_median": 0.9996857700808955,
+              "abs_cos_min": 0.9996217407247957,
+              "negative_pairs": 21,
+              "norm_max_over_min": 99.2523381790626
+            }
+          },
+          "r_out_sr": {
+            "distance": 0.3546909624291579,
+            "agreement": {
+              "n_runs": 10,
+              "pairs": 45,
+              "cos_min": -0.9956427909368007,
+              "cos_median": 0.5790798120680937,
+              "abs_cos_min": 0.320290612209034,
+              "negative_pairs": 21,
+              "norm_max_over_min": 22.697360924642023
+            }
+          },
+          "r_out_rs": {
+            "distance": 0.35478897097228346,
+            "agreement": null
+          },
+          "n_seeds": 10
+        },
+        "0.0003": {
+          "r_in": {
+            "distance": 0.8694624341687927,
+            "agreement": {
+              "n_runs": 10,
+              "pairs": 45,
+              "cos_min": 0.9999984806049587,
+              "cos_median": 0.9999996899541927,
+              "abs_cos_min": 0.9999984806049587,
+              "negative_pairs": 0,
+              "norm_max_over_min": 1.0409564230169137
+            }
+          },
+          "r_out_sr": {
+            "distance": 1.0640729650063332,
+            "agreement": {
+              "n_runs": 10,
+              "pairs": 45,
+              "cos_min": 0.999725552015499,
+              "cos_median": 0.9999631202599065,
+              "abs_cos_min": 0.999725552015499,
+              "negative_pairs": 0,
+              "norm_max_over_min": 1.066149851263844
+            }
+          },
+          "r_out_rs": {
+            "distance": 1.0643669922441594,
+            "agreement": null
+          },
+          "n_seeds": 10
+        },
+        "0.001": {
+          "r_in": {
+            "distance": 2.8982081136042104,
+            "agreement": {
+              "n_runs": 10,
+              "pairs": 45,
+              "cos_min": -0.9999864452629688,
+              "cos_median": -0.9979804317573975,
+              "abs_cos_min": 0.9960124813726711,
+              "negative_pairs": 25,
+              "norm_max_over_min": 46329.996905357344
+            }
+          },
+          "r_out_sr": {
+            "distance": 3.546909882054966,
+            "agreement": {
+              "n_runs": 10,
+              "pairs": 45,
+              "cos_min": -0.9553912786121533,
+              "cos_median": -0.06323943859160258,
+              "abs_cos_min": 0.014646871255844789,
+              "negative_pairs": 24,
+              "norm_max_over_min": 2083.9443388576246
+            }
+          },
+          "r_out_rs": {
+            "distance": 3.5478899737003737,
+            "agreement": null
+          },
+          "n_seeds": 10
+        }
+      },
+      "radius": {
+        "r_in": {
+          "radius_between": [
+            0.028982078936943528,
+            0.08694623711603987
+          ],
+          "first_below": 0.08694623711603987
+        },
+        "r_out_sr": {
+          "radius_between": [
+            0.035469096306820574,
+            0.10640728880588586
+          ],
+          "first_below": 0.10640728880588586
+        },
+        "r_out_rs": {
+          "radius_above": null
+        }
+      }
+    },
+    "40x3": {
+      "points": {
+        "0": {
+          "r_in": {
+            "distance": 0.0,
+            "agreement": {
+              "n_runs": 4,
+              "pairs": 6,
+              "cos_min": 0.999665867354681,
+              "cos_median": 0.9999110733664303,
+              "abs_cos_min": 0.999665867354681,
+              "negative_pairs": 0,
+              "norm_max_over_min": 1.0495803987015369
+            }
+          },
+          "r_out_sr": {
+            "distance": 0.0,
+            "agreement": {
+              "n_runs": 4,
+              "pairs": 6,
+              "cos_min": 0.9925166753278506,
+              "cos_median": 0.9969594960641527,
+              "abs_cos_min": 0.9925166753278506,
+              "negative_pairs": 0,
+              "norm_max_over_min": 1.0802457245000447
+            }
+          },
+          "r_out_rs": {
+            "distance": 0.0,
+            "agreement": {
+              "n_runs": 4,
+              "pairs": 6,
+              "cos_min": 0.957184232071093,
+              "cos_median": 0.9875088234582582,
+              "abs_cos_min": 0.957184232071093,
+              "negative_pairs": 0,
+              "norm_max_over_min": 1.097992235707912
+            }
+          },
+          "n_seeds": 4
+        },
+        "1e-05": {
+          "r_in": {
+            "distance": 0.028982078936943528,
+            "agreement": {
+              "n_runs": 3,
+              "pairs": 3,
+              "cos_min": 0.9942664884113392,
+              "cos_median": 0.99583259438775,
+              "abs_cos_min": 0.9942664884113392,
+              "negative_pairs": 0,
+              "norm_max_over_min": 4.582133694826614
+            }
+          },
+          "r_out_sr": {
+            "distance": 0.035469096306820574,
+            "agreement": {
+              "n_runs": 3,
+              "pairs": 3,
+              "cos_min": 0.995149279875861,
+              "cos_median": 0.9967197071648974,
+              "abs_cos_min": 0.995149279875861,
+              "negative_pairs": 0,
+              "norm_max_over_min": 1.0364346526705803
+            }
+          },
+          "r_out_rs": {
+            "distance": 0.03547889751807041,
+            "agreement": {
+              "n_runs": 3,
+              "pairs": 3,
+              "cos_min": 0.9884157528589156,
+              "cos_median": 0.9932446589530103,
+              "abs_cos_min": 0.9884157528589156,
+              "negative_pairs": 0,
+              "norm_max_over_min": 1.1420316173877183
+            }
+          },
+          "n_seeds": 3
+        },
+        "3e-05": {
+          "r_in": {
+            "distance": 0.08694623711603987,
+            "agreement": {
+              "finite": false
+            }
+          },
+          "r_out_sr": {
+            "distance": 0.10640728880588586,
+            "agreement": {
+              "n_runs": 3,
+              "pairs": 3,
+              "cos_min": -0.9177294454780562,
+              "cos_median": -0.8983951149648656,
+              "abs_cos_min": 0.8622828547427036,
+              "negative_pairs": 2,
+              "norm_max_over_min": 1.8389529839834256e+22
+            }
+          },
+          "r_out_rs": {
+            "distance": 0.10643669213340869,
+            "agreement": {
+              "n_runs": 3,
+              "pairs": 3,
+              "cos_min": -0.17733833725921785,
+              "cos_median": -0.1100229414098119,
+              "abs_cos_min": 0.1100229414098119,
+              "negative_pairs": 2,
+              "norm_max_over_min": 3.447612321556581e+20
+            }
+          },
+          "n_seeds": 3
+        },
+        "0.0001": {
+          "r_in": {
+            "distance": 0.2898207905546247,
+            "agreement": {
+              "n_runs": 3,
+              "pairs": 3,
+              "cos_min": -0.9999982151024221,
+              "cos_median": -0.9999963649568556,
+              "abs_cos_min": 0.9999963649568556,
+              "negative_pairs": 2,
+              "norm_max_over_min": 79736922132.14665
+            }
+          },
+          "r_out_sr": {
+            "distance": 0.3546909624291579,
+            "agreement": {
+              "n_runs": 3,
+              "pairs": 3,
+              "cos_min": 0.05699317712263809,
+              "cos_median": 0.2476718034373709,
+              "abs_cos_min": 0.05699317712263809,
+              "negative_pairs": 0,
+              "norm_max_over_min": 9639713040.307407
+            }
+          },
+          "r_out_rs": {
+            "distance": 0.35478897097228346,
+            "agreement": {
+              "n_runs": 3,
+              "pairs": 3,
+              "cos_min": -0.06173324450181929,
+              "cos_median": 0.0035057693156759907,
+              "abs_cos_min": 0.0035057693156759907,
+              "negative_pairs": 1,
+              "norm_max_over_min": 17939768.49355448
+            }
+          },
+          "n_seeds": 3
+        },
+        "0.0003": {
+          "r_in": {
+            "distance": 0.8694624341687927,
+            "agreement": {
+              "n_runs": 3,
+              "pairs": 3,
+              "cos_min": -0.9999977060675339,
+              "cos_median": -0.9997843051847983,
+              "abs_cos_min": 0.9997843051847983,
+              "negative_pairs": 2,
+              "norm_max_over_min": 796.0785537118032
+            }
+          },
+          "r_out_sr": {
+            "distance": 1.0640729650063332,
+            "agreement": {
+              "n_runs": 3,
+              "pairs": 3,
+              "cos_min": -0.9508675699238914,
+              "cos_median": -0.9013293499058139,
+              "abs_cos_min": 0.9013293499058139,
+              "negative_pairs": 2,
+              "norm_max_over_min": 1916.918412272565
+            }
+          },
+          "r_out_rs": {
+            "distance": 1.0643669922441594,
+            "agreement": {
+              "n_runs": 3,
+              "pairs": 3,
+              "cos_min": 0.1678139014977486,
+              "cos_median": 0.1785467357164565,
+              "abs_cos_min": 0.1678139014977486,
+              "negative_pairs": 0,
+              "norm_max_over_min": 39040.02367539786
+            }
+          },
+          "n_seeds": 3
+        },
+        "0.001": {
+          "r_in": {
+            "distance": 2.8982081136042104,
+            "agreement": {
+              "finite": false
+            }
+          },
+          "r_out_sr": {
+            "distance": 3.546909882054966,
+            "agreement": {
+              "finite": false
+            }
+          },
+          "r_out_rs": {
+            "distance": 3.5478899737003737,
+            "agreement": {
+              "finite": false
+            }
+          },
+          "n_seeds": 10
+        }
+      },
+      "radius": {
+        "r_in": {
+          "radius_between": [
+            0.028982078936943528,
+            0.08694623711603987
+          ],
+          "first_below": 0.08694623711603987
+        },
+        "r_out_sr": {
+          "radius_between": [
+            0.035469096306820574,
+            0.10640728880588586
+          ],
+          "first_below": 0.10640728880588586
+        },
+        "r_out_rs": {
+          "radius_between": [
+            0.03547889751807041,
+            0.10643669213340869
+          ],
+          "first_below": 0.10643669213340869
+        }
+      }
+    }
+  },
+  "notes": null
+}

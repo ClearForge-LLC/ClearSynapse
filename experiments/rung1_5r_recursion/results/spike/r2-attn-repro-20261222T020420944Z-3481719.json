@@ -1,0 +1,150 @@
+{
+  "run_id": "r2-attn-repro-20261222T020420944Z-3481719",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "6aaeb374c8ba9341a5903c16f22873fa47029e25",
+  "git_dirty_at_start": true,
+  "code_sha256": "f6471c3d2700b0213a60544ce170bd041e0e0ed86a612feb230e5455d0f63ebd",
+  "argv": [
+    "r2_attn_repro.py",
+    "--device",
+    "cpu",
+    "--dtype",
+    "bf16"
+  ],
+  "env": {
+    "OMP_NUM_THREADS": "8",
+    "HF_HUB_OFFLINE": "1",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T02:04:20.944480+00:00",
+  "written_at_utc": "2026-12-22T02:04:21.059086+00:00",
+  "status": "completed",
+  "seeds": {
+    "torch_generator": 0
+  },
+  "config": {
+    "device": "cpu",
+    "dtype": "bf16",
+    "ctx": 329,
+    "heads": "32 q / 8 kv, head_dim 64",
+    "inputs": "randn*3 (q,k), randn (v)"
+  },
+  "results": {
+    "rows": [
+      {
+        "q_len": 1,
+        "kind": "sdpa-bool",
+        "dq_max": 5.0,
+        "dq_ref_max": 5.020681381225586,
+        "dq_rel_err": 0.017636828124523163,
+        "dk_max": 5.375,
+        "dk_ref_max": 5.398014068603516,
+        "dk_rel_err": 0.013809381984174252,
+        "dv_max": 3.328125,
+        "dv_ref_max": 3.3412835597991943,
+        "dv_rel_err": 0.007479507476091385
+      },
+      {
+        "q_len": 1,
+        "kind": "sdpa-additive",
+        "dq_max": "no gradient",
+        "dq_rel_err": "no gradient",
+        "dk_max": "no gradient",
+        "dk_rel_err": "no gradient",
+        "dv_max": "no gradient",
+        "dv_rel_err": "no gradient"
+      },
+      {
+        "q_len": 1,
+        "kind": "eager",
+        "dq_max": "no gradient",
+        "dq_rel_err": "no gradient",
+        "dk_max": "no gradient",
+        "dk_rel_err": "no gradient",
+        "dv_max": "no gradient",
+        "dv_rel_err": "no gradient"
+      },
+      {
+        "q_len": 2,
+        "kind": "sdpa-bool",
+        "dq_max": 8.1875,
+        "dq_ref_max": 8.099120140075684,
+        "dq_rel_err": 0.01693839021027088,
+        "dk_max": 6.96875,
+        "dk_ref_max": 6.948947906494141,
+        "dk_rel_err": 0.013885438442230225,
+        "dv_max": 3.515625,
+        "dv_ref_max": 3.5210330486297607,
+        "dv_rel_err": 0.012613044120371342
+      },
+      {
+        "q_len": 2,
+        "kind": "sdpa-additive",
+        "dq_max": "no gradient",
+        "dq_rel_err": "no gradient",
+        "dk_max": "no gradient",
+        "dk_rel_err": "no gradient",
+        "dv_max": "no gradient",
+        "dv_rel_err": "no gradient"
+      },
+      {
+        "q_len": 2,
+        "kind": "eager",
+        "dq_max": "no gradient",
+        "dq_rel_err": "no gradient",
+        "dk_max": "no gradient",
+        "dk_rel_err": "no gradient",
+        "dv_max": "no gradient",
+        "dv_rel_err": "no gradient"
+      },
+      {
+        "q_len": 3,
+        "kind": "sdpa-bool",
+        "dq_max": 8.25,
+        "dq_ref_max": 8.231867790222168,
+        "dq_rel_err": 0.009387042373418808,
+        "dk_max": 5.25,
+        "dk_ref_max": 5.232710838317871,
+        "dk_rel_err": 0.013883991166949272,
+        "dv_max": 3.453125,
+        "dv_ref_max": 3.4657881259918213,
+        "dv_rel_err": 0.016069162636995316
+      },
+      {
+        "q_len": 3,
+        "kind": "sdpa-additive",
+        "dq_max": "no gradient",
+        "dq_rel_err": "no gradient",
+        "dk_max": "no gradient",
+        "dk_rel_err": "no gradient",
+        "dv_max": "no gradient",
+        "dv_rel_err": "no gradient"
+      },
+      {
+        "q_len": 3,
+        "kind": "eager",
+        "dq_max": "no gradient",
+        "dq_rel_err": "no gradient",
+        "dk_max": "no gradient",
+        "dk_rel_err": "no gradient",
+        "dv_max": "no gradient",
+        "dv_rel_err": "no gradient"
+      }
+    ]
+  },
+  "notes": null
+}

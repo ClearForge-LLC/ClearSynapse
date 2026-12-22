@@ -1,0 +1,103 @@
+{
+  "run_id": "s0-supervise-20261222T151104537Z-680134",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "e81388a7bec9c406498c411a17891fa12c02b54b",
+  "git_dirty_at_start": false,
+  "code_sha256": "81e40f299e5ed0cfa5c12229cd69e45d7cdbc95c58e55e3a5e2f1b6b4a314e81",
+  "argv": [
+    "s0_supervise.py",
+    "--furnace",
+    "/home/forge/clearsynapse-run/furnace777-c705ab3",
+    "--",
+    "/home/forge/clearsynapse-run/.venv/bin/python",
+    "s0_window.py",
+    "window",
+    "--furnace",
+    "/home/forge/clearsynapse-run/furnace777-c705ab3",
+    "--okay",
+    "Scotty, 2026-12-22 14:59:55 UTC: \"Run the 3-minute check\""
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T15:11:04.537405+00:00",
+  "written_at_utc": "2026-12-22T15:14:26.772612+00:00",
+  "status": "completed",
+  "seeds": {},
+  "config": {
+    "argv": [
+      "/home/forge/clearsynapse-run/.venv/bin/python",
+      "s0_window.py",
+      "window",
+      "--furnace",
+      "/home/forge/clearsynapse-run/furnace777-c705ab3",
+      "--okay",
+      "Scotty, 2026-12-22 14:59:55 UTC: \"Run the 3-minute check\""
+    ],
+    "cap_s": 600,
+    "grace_s": 10,
+    "lock": "/home/forge/inference/bench/.gpu.lock",
+    "unit": "furnace-inference.service",
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {
+    "events": [
+      {
+        "utc": "2026-12-22T15:11:04.742Z",
+        "event": "driver-started",
+        "pid": 680275,
+        "cap_s": 600,
+        "timer_before": "active"
+      },
+      {
+        "utc": "2026-12-22T15:14:06.724Z",
+        "event": "driver-exited",
+        "code": 0,
+        "after_s": 182.0
+      },
+      {
+        "utc": "2026-12-22T15:14:26.760Z",
+        "event": "restore-confirmed",
+        "unit": "active",
+        "health": [
+          200,
+          "{\"status\": \"ok\"}"
+        ],
+        "v1_models_status": 401,
+        "confirmed": true
+      }
+    ],
+    "capped": false,
+    "driver_exit": 0,
+    "restore": {
+      "unit": "active",
+      "health": [
+        200,
+        "{\"status\": \"ok\"}"
+      ],
+      "v1_models_status": 401,
+      "confirmed": true
+    }
+  },
+  "notes": null
+}

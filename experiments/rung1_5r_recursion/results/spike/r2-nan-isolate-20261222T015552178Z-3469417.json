@@ -1,0 +1,243 @@
+{
+  "run_id": "r2-nan-isolate-20261222T015552178Z-3469417",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "6aaeb374c8ba9341a5903c16f22873fa47029e25",
+  "git_dirty_at_start": true,
+  "code_sha256": "23fbb0e4098a4bbbf70fb0091cdfb7655cf339c4bedf7bedb1b4af3b06be6581",
+  "argv": [
+    "r2_nan_isolate.py",
+    "--plan",
+    "bwd",
+    "--cell",
+    "12x1",
+    "--name",
+    "hop12-xpu"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T01:55:52.178103+00:00",
+  "written_at_utc": "2026-12-22T01:56:02.491915+00:00",
+  "status": "completed",
+  "seeds": {
+    "items": 0,
+    "torch": 0
+  },
+  "config": {
+    "plan": "bwd",
+    "cell": "12x1",
+    "links": "identity (fresh per bwd)",
+    "mode": "ckpt",
+    "dtype": "bf16",
+    "device": "xpu",
+    "item": "s0-1",
+    "scale": 0.0013705843900374422
+  },
+  "results": {
+    "steps": [
+      {
+        "action": "bwd",
+        "loss": 9.808838844299316,
+        "anomaly": null,
+        "grads_finite": true,
+        "r_in.w2_norm": 5227350.700874399,
+        "nonfinite_params": [],
+        "hop_grad_stats": [
+          {
+            "i": 0,
+            "hop": "inner-step:r1:s11:receiver",
+            "max_abs_finite": 0.0054931640625,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 1,
+            "hop": "inner-step:r1:s10:receiver",
+            "max_abs_finite": 0.000942230224609375,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 2,
+            "hop": "inner-step:r1:s9:receiver",
+            "max_abs_finite": 0.002471923828125,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 3,
+            "hop": "inner-step:r1:s8:receiver",
+            "max_abs_finite": 0.0028076171875,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 4,
+            "hop": "inner-step:r1:s7:receiver",
+            "max_abs_finite": 0.0021820068359375,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 5,
+            "hop": "inner-step:r1:s6:receiver",
+            "max_abs_finite": 0.00104522705078125,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 6,
+            "hop": "inner-step:r1:s5:receiver",
+            "max_abs_finite": 0.0022430419921875,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 7,
+            "hop": "inner-step:r1:s4:receiver",
+            "max_abs_finite": 0.004547119140625,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 8,
+            "hop": "inner-step:r1:s3:receiver",
+            "max_abs_finite": 0.003387451171875,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 9,
+            "hop": "inner-step:r1:s2:receiver",
+            "max_abs_finite": 0.0037689208984375,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 10,
+            "hop": "inner-step:r1:s1:receiver",
+            "max_abs_finite": 0.005218505859375,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 11,
+            "hop": "inner-step:r1:s0:receiver",
+            "max_abs_finite": 0.00909423828125,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 12,
+            "hop": "agent-handoff:r1:s-1:sender",
+            "max_abs_finite": 15.75,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 13,
+            "hop": "inner-step:r1:s11:sender",
+            "max_abs_finite": 0.018798828125,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 14,
+            "hop": "inner-step:r1:s10:sender",
+            "max_abs_finite": 0.0712890625,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 15,
+            "hop": "inner-step:r1:s9:sender",
+            "max_abs_finite": 0.054931640625,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 16,
+            "hop": "inner-step:r1:s8:sender",
+            "max_abs_finite": 0.0537109375,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 17,
+            "hop": "inner-step:r1:s7:sender",
+            "max_abs_finite": 0.57421875,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 18,
+            "hop": "inner-step:r1:s6:sender",
+            "max_abs_finite": 0.447265625,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 19,
+            "hop": "inner-step:r1:s5:sender",
+            "max_abs_finite": 3.625,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 20,
+            "hop": "inner-step:r1:s4:sender",
+            "max_abs_finite": 17.5,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 21,
+            "hop": "inner-step:r1:s3:sender",
+            "max_abs_finite": 32.5,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 22,
+            "hop": "inner-step:r1:s2:sender",
+            "max_abs_finite": 362.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 23,
+            "hop": "inner-step:r1:s1:sender",
+            "max_abs_finite": 298.0,
+            "inf": 0,
+            "nan": 0
+          },
+          {
+            "i": 24,
+            "hop": "inner-step:r1:s0:sender",
+            "max_abs_finite": 2288.0,
+            "inf": 0,
+            "nan": 0
+          }
+        ],
+        "hop_grads_seen": 25,
+        "first_nonfinite_hop": null
+      }
+    ]
+  },
+  "notes": null
+}
