@@ -109,7 +109,7 @@ def git_sha():
 
 def git_dirty():
     # ledger entries written by earlier runs are records, not code: they do not make a run's code dirty
-    return bool(subprocess.run(["git", "-C", str(REPO), "status", "--porcelain", "--", ".", ":(exclude)experiments/*/results"],
+    return bool(subprocess.run(["git", "-C", str(REPO), "status", "--porcelain", "--", ".", ":(exclude)experiments/*/results/**"],
                                capture_output=True, text=True).stdout.strip())
 
 

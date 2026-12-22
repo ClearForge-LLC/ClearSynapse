@@ -26,8 +26,9 @@ softmax computed in bf16. Each is registered as an attention function together w
 Phases (each one process, one ledger entry, artifacts under ~/clearsynapse-run/stage0/redesign/):
   e2e    --cell C [--eps E] --variants ref,seed:0,...,inject:NAME [--trunc K]
          One episode and backward per variant. The model is jittered in place and restored between variants.
-         --trunc K: backpropagation stops K latent steps before the answer step (the inputs of earlier steps are
-         detached, including the link outputs feeding them), which is truncated BPTT.
+         --trunc K: backpropagation reaches only the last K Role.forward steps before the answer step (thoughts and
+         hand-off blocks alike; the inputs of earlier steps are detached, including the link outputs feeding them):
+         truncated BPTT.
   record --cell C       the reference chain: the state into every step, its outputs and its output cotangents.
   steps  --cell C --variants seed:S,inject:NAME,...
          One-step pass: per step, the CPU reference one-step and each variant one-step, with metrics. A seed variant
@@ -38,6 +39,8 @@ Phases (each one process, one ledger entry, artifacts under ~/clearsynapse-run/s
          estimates (D).
 """
 import argparse
+import gc
+import hashlib
 import json
 import math
 import time
@@ -203,6 +206,8 @@ def metric(x, r):
     x, r = x.double(), r.double(); nx, nr = float(x.norm()), float(r.norm())
     if not (math.isfinite(nx) and bool(torch.isfinite(x).all())):
         return {"rel": None, "cos": None, "finite": False}
+    if not (math.isfinite(nr) and bool(torch.isfinite(r).all())):
+        return {"rel": None, "cos": None, "finite": True, "reference_finite": False}
     rel = float((x - r).norm()) / nr if nr > 0 else (0.0 if nx == 0 else math.inf)
     cos = float(torch.dot(x, r) / (nx * nr)) if nx > 0 and nr > 0 and x.numel() > 1 else None
     return {"rel": rel, "cos": cos, "finite": True}
@@ -232,8 +237,8 @@ def phase_e2e(a):
     cell = CELLS[a.cell]; cutoff = None if a.trunc is None else n_steps(*cell) - 1 - a.trunc
     rows, model, dirty = {}, None, True
     for v in variants(a.variants):
-        if dirty:
-            del model; model, full, masked, y, L = setup(a.eps); dirty = False
+        if dirty:  # drop every reference to the jittered model first (the Instrument holds one): two models overrun 32G
+            ins = r = None; del model; gc.collect(); model, full, masked, y, L = setup(a.eps); dirty = False
         else:
             _, full, masked, y, L = (None, *build(TOK, model, SCALE, a.eps)[2:])
         model.set_attn_implementation(ATTN)
@@ -269,14 +274,17 @@ def phase_record(a):
     # sanity: the one-step recomputation of the recorded chain equals the chain (same code path, no compounding)
     model.set_attn_implementation(ATTN)
     chk = [metric(one_step(model, L, steps[k], pre[k])["out_h"], steps[k]["out"][0].flatten())["rel"] for k in (2, len(steps) // 2, len(steps) - 1)]
+    bad = [st["i"] for st in steps if any(g is not None and not bool(torch.isfinite(g).all()) for g in st["g"])]
     C.ledger("s0-redesign-record", {"cell": a.cell, "attn": ATTN, "dtype": "fp32", "device": "cpu", "threads": 16, "links": "identity + 0.001 * N(0,1) (gen seed 1)"},
              {"steps": len(steps), "with_cotangent": sum(any(g is not None for g in s["g"]) for s in steps), "loss": float(r["loss"]),
+              "nonfinite_cotangent_steps": bad, "lm_cotangent_finite": bool(torch.isfinite(lm["g"]).all()) if lm["g"] is not None else None,
               "secs": round(time.time() - t0, 1), "onestep_vs_chain_rel_out_h": chk, "artifact": f"steps-{a.cell}.pt"})
 
 
 def phase_steps(a):
     model, full, masked, y, L = setup(1e-3)
     rec = torch.load(OUT / f"steps-{a.cell}.pt"); steps, pre = rec["steps"], prefixes(rec["steps"])
+    rec_sha = sha_file(OUT / f"steps-{a.cell}.pt")
     vs = variants(a.variants); seeds = [int(v[5:]) for v in vs if v.startswith("seed:")]
     assert len(seeds) <= 1, "one jittered copy per process"
     if seeds:  # a second, jittered copy of the model and links
@@ -299,18 +307,45 @@ def phase_steps(a):
     for v in vs:
         torch.save(res[v], OUT / f"steppass-{a.cell}-{v.replace(':', '')}.pt")
     C.ledger("s0-redesign-steps", {"cell": a.cell, "variants": a.variants, "sigma": SIGMA, "attn": ATTN, "dtype": "fp32", "device": "cpu", "threads": 16},
-             {"steps": len(steps) + 1, "secs": round(time.time() - t0, 1), "artifacts": [f"steppass-{a.cell}-{v.replace(':', '')}.pt" for v in vs],
+             {"steps": len(steps) + 1, "secs": round(time.time() - t0, 1), "record_sha256": rec_sha, "artifacts": [f"steppass-{a.cell}-{v.replace(':', '')}.pt" for v in vs],
               "worst_rel": {v: max((x["rel"] for s in res[v] for x in s["m"].values() if x["rel"] is not None), default=None) for v in vs}})
+
+
+def sha_file(f):
+    h = hashlib.sha256()
+    with open(f, "rb") as fh:
+        for b in iter(lambda: fh.read(1 << 24), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def phase_verify(a):
+    """Ties the one-step VJPs back to the chain: the link-parameter VJPs of every step, summed per link, must equal the
+    episode's link gradient (run() on the same inputs). The chain's cotangents are what the record holds."""
+    cell = CELLS[a.cell]; model, full, masked, y, L = setup(1e-3)
+    r = run(model, L, full, masked, y, "cpu", cell=cell)
+    rec = torch.load(OUT / f"steps-{a.cell}.pt"); steps, pre = rec["steps"], prefixes(rec["steps"])
+    acc = {k: None for k in LINK_PARAMS.values()}
+    for k, st in enumerate(steps):
+        if st["link"] and any(g is not None for g in st["g"]):
+            v = one_step(model, L, st, pre[k])["vjp_params"].double(); name = LINK_PARAMS[st["link"]]
+            acc[name] = v if acc[name] is None else acc[name] + v
+    out = {}
+    for name, v in acc.items():
+        g = torch.cat([t.flatten() for n, t in r["grads"].items() if n.startswith(name + ".")])
+        out[name] = {"chain_grad_norm": float(g.norm()), **(metric(v, g) if v is not None else {"rel": None, "note": "no step"})}
+    C.ledger("s0-redesign-verify", {"cell": a.cell, "attn": ATTN, "dtype": "fp32", "device": "cpu", "threads": 16,
+                                    "record_sha256": sha_file(OUT / f"steps-{a.cell}.pt")}, {"links": out, "loss": float(r["loss"])})
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["e2e", "record", "steps", "bars", "power"])
+    ap.add_argument("phase", choices=["e2e", "record", "steps", "verify", "bars", "power"])
     ap.add_argument("--cell", choices=list(CELLS)); ap.add_argument("--eps", type=float, default=1e-3)
     ap.add_argument("--variants", default="ref"); ap.add_argument("--trunc", type=int, default=None)
     a = ap.parse_args()
     import s0_analysis
-    {"e2e": phase_e2e, "record": phase_record, "steps": phase_steps, "bars": s0_analysis.phase_bars, "power": s0_analysis.phase_power}[a.phase](a)
+    {"e2e": phase_e2e, "record": phase_record, "steps": phase_steps, "verify": phase_verify, "bars": s0_analysis.phase_bars, "power": s0_analysis.phase_power}[a.phase](a)
 
 
 if __name__ == "__main__":

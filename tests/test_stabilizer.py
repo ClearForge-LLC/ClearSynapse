@@ -117,6 +117,20 @@ def test_hard_stop_on_nonfinite_hop_with_finite_link_grads():
     assert all(p.grad is None for p in L.parameters())
 
 
+def test_hop_hook_detects_a_nonfinite_gradient():
+    hops = S.HopNorms(); t = torch.ones(3, requires_grad=True); x = t * 1.0
+    hops.tap(x, hop_kind="inner-step", round=1, step=0, sender_role="sender")
+    (x * torch.tensor([1.0, float("inf"), 1.0])).sum().backward()
+    assert hops.log == [{"hop": "inner-step:r1:s0:sender", "norm": math.inf, "finite": False}]
+
+
+def test_a_reused_tap_starts_each_episode_empty():
+    model, L = tiny(), links(); hops = S.HopNorms()
+    r1 = S.backward(ep(model, L, hops)["loss"], L, hops)
+    r2 = S.backward(ep(model, L, hops)["loss"], L, hops)
+    assert len(r1["hop_grad_norms"]) == len(r2["hop_grad_norms"]) == 2 * M * R + R + (R - 1) and hops.log == []
+
+
 @pytest.fixture
 def ledger_dir(tmp_path, monkeypatch):
     monkeypatch.setattr(C, "RESULTS", tmp_path)
@@ -129,7 +143,9 @@ def test_training_ledger_requires_step_records(ledger_dir):
         C.ledger("t", {"kind": "training"}, {"steps": []})
     with pytest.raises(ValueError):
         C.ledger("t", {"kind": "training"}, {"steps": [{"loss": 1.0, "grad_norm": 2.0, "clip": 1.0}]})
-    C.ledger("t", {"kind": "training"}, {"steps": [{"loss": 1.0, "grad_norm": 2.0, "clip": 1.0, "hop_grad_norms": []}]})
+    with pytest.raises(ValueError):
+        C.ledger("t", {"kind": "training"}, {"steps": [{"loss": 1.0, "grad_norm": 2.0, "clip": 1.0, "hop_grad_norms": []}]})
+    C.ledger("t", {"kind": "training"}, {"steps": [{"loss": 1.0, "grad_norm": 2.0, "clip": 1.0, "hop_grad_norms": [{"hop": "h", "norm": 1.0, "finite": True}]}]})
     C.ledger("t", {"kind": "training"}, {"steps": [{"reason": "non-finite loss", "hop_grad_norms": []}]})  # a hard stop
     C.ledger("t", {"kind": "probe"}, {})  # other kinds are not training ledgers
 

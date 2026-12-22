@@ -57,3 +57,18 @@ def test_a_crash_keeps_what_the_run_wrote(ledger_dir):
     assert e["results"]["events"] == [{"event": "card-window-entered"}]
     assert e["config"]["cell"] == "80x3" and e["config"]["prompt"]["pinned_date"] == "2026-12-21"
     assert e["notes"]["status_before_crash"] == "in-progress"
+
+
+def test_untracked_ledgers_are_not_dirty_but_code_is(tmp_path, monkeypatch):
+    """git_dirty ignores ledger files under experiments/*/results (records, not code) at any depth; the pattern without
+    /** matched none of them, so every run after the first was recorded dirty (stage 0 redesign, F-20)."""
+    import subprocess
+    run = lambda *a: subprocess.run(["git", "-C", str(tmp_path), *a], check=True, capture_output=True)
+    run("init", "-q"); run("config", "user.email", "t@t"); run("config", "user.name", "t")
+    (tmp_path / "code.py").write_text("x = 1\n"); run("add", "."); run("commit", "-qm", "c")
+    monkeypatch.setattr(C, "REPO", tmp_path)
+    ledger = tmp_path / "experiments" / "rung1_5r_recursion" / "results" / "spike" / "r-1.json"
+    ledger.parent.mkdir(parents=True); ledger.write_text("{}")
+    assert C.git_dirty() is False
+    (tmp_path / "code.py").write_text("x = 2\n")
+    assert C.git_dirty() is True

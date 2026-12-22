@@ -93,3 +93,65 @@ With an additive receiver, identity-mapped thoughts still occupy positions in R'
   - The spike's own prompt builders use it.
 - **Spike runs before this ruling are unpinned.** Their numbers belong to the day they ran: Dec 21 for round 1, Dec 22 for round 2.
 
+
+## 9. Training stabilizer (ruled by the architect on PR 6, 2026-12-22)
+
+**Ruling:** §1 training uses three things:
+- global gradient-norm clipping on the link parameters;
+- a per-hop gradient-norm log in every training ledger;
+- a hard stop on the first non-finite loss or gradient, recorded and never skipped silently.
+
+The reason is F-17: the latent loop is chaotic in fp32 at the training cells.
+
+**Implementation:** `experiments/rung1_5r_recursion/stabilizer.py`. Every training episode goes through `backward(loss, links, HopNorms(capture_tap))`.
+
+- **Clipping, per episode.** The episode's link gradient is clipped to global L2 norm `CLIP`, then added to `p.grad`. With accumulation 4 (§5), an optimizer step adds four clipped episode gradients.
+  - Why per episode and not per optimizer step: the chaos is per episode, so a single burst inside an accumulated batch would otherwise set that step's direction.
+  - This is a choice within the ruling; per optimizer step is the alternative.
+- **`CLIP = 1.0`.** The CPU fp32 link-gradient norms measured at the training cells are all far above it:
+  - at identity, where §1 starts: 2.0–4.0×10⁴ at (12, 1) (`s0-redesign-20261222T090546098Z`) and 1.8–2.3×10⁵ at (40, 3) (`…091635748Z`), across B70-sized weight-jitter seeds;
+  - 10⁻³ off identity at (40, 3): 3×10⁵ to 10¹² (FEEDBACK, Stage 0).
+  - So the clip is always active, and every episode adds a gradient of norm 1. The step size comes from AdamW's learning rate and moments, never from an episode's magnitude. The magnitude is the part one ulp of rounding changes by up to 10⁴×.
+  - Under AdamW a constant scale changes nothing. What clipping removes is a burst inflating the second moment for thousands of steps.
+  - Clipping does not fix the direction. Whether the direction is reproducible is measured separately (FEEDBACK, Stage 0 redesign, C).
+- **Per-hop log.** `HopNorms` is a tap that forwards to the capture tap. It records the L2 norm of the gradient at every latent hop, in backward order. It goes into each step record as `hop_grad_norms`, beside `grad_norm` (before clipping), `clip` and `clip_factor`.
+  - `common.ledger` refuses a ledger whose config kind is `training` if any step record lacks them.
+- **Hard stop.** On a non-finite loss, link gradient or hop gradient, `backward` raises `NonFiniteStop` before anything is accumulated. The exception carries the step record: the reason, the parameters or hops affected, and the hop log.
+  - The caller writes that record to the ledger with status `stopped-nonfinite` and stops.
+  - A non-finite step is never skipped and never zeroed.
+- **Tests:**
+  - `tests/test_stabilizer.py` runs on a tiny Granite through the real `rounds.episode`. It covers clipping, accumulation, the hop log, forwarding to the capture tap, all three stop reasons, and the ledger guard. Every guard was mutation-tested.
+  - The same file holds a smoke test on the real model at (12, 1): a few clipped AdamW steps must stay finite. It runs only with `SYN_REAL_MODEL=1`. Its CPU run is `spike/s1_smoke.py` (FEEDBACK, Stage 0 redesign).
+
+## 10. Training windows and the card watchdog (architect, PR 6, 2026-12-22)
+
+furnace777's card watchdog (FUR-WO-1134, PR 200) brings the resident model back when a long window overruns, stops beating, or loses its process. A ClearSynapse training window must let the watchdog see it.
+
+`spike/card_window.Window(..., training=True, max_s=..., heartbeat_s=...)` refuses, with a message and before anything is taken, unless all of these hold:
+
+1. **Its own limits.** It passes its own `max_s` and `heartbeat_s` to `evalrun.Card`, never evalrun's 4-hour default.
+   - Both must be finite seconds above 0, with `heartbeat_s` below `max_s`.
+   - The training loop calls `Window.beat()` at least every `heartbeat_s`, at least once per optimizer step.
+   - A late beat is recorded as an event. The watchdog acts after 3 × `heartbeat_s` without one.
+2. **A post-merge copy.** It runs from a furnace777 copy taken after PR 200 merged. The copy's `evalrun` must have `lease_write` and `beat`, and its `Card` must take `max_s` and `heartbeat_s`. An older copy is refused.
+   - **Until PR 200 merges and a new read-only export is taken, no training window can open.** The round 2 and stage 0 export (`c705ab3`) predates it.
+3. **No invisible processes.** Every process below the window's process (children and grandchildren) must be one of two kinds:
+   - a child the window started through `Window.spawn`, matched by pid and start time, so a reused pid does not count;
+   - a process that holds the GPU lock's fd.
+   - `Window.spawn` works only inside the card window and from the main thread. It sets `PR_SET_PDEATHSIG`, as evalrun's own server does. It also gives the child its own process group and passes it the lock's fd, which the child's own children inherit. The watchdog therefore sees the lock held while any of them lives.
+   - This is checked before anything is taken and at every beat. A process that fails it ends the window, and the restore runs as on any error. Zombies are ignored, since they hold no GPU memory.
+   - **Before the card is released, every descendant is ended**, because `Card.__exit__` starts the unit. Spawned process groups get TERM, then KILL after 10 s; anything left is killed by pid.
+   - Why: the watchdog cannot see a process that does neither, and would start the model beside it.
+4. **Other refusals:**
+   - the in-process deadline must fall before `max_s`;
+   - the `evalrun` loaded must be the file inside the given copy.
+   - In a rehearsal (no card, no lease), `beat()` never touches the shared heartbeat file.
+
+Tests are in `tests/test_card_window.py`:
+- with fakes: each refusal, the limits reaching `Card`, the beats, late beats (including the tail before the window ends), stray, fd-holding, spawned and reused-pid children, a child that appears mid-window, and the end of every child before the card is released;
+- on real processes:
+  - a `PR_SET_PDEATHSIG` child dies when its parent is SIGKILLed;
+  - `descendants` sees a grandchild and skips a zombie;
+  - a spawned shell's grandchild inherits the lock's fd, passes the check, and is gone once the window ends its group.
+
+Every guard was mutation-tested.

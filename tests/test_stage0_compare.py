@@ -60,6 +60,15 @@ def test_nonfinite_spread_gives_no_bar():
     assert verdict({"grad:w": m["grad:w"]}, {"grad:w": t["a"]})["grad:w"] == "uninformative"
 
 
+def test_nonfinite_and_tag_mismatch_fail_even_without_a_bar():
+    unin = {"grad:w": {"rel_l2_max": None, "cosine_min": None, "informative": False},
+            "hop_maxima": {"rel_l2_max": None, "cosine_min": None, "informative": False}}
+    nan = compare(res(g=(1.0, float("inf"), 3.0)), res())
+    assert verdict(nan, unin)["grad:w"] == "FAIL (non-finite)"
+    tags = compare(res(hops={"h:a": 1.0, "h:c": 2.0}), res())
+    assert verdict(tags, unin)["hop_maxima"] == "FAIL (hop tags differ)"
+
+
 def test_threshold_scales_with_spread_and_caps_informative():
     t = threshold({"x": {"rel_l2": 1e-3}, "y": {"rel_l2": 0.02}})
     assert math.isclose(t["x"]["rel_l2_max"], 1e-2) and t["x"]["cosine_min"] == 0.999 and t["x"]["informative"]

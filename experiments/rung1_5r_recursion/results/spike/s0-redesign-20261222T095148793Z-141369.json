@@ -1,0 +1,63 @@
+{
+  "run_id": "s0-redesign-20261222T095148793Z-141369",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "0cdac0bbb3c1ce24ecb5b9551c48227e2e54cc0a",
+  "git_dirty_at_start": true,
+  "code_sha256": "d313147a7a444eb4d9994a6e9b7903d4a6657487b88d0b7ca6cf2b67e3abb9c9",
+  "argv": [
+    "s0_redesign.py",
+    "steps",
+    "--cell",
+    "40x3",
+    "--variants",
+    "seed:3"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T09:51:48.793471+00:00",
+  "written_at_utc": "2026-12-22T09:55:32.040088+00:00",
+  "status": "completed",
+  "seeds": {},
+  "config": {
+    "cell": "40x3",
+    "variants": "seed:3",
+    "sigma": 5e-07,
+    "attn": "eager_decomposed",
+    "dtype": "fp32",
+    "device": "cpu",
+    "threads": 16,
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {
+    "steps": 249,
+    "secs": 209.0,
+    "artifacts": [
+      "steppass-40x3-seed3.pt"
+    ],
+    "worst_rel": {
+      "seed:3": 7.454642031768491e-05
+    }
+  },
+  "notes": null
+}

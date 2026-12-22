@@ -115,12 +115,12 @@ def verdict(m, thr):
     rows = {}
     for k, th in thr.items():
         v = m[k]
-        if not th["informative"]:
-            rows[k] = "uninformative"
-        elif k == "hop_maxima" and not m.get("_hop_tags_match", True):
+        if k == "hop_maxima" and not m.get("_hop_tags_match", True):  # a missing tag is also a NaN: name the cause
             rows[k] = "FAIL (hop tags differ)"
-        elif not v["finite"]:
+        elif not v["finite"]:  # before the bar: a non-finite device tensor fails whatever its bar (inf: the B70 bug's signature)
             rows[k] = "FAIL (non-finite)"
+        elif not th["informative"]:
+            rows[k] = "uninformative"
         elif v.get("reference_finite") is False:
             rows[k] = "uninformative (reference non-finite)"
         elif v.get("zero_reference") and v["rel_l2"] == 0:

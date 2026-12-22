@@ -11,8 +11,9 @@ goes through `backward()`. It does three things:
    p.grad. Per episode, not per optimizer step: the chaos is per episode (F-17), and one burst inside an accumulated
    batch of 4 would otherwise set that whole step's direction.
 
-CLIP = 1.0 is far below every link-gradient norm measured on CPU at the training cells. At identity (where training
-starts) the global norm is about 3e3 at (12, 1) and 9e4 at (40, 3); 1e-3 off identity at (40, 3) it is 3e5 to 1e12.
+CLIP = 1.0 is far below every link-gradient norm measured on CPU in fp32 at the training cells. At identity (where
+training starts) the global norm is 2.0e4-4.0e4 at (12, 1) and 1.8e5-2.3e5 at (40, 3) across B70-sized jitter seeds
+(ledgers s0-redesign-20261222T090546098Z, ...091635748Z); 1e-3 off identity at (40, 3) it ran from 3e5 to 1e12.
 So the clip is always active, and every episode adds a unit-norm gradient. The step size is then set by AdamW's
 learning rate and moments, never by an episode's gradient magnitude, which is the part that one-ulp rounding changes by
 up to 10^4x; the direction is what survives (FEEDBACK, Stage 0). Under AdamW this costs nothing at a steady norm,
@@ -54,7 +55,7 @@ def backward(loss, links, hops, clip=CLIP):
     """One episode's backward. Raises NonFiniteStop on any non-finite value. Otherwise it adds the episode's link
     gradient, clipped to global L2 norm `clip`, to p.grad, and returns the step record."""
     named = [(n, p) for n, p in links.named_parameters() if p.requires_grad]
-    rec = {"loss": float(loss.detach()), "clip": clip, "hop_grad_norms": hops.log}
+    rec = {"loss": float(loss.detach()), "clip": clip, "hop_grad_norms": hops.log}  # the log fills during autograd.grad
     if not math.isfinite(rec["loss"]):
         raise NonFiniteStop({**rec, "reason": "non-finite loss"})
     grads = torch.autograd.grad(loss, [p for _, p in named], allow_unused=True)
@@ -69,6 +70,7 @@ def backward(loss, links, hops, clip=CLIP):
         for g, (_, p) in zip(grads, named):
             p.grad = g * k if p.grad is None else p.grad + g * k
     rec.update(grad_norm=norm, clip_factor=k, clipped=k < 1.0)
+    hops.log = []  # one episode's log per record: a reused tap starts empty
     return rec
 
 
@@ -86,3 +88,5 @@ def check_training_results(results):
         missing = [k for k in need if k not in s]
         if missing:
             raise ValueError(f"training step record lacks {missing}")
+        if "reason" not in s and not s["hop_grad_norms"]:
+            raise ValueError("a completed training step logged no hop gradient (every trained cell has m > 0)")
