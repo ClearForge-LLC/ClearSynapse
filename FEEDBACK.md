@@ -1471,6 +1471,19 @@ The ledger holds the losses. I computed the cosines afterwards from the run's sa
 - **What counts as collapsed.** Growth perturbs the first thought's link output. My proposed reading: if the relative difference at the last hop is more than 100 times below the first hop's, the chain ignores its thought. I'd call that collapsed links, not agreement. I'd also check the stored decode texts for being identical across items. Growth gives no verdict, and this reading is not in the code.
 - **Time.** About 20 minutes for the three trajectories, about 3 minutes per probe at 2 states, and a few minutes for growth: about 35–40 minutes in all, one 16-thread job at a time.
 
+### The architect's review of `817a97c` (PASS) and the rulings, committed before any replicate ran
+
+1. **Rule 1 is unchanged.** `astop` also reports, for information only, each replicate's step-20 held-out mean and their SD.
+2. **Rule 4 is evaluated on a new decode set:** `synth_items(3, 32)`.
+   - The code asserts that no question in it appears among the training items (`synth_items(1, 20)`) or the held-out items (`synth_items(2, 4)`).
+   - Every completed `traj` decodes the 32 (`decode32`) as well as the 4 (`decode`), and stores the decoded texts.
+   - Rule 4 stops if, in any replicate, the trained links get no more of the 32 right than the start links.
+   - Note: the 32 include one question twice, so there are 31 distinct questions. It is the set as ruled.
+3. **Rule 5, links that ignore their thought.** Read from the growth ledgers: stop if, in any replicate, the step-20 state's last-hop relative difference is more than 100 times below its first hop's. As always, a missing or non-finite value is a stop. `astop` also reports, without stopping, the largest group of identical decoded texts among the 32, and how many are distinct.
+4. **`astop` asserts the setup.** Every replicate must be (12, 1), AdamW, lr 5×10⁻⁴, 20 steps (`traj` now records `opt` and `lr` explicitly). Each replicate's step-20 state file must be named by sha256 in exactly one growth row.
+
+**Tests:** 170 passed, 2 skipped. Mutants for rule 5 (`last × 100 < first` → `last < first`) and rule 4 again (now on the 32): both killed.
+
 ## Commit ids after the rebase
 
 Round 2 was built on `f1809f3` and rebased onto main `492cbeb` (PR 4's squash) before parking. The rebase changed no file of round 2; the only tree difference is main's own WO text. The ledgers' `git_sha_at_start` names the pre-rebase commits, which are not on the remote. Their `code_sha256` is content-based and unchanged: `e5f997e…` is the code of `89b0613` (was `2d01146`). Old to new:

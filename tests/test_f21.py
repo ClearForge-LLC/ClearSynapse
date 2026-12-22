@@ -176,7 +176,7 @@ def test_the_jitter_only_spread_is_the_useful_ledgers_three_held_out_means():
 def rep(seed, **kw):
     good = {"seed": seed, "status": "completed", "params_finite": True, "held_out_20": 1.3 + 0.1 * seed, "probe_finite": True,
             "cos_10": {"r_in": {"cos_median": 0.999}, "r_out_sr": {"cos_median": 0.98}, "r_out_rs": None},
-            "decode_trained": 3, "decode_start": 1}
+            "decode_trained": 12, "decode_start": 3, "growth_20": {"first_hop_rel": 1e-5, "last_hop_rel": 2e-6}}
     return good | kw
 
 
@@ -213,7 +213,7 @@ def test_stop_rule_3_any_non_finite():
 
 
 def test_stop_rule_4_decode_no_better_than_identity():
-    assert verdict([rep(0), rep(1, decode_trained=1, decode_start=1), rep(2)]) == ("stop", ["4_decode_no_better_than_identity"])
+    assert verdict([rep(0), rep(1, decode_trained=3, decode_start=3), rep(2)]) == ("stop", ["4_decode_no_better_than_identity"])
     assert verdict([rep(0), rep(1), rep(2, decode_trained=0, decode_start=1)])[1] == ["4_decode_no_better_than_identity"]
     assert verdict([rep(0), rep(1), rep(2, decode_trained=None)])[1] == ["4_decode_no_better_than_identity"]
 
@@ -223,16 +223,45 @@ def test_fewer_than_three_replicates_is_a_stop():
 
 
 def test_replicate_inputs_read_the_ledgers():
-    traj = {"run_id": "t", "config": {"jitter_seed": 1, "tag": "12x1-adamw-0.0005-n20-j1"},
+    traj = {"run_id": "t", "config": {"jitter_seed": 1, "tag": "12x1-adamw-0.0005-n20-j1", "cell": "12x1", "opt": "adamw", "lr": 5e-4, "steps": 20},
             "results": {"status": "completed", "params_finite": True, "evals": [{"step": 0, "held_out_loss_mean": 8.5}, {"step": 20, "held_out_loss_mean": 1.4}],
-                        "decode": {"trained": [{"correct": True}, {"correct": True}, {"correct": False}], "start": [{"correct": False}] * 3}}}
+                        "decode": {"trained": [{"correct": False, "text": "1"}] * 4, "start": [{"correct": False, "text": "1"}] * 4},
+                        "decode32": {"trained": [{"correct": True, "text": "7"}, {"correct": True, "text": "8"}, {"correct": False, "text": "7"}],
+                                     "start": [{"correct": False, "text": "0"}] * 3}}}
     ag = {"r_in": {"cos_median": 0.99}, "r_out_sr": {"cos_median": 0.97}, "r_out_rs": None}
     probe = {"run_id": "p", "config": {"tag": "12x1-adamw-0.0005-n20-j1"},
              "results": {"states": [{"state": 10, "agreement": ag}, {"state": 20, "agreement": {"r_in": {"finite": False}}}]}}
-    x = f21.replicate_inputs(traj, probe)
+    g = {"first_hop_rel": 1e-5, "last_hop_rel": 1e-3}
+    x = f21.replicate_inputs(traj, probe, g)
     assert x == {"seed": 1, "status": "completed", "params_finite": True, "held_out_20": 1.4, "cos_10": ag, "probe_finite": False,
-                 "decode_trained": 2, "decode_start": 0}
+                 "decode_trained": 2, "decode_start": 0, "growth_20": g,  # rule 4 counts the 32-item decode, not the 4
+                 "identical_texts": {"trained": {"largest_identical_group": 2, "distinct": 2, "n": 3},
+                                     "start": {"largest_identical_group": 3, "distinct": 1, "n": 3}}}
+    for k, v in {"cell": "40x3", "opt": "sgd", "lr": 5e-5, "steps": 5}.items():  # option A's setup only
+        with pytest.raises(AssertionError):
+            f21.replicate_inputs({**traj, "config": {**traj["config"], k: v}}, probe, g)
     with pytest.raises(AssertionError):
         f21.replicate_inputs(traj, {**probe, "config": {"tag": "12x1-adamw-0.0005-n20-j2"}})
     with pytest.raises(AssertionError):
         f21.replicate_inputs({**traj, "config": {"jitter_seed": None, "tag": "12x1-adamw-0.0005-n20"}}, probe)
+
+
+def test_stop_rule_5_links_that_ignore_their_thought():
+    assert verdict([rep(0), rep(1, growth_20={"first_hop_rel": 1e-5, "last_hop_rel": 9e-8}), rep(2)]) == ("stop", ["5_links_ignore_their_thought"])
+    assert verdict([rep(0), rep(1, growth_20={"first_hop_rel": 1.0, "last_hop_rel": 0.01}), rep(2)]) == ("continue", [])  # exactly 100x: not more
+    assert verdict([rep(0), rep(1, growth_20={"first_hop_rel": 1e-5, "last_hop_rel": 0.0}), rep(2)])[1] == ["5_links_ignore_their_thought"]
+    assert verdict([rep(0), rep(1, growth_20=None), rep(2)])[1] == ["5_links_ignore_their_thought"]  # no growth row
+    assert verdict([rep(0), rep(1, growth_20={"first_hop_rel": math.nan, "last_hop_rel": 1e-5}), rep(2)])[1] == ["5_links_ignore_their_thought"]
+
+
+def test_the_decode_set_is_32_new_questions():
+    from common import synth_items
+    d = f21.decode_set(synth_items(1, 20), synth_items(2, 4))
+    assert len(d) == 32 and all(it["id"].startswith("s3-") for it in d)  # as ruled; one question repeats within it (31 distinct)
+    with pytest.raises(AssertionError, match="overlap"):
+        f21.decode_set(synth_items(3, 2), synth_items(2, 4))
+
+
+def test_identical_texts_counts_the_largest_group():
+    dec = [{"text": t} for t in ("5", "5", "5", "12", "7")]
+    assert f21.identical_texts(dec) == {"largest_identical_group": 3, "distinct": 3, "n": 5}
