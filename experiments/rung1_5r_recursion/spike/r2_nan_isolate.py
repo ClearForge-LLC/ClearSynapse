@@ -16,6 +16,7 @@ import argparse
 import gc
 import torch
 import common as C
+import xpu_attn  # noqa: F401 - registers "eager_decomposed"
 from rounds import Links, episode
 from q3_memory import MARGIN_GIB, calib_scale
 
@@ -37,12 +38,14 @@ class HopGrads:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--plan", required=True); ap.add_argument("--cell", default="40x3"); ap.add_argument("--name", default="")
-    ap.add_argument("--device", default="xpu"); ap.add_argument("--dtype", default="bf16")
+    ap.add_argument("--device", default="xpu"); ap.add_argument("--dtype", default="bf16"); ap.add_argument("--attn", default="")
     a = ap.parse_args()
     dev = a.device
     if dev == "xpu":
         free, total = torch.xpu.mem_get_info()  # before the model loads, as round 1
     tok, model = C.load(dev, a.dtype)
+    if a.attn:  # e.g. "eager": the base's attention without the SDPA kernels
+        model.set_attn_implementation(a.attn)
     if dev == "xpu":
         torch.xpu.set_per_process_memory_fraction((free - int(MARGIN_GIB * 2**30)) / total)
     items = C.synth_items(0, 8); it = items[1]
@@ -93,7 +96,7 @@ def main():
         print(rec, flush=True)
         steps.append(rec)
     C.ledger("r2-nan-isolate" + (f"-{a.name}" if a.name else ""), {"plan": a.plan, "cell": a.cell, "links": "identity (fresh per bwd)",
-             "mode": "ckpt", "dtype": a.dtype, "device": dev, "item": it["id"], "scale": scale}, {"steps": steps}, seeds={"items": 0, "torch": 0})
+             "mode": "ckpt", "dtype": a.dtype, "device": dev, "attn": model.config._attn_implementation, "item": it["id"], "scale": scale}, {"steps": steps}, seeds={"items": 0, "torch": 0})
 
 
 if __name__ == "__main__":

@@ -1,0 +1,42 @@
+{
+  "run_id": "r2-attn-repro-20261222T020359348Z-3480313",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "6aaeb374c8ba9341a5903c16f22873fa47029e25",
+  "git_dirty_at_start": true,
+  "code_sha256": "d1cc0db3308535f262afb5b0a81e89c62590a4a3b292abc6b0b91738bb9aae8c",
+  "argv": [
+    "r2_attn_repro.py"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T02:03:59.348616+00:00",
+  "written_at_utc": "2026-12-22T02:04:00.222036+00:00",
+  "status": "crashed",
+  "seeds": {},
+  "config": {
+    "argv": [
+      "r2_attn_repro.py"
+    ]
+  },
+  "results": {},
+  "notes": {
+    "error": "AttributeError: 'NoneType' object has no attribute 'float'",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/forge/ClearSynapse/experiments/rung1_5r_recursion/spike/common.py\", line 193, in guarded\n    return fn()\n  File \"/home/forge/ClearSynapse/experiments/rung1_5r_recursion/spike/r2_attn_repro.py\", line 39, in main\n    res[dev if dev != \"cpu\" or a.device == \"cpu\" and dt != torch.float32 else \"ref\"] = {n: x.grad.float().cpu() for n, x in t.items()}\n                                                                                           ^^^^^^^^^^^^\nAttributeError: 'NoneType' object has no attribute 'float'\n"
+  }
+}
