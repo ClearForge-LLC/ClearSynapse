@@ -1151,6 +1151,12 @@ Architect's GO for one window, after Scotty's okay at 14:59:55 UTC ("Run the 3-m
 - **Test:** `tests/test_cpu_only.py`. A fresh process first blocks torch's own way to the card: Level Zero discovery, the device count and the runtime's init. Then, with the variable set, it imports `common` and `s0_redesign` (so transformers' `masking_utils` too), writes a run record, and tries three card uses. The check: no `/dev/dri` handle in `/proc/self/fd` (0), `is_available()` False, the record says "not queried", and all three card uses raise the clear error. A second test checks that unset changes nothing.
 - **Mutant** (the guard switched off): killed. Its failure also answers what my earlier fix left open. Without the guard, importing transformers reaches Level Zero device discovery (`torch.xpu._device_count_zes`), the code that enumerates the card. So the old handles most likely came from there as well as from the record probe. That is an inference: no run was made to touch the card to confirm it.
 - **Which runs started with it.** From now on, every CPU-only queue and script I start sets the variable. The runner (`q.sh`) sets it, so every F-21 queue item that starts after this commit has it. Each run's record shows it under `env.CLEARSYNAPSE_DEVICE`, because the record keeps every `CLEARSYNAPSE_*` variable. The exact list is in the F-21 section when the study ends. The running study was not restarted.
+- **Three of my CPU processes asked for the card after the guard (2026-12-22, about 19:35Z).**
+  - These were a bare `pytest -q -x` and two `pytest --co` runs from the repo root, each with `CLEARSYNAPSE_DEVICE=cpu`. All three stopped at collection on the guard ("transformers was imported before common, so it has already asked for the card").
+  - Run from the root, pytest also collects the fenced `experiments/rung1_nl_vs_latent/test_a_v4.py`, which imports transformers before anything imports `common`. So transformers' import-time `torch.xpu.is_available()` ran unstubbed, in each process for a second or two.
+  - Whether a `/dev/dri` handle opened was not measured.
+  - The suite is `pytest tests` (as in every count in this file). From the root the guard stops the run, as designed.
+  - Separately, the F-21 checking agent read saved tensors with `CLEARSYNAPSE_DEVICE=cpu` set, but it imported only torch, not `common`, so the stub was not installed. Whether a plain `import torch` touches the card was not tested. That is the agent's own account.
 
 ## F-21: the reproducibility radius, candidate schedules, and whether the gradient is useful (CPU only, 2026-12-22)
 
@@ -1166,8 +1172,8 @@ Rules fixed before any result was read (in `f21.py` from `e81388a`, and in my no
 - **The question as asked: no schedule stays inside the radius long enough to move the loss.**
   - Every AdamW and SGD schedule fails the rule after its first or second step.
   - Even SGD at 1.4×10⁻⁴ per step does: after one step, at 1.4×10⁻⁴ from identity, 200 times inside the line's bracket, R_in's gradient already flips sign by seed. It flips at 19 of the 20 states.
-  - No small-step schedule clearly moved held-out loss beyond the jitter noise (about 0.9 on the four-item mean).
-    - The best end values are 1.6–2.1 below the start, about 2σ, and none moves monotonically.
+  - No small-step schedule clearly moved held-out loss beyond the jitter noise (about 1.0–1.2 on the four-item mean).
+    - The best end values are 1.6–2.1 below the start, about 1.3–2.1σ, and none moves monotonically.
     - That is a judgement on one path each, with four items.
   - So along a trajectory there is no usable radius: one step is enough to reach the failing states.
 - **What the failure is: R_in's gradient keeps its axis but loses its sign.**
@@ -1223,7 +1229,7 @@ The source is the line runs' saved gradients, identity + ε·N(0,1) with generat
 
 Each trajectory runs 20 steps on `synth_items(1, n)`, one clipped episode per step, from the clean model, with held-out loss every 5 steps. Its probe then takes every saved state and computes the link gradient on the stage 0 item, under the clean model and 3 jitter seeds (n = 4, 6 pairs).
 
-**Noise floor.** At identity, jitter alone moves the four held-out losses by a standard deviation of 1.15, 2.26, 0.11 and 2.58 (useful-step ledger). So their mean has a jitter spread of about 0.9.
+**Noise floor.** At identity, jitter alone moves the four held-out losses by a standard deviation of 1.15, 2.26, 0.11 and 2.58 (useful-step ledger). Measured directly, the four-item mean under the three models (clean, seeds 1 and 2) is 8.51, 8.19 and 6.22. That is a jitter spread of about 1.0 (population) to 1.2 (n − 1). It is larger than the 0.9 that independent items would give, because the items move together.
 
 | Schedule | First state below 0.9 (link, distance) | Held-out loss at steps 0 / 5 / 10 / 15 / 20 | Reproducible states after that | Ledgers (traj, probe) |
 |---|---|---|---|---|
@@ -1233,7 +1239,7 @@ Each trajectory runs 20 steps on `synth_items(1, n)`, one clipped episode per st
 | SGD lr = R/20 = 1.449×10⁻³ | both at step 1: R_in at 0.0014; r_out_sr at 6×10⁻⁶ (the clipped step goes almost all to R_in) | 8.51 / 8.72 / 7.13 / 5.58 / 7.74 | R_in flips by seed at 13 of 20 states | `…180200784Z-1152267`, `…180822097Z-1153957` |
 | SGD lr = 0.1·R/20 = 1.449×10⁻⁴ | both at step 1: R_in at 0.00014 | 8.51 / 7.78 / 8.17 / 7.50 / 7.89 | R_in flips by seed at 19 of 20 states | `…182844253Z-1158460`, `…183505902Z-1159907` |
 
-- **5×10⁻⁶ and 5×10⁻⁵, and both SGD steps**, end 0.6–2.1 below the start, but not monotonically. The larger SGD step dips to 5.58 at step 15 (about 3σ) and goes back to 7.74. The best end value (5×10⁻⁵: 6.39) is about 2.3σ below the start. With one path each and four items, I don't count any of them as moving the loss; that is a judgement, not a test.
+- **5×10⁻⁶ and 5×10⁻⁵, and both SGD steps**, end 0.6–2.1 below the start, but not monotonically. The larger SGD step dips to 5.58 at step 15 (about 2.5–3σ) and goes back to 7.74. The best end value (5×10⁻⁵: 6.39) is about 1.8–2.1σ below the start. With one path each and four items, I don't count any of them as moving the loss; that is a judgement, not a test.
 - **SGD barely leaves identity.** After 20 steps the larger step is 0.005 from identity and the smaller one 0.0005, against 20 × lr = 0.029 and 0.0029 if every step went the same way. The steps keep reversing, and the stage 0 item's loss jumps between 4.9 and 11.8 from one state to the next.
 - **5×10⁻⁴.** At steps 8–20 the four runs' gradients agree with cosine ≥ 0.99993 and a norm ratio of at most 1.03. Their losses differ only around the fourth or fifth decimal: the jitter is applied, and its effect does not grow along the chain.
   - It did not re-enter a failing state in the 13 probed states from step 8 to step 20.
@@ -1247,7 +1253,7 @@ Each trajectory runs 20 steps on `synth_items(1, n)`, one clipped episode per st
 - **(40, 3) at a small step (AdamW 5×10⁻⁶, 3 steps; added to cover note 4's (40, 3) trajectory).**
   - After step 1 (0.010 from identity), R_in is reproducible (median 1.000, no flips) and r_out_sr is not (median 0.46).
   - At step 2 (0.018) the gradient is non-finite for every run, and the trajectory stopped.
-  - So the (40, 3) trajectory radius is between 0.010 and 0.018, bounded by overflow rather than by sign flips. Held-out loss was read only at step 0 (8.50).
+  - So for R_in the (40, 3) trajectory radius is between 0.010 and 0.018, bounded by overflow rather than by sign flips. For r_out_sr it is below 0.0095: it already fails at step 1. Held-out loss was read only at step 0 (8.50).
   - Ledgers: `…185528213Z-1163783` (trajectory), `…190427463Z-1166021` (probe).
 
 ### 3. Is the steady gradient useful? (`f21-20261222T153111394Z-695173`)
@@ -1296,7 +1302,7 @@ The run perturbs the first inner-link output by δ = 10⁻⁴ (relative, in a fi
 
 End to end in float64, with every hard fp32 cast lifted (RoPE's cos and sin stay fp32-computed constants), for the reference and 3 jitter seeds at each σ. The table gives the median pairwise cosine of each link's gradient over those 4 runs (6 pairs).
 
-The ledger holds the losses. I computed the cosines afterwards from the run's saved gradients (in `~/clearsynapse-run/f21/`, outside git) with a scratch script that uses `f21.per_link`, so they are not in a ledger.
+The ledger holds the losses. I computed the cosines afterwards from the run's saved gradients (in `~/clearsynapse-run/f21/`, outside git), so they are not in a ledger. The script is saved beside the tensors as `~/clearsynapse-run/f21/fp64_cos.py`. It imports `f21`, so run it from `spike/` with `CLEARSYNAPSE_DEVICE=cpu`. Its first run predates that guard, so like every run before `e778434` it asked for the card.
 
 | ε | σ = 5×10⁻⁷ | σ = 6×10⁻⁸ | σ = 10⁻¹² |
 |---|---|---|---|
@@ -1331,7 +1337,7 @@ The ledger holds the losses. I computed the cosines afterwards from the run's sa
 **My pick: A, at (12, 1) only, starting with the three jittered CPU replicates and a decode check.** The one run that moved the loss left the failing states by step 8 and stayed reproducible through step 20; finding out whether that holds costs about 20 CPU-minutes. (40, 3) waits for B either way.
 
 **What says stop:** any of these ends A and moves to B.
-- The three jittered runs disagree on held-out loss at step 20 by more than the jitter-only spread (about 0.9).
+- The three jittered runs disagree on held-out loss at step 20 by more than the jitter-only spread (about 1.0–1.2).
 - Any run has not returned to a median seed cosine of 0.9 or above by step 10.
 - Any gradient is non-finite.
 - The trained links decode no better than identity on the held-out items.
@@ -1351,6 +1357,19 @@ The ledger holds the losses. I computed the cosines afterwards from the run's sa
   - `s0-redesign-20261222T113834394Z-558854`: dirty tree.
   - `s0-redesign-20261222T115951488Z-578361`: crashed, dirty tree.
   - The clean `s0-redesign-…T113305012Z`, `…T114652616Z`, `…T114809784Z` and `…T114956305Z` ledgers are line runs at `880568a` that the radius uses (section 1).
+
+### Gates (F-21 write-up)
+
+- **Adversarial pass.** A fresh agent checked every number, id, status and claim in this section against the ledgers.
+  - It found 9 wrong and 11 overstated claims, and about 95 that checked out.
+  - All of them were corrected before the commit: the pooled commits, the window of the growth mean, the training-item and truncated-gradient claims, the counts of reproducible states, and wording that was too strong.
+  - The corrected text was not checked again independently.
+  - A second review then corrected the noise floor (0.9 → 1.0–1.2) and the (40, 3) radius (R_in only).
+- **Reduction pass (diff, prose): nothing to remove · 0 duplicates removed · 0 dead paths · 1 duplicate kept, reported below.**
+  - The list of F-21 runs on the old record code is both here (section 7) and in the F-26 note above.
+  - That note is the record the architect asked for, so I left both. Whether to cut one is the architect's call.
+- **Mutation:** none. No guard was added or changed; this is FEEDBACK and ledgers only.
+- **Tests:** `pytest tests` with `CLEARSYNAPSE_DEVICE=cpu`: 153 passed, 2 skipped. No code changed since `e778434`. I did not rerun the unset count (154 passed, 1 skipped), because its "unset" test asks for the card.
 
 ## Commit ids after the rebase
 
