@@ -8,7 +8,7 @@
 
 One frozen Granite 3.3 2B (revision `707f574c`), two roles:
 
-- **Sender (S):** reads the full question in the Rung 1 CoT chat template (`build_prefill(..., "cot")`).
+- **Sender (S):** reads the full question in the Rung 1 CoT chat template (`build_prefill(..., "cot")`, with the date pinned: §8).
 - **Receiver (R):** reads the same template with every integer replaced by `some` (`mask_q`, as in June).
 
 The paper's agents are different models, each with its own links. Here both roles are one model, so they share one inner link (choice C1).

@@ -25,6 +25,8 @@ class _Pinned:
         self._tok, self._date = tok, date
 
     def __getattr__(self, name):
+        if name.startswith("_"):  # copy/pickle probe attributes before __init__ ran: no recursion through self._tok
+            raise AttributeError(name)
         return getattr(self._tok, name)
 
     def __call__(self, *a, **k):
@@ -34,12 +36,14 @@ class _Pinned:
         return self._tok.apply_chat_template(*a, strftime_now=self._date.strftime, **k)
 
 
-def pin(tok, date=PINNED_DATE):
-    return _Pinned(tok, date)
+def pin(tok):
+    """The tokenizer with PINNED_DATE given to its chat template. No date argument: every ledger records PINNED_DATE,
+    so nothing in the spike may build a prompt for another date."""
+    return _Pinned(tok, PINNED_DATE)
 
 
-def build_prefill_pinned(tok, q, mode, date=PINNED_DATE):
-    return build_prefill(pin(tok, date), q, mode)
+def build_prefill_pinned(tok, q, mode):
+    return build_prefill(pin(tok), q, mode)
 
 
 def provenance(tok):

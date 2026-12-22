@@ -29,7 +29,17 @@ def test_every_config_carries_the_pinned_date_and_template_hash(ledger_dir):
     assert p["pinned_date"] == "2026-12-21"
     if p.get("error"):
         pytest.skip(f"tokenizer unreadable here: {p['error']}")
-    assert len(p["chat_template_sha256"]) == 64
+    from transformers import AutoTokenizer
+    from clearsynapse import paths
+    tok = AutoTokenizer.from_pretrained(paths.model_id(), revision=paths.model_revision())
+    assert p == C.pinned_prefill.provenance(tok)
+
+
+def test_the_started_entry_carries_the_provenance_and_thread_count(ledger_dir):
+    C.start_run("t")
+    e = entry(ledger_dir)
+    assert e["status"] == "started" and e["config"]["prompt"]["pinned_date"] == "2026-12-21"
+    assert isinstance(e["env"]["torch_num_threads"], int)
 
 
 def test_a_crash_keeps_what_the_run_wrote(ledger_dir):

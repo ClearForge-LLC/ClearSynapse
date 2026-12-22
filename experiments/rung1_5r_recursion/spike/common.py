@@ -123,17 +123,19 @@ _RUN = {}  # set once by start_run(): run id, ledger path, provenance read BEFOR
 
 
 def _code_sha256():
-    """Hash of the code a run actually loaded (spike/*.py, run_spike.sh, rung1_5r_recursion/*.py, clearsynapse/*.py),
-    read at start."""
+    """Hash of the code a run actually loaded (spike/*.py, run_spike.sh, rung1_5r_recursion/*.py, the Rung 1 prompt
+    builder test_a_v4.py, clearsynapse/*.py), read at start."""
     h = hashlib.sha256()
     here = Path(__file__).parent
-    for f in sorted([*here.glob("*.py"), here / "run_spike.sh", *here.parent.glob("*.py"), *(REPO / "clearsynapse").glob("*.py")]):
+    prompt = REPO / "experiments" / "rung1_nl_vs_latent" / "test_a_v4.py"
+    for f in sorted([*here.glob("*.py"), here / "run_spike.sh", *here.parent.glob("*.py"), prompt, *(REPO / "clearsynapse").glob("*.py")]):
         h.update(f.name.encode()); h.update(f.read_bytes())
     return h.hexdigest()
 
 
 def _env():
     e = {k: v for k, v in os.environ.items() if k.startswith("CLEARSYNAPSE_") or k in ("OMP_NUM_THREADS", "HF_HUB_OFFLINE")}
+    e["torch_num_threads"] = torch.get_num_threads()  # CPU fp32 results depend on it (F-16), set or not
     try:
         if torch.xpu.is_available():
             pr = torch.xpu.get_device_properties(0)
@@ -160,7 +162,8 @@ def start_run(name):
     rid = f"{name}-{now.strftime('%Y%m%dT%H%M%S')}{now.microsecond // 1000:03d}Z-{os.getpid()}"
     _RUN.update(run_id=rid, path=RESULTS / f"{rid}.json", started_at_utc=now.isoformat(), git_sha=git_sha(), git_dirty=git_dirty(),
                 code_sha256=_code_sha256(), argv=sys.argv, env=_env())
-    _write({"status": "started", "notes": "if this is still 'started', the process died without reaching its final write"})
+    _write({"status": "started", "config": {"prompt": _prompt_provenance()},
+            "notes": "if this is still 'started', the process died without reaching its final write"})
     return rid
 
 
@@ -185,7 +188,7 @@ def _prompt_provenance():
         try:
             _PROMPT.update(pinned_prefill.provenance(AutoTokenizer.from_pretrained(paths.model_id(), revision=paths.model_revision())))
         except Exception as e:  # noqa: BLE001 - provenance must not cost the ledger entry
-            _PROMPT.update(pinned_date=pinned_prefill.PINNED_DATE.isoformat(), chat_template_sha256=None, error=f"{type(e).__name__}: {e}"[:300])
+            _PROMPT.update(pinned_prefill.provenance(None), error=f"{type(e).__name__}: {e}"[:300])
     return dict(_PROMPT)
 
 
