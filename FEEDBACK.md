@@ -742,9 +742,14 @@ Which code produced what:
 - **What changed between the two** on the path that produced those members:
   - `metric()` now flags a non-finite reference. No reference was non-finite: every (c) quantity got a finite bar.
   - Memory is freed between jittered reloads.
-  - Ledger fields were added.
-  - None of these changes alters a number.
+  - Ledger fields and the `verify` phase were added.
+  - The only branch that could change a number is `metric()`'s new one, which needs a non-finite reference (`git diff 0cdac0b c4573cc -- spike/s0_redesign.py`).
   - `verify` ties the phase 1 records (by hash) to the final code.
+- **After the evidence**, HEAD changed only `stabilizer.py` (docstring) and `card_window.py`, which no evidence run imports. `s0_redesign.py`, `s0_analysis.py`, `s1_smoke.py`, `r2_stage0.py` and `common.py` are byte-identical to code `65c397…`.
+- **Two ledgers are void:**
+  - `…092313492Z` is the (40, 3) ε = 10⁻³ cloud that was killed for memory after seed 4 (status "started"). Its seeds 0–4 were saved before the kill and feed (a); seeds 5–9 are `…095929332Z`.
+  - `…095851024Z` is the old-rule bars, which crashed and wrote nothing.
+- **Validation runs before the bars:** `…090001644Z` and `…090114462Z` ran `inject:copy` (registered, identical attention) before the bars existed. It is bitwise equal to the reference, so it carries no information about the bar. No error injection existed before the bars.
 
 ### Verdict, in short
 
@@ -754,13 +759,13 @@ Which code produced what:
   - It misses the 10⁻⁵ scale error, which reaches 0.83–0.90 of the bar. Its resolution is about 10× one step's B70-sized rounding.
 - **(b), end to end at (12, 1):**
   - **At ε = 10⁻³ it is uninformative.** The cell is chaotic there too: no tensor has a bar under 0.1.
-  - **At identity, only the loss has a bar.** The gradients are zero or spread 4–17× by rounding. On the loss it catches all three injections, including the 10⁻⁵ one that (c) misses: a systematic error compounds over 28 steps, and noise does not. The control passes, with 0 of 10 false alarms.
+  - **At identity, only the loss has a bar.** The gradients are zero, or differ between jitter seeds by up to 0.6–1.65 in relative L2. On the loss it catches all three injections, including the 10⁻⁵ one that (c) misses (observed; not explained). The control passes, with 0 of 10 false alarms.
   - It cannot see a fault that touches only the gradients.
 - **(a), the CPU-cloud check at (40, 3), is unusable.** Its envelope is 2.8×10⁸ wide with cosines down to −0.9998. It fails the control, and 5 of 9 honest members under leave-one-out. Its "catches" of the injections therefore mean nothing.
-- **Recommendation for the window Scotty is asked for:** (c) at (40, 3) and (12, 1), plus (b) at (12, 1) at identity. That is about 2 minutes of card time in all.
+- **Recommendation for the window Scotty is asked for:** (c) at (40, 3) and (12, 1), plus (b) at (12, 1) at identity, in one window. That is about 45 s of card time, plus the 20 s restore re-probe.
 - **C, the training signal:** truncation does not help.
-  - At identity, full backprop is already reproducible.
-  - Truncated gradients agree across seeds but point elsewhere: cosine about 0 with the full gradient.
+  - At identity, full backprop is reproducible at (40, 3), with seed cosines of at least 0.98 on every link. At (12, 1) it is reproducible in 9 of 10 jitter seeds, but seed 7 flips the sign of R_in's gradient (cosine −0.994).
+  - The truncated R_in gradient agrees across seeds but points elsewhere: cosine about 0 with the full gradient. The truncated R_out gradients keep more of the full one: 0.38–0.57 at (40, 3) K = 82, and 1.0 at (12, 1) K = 13, where the last 13 steps already hold R_out's only step.
   - At 10⁻³ off identity, neither full nor truncated backprop gives a stable direction.
 - **F-21, the stabilizer smoke:** finite, but three AdamW steps at §1's learning rate reach that unstable regime. **This needs a decision before any training.**
 
@@ -781,8 +786,8 @@ Which code produced what:
 
 **(b)'s bars**
 - Rule: 10 × the largest relative L2 over seeds 0–9. A tensor counts as "trivial" if it is zero in every run, and "uninformative" if a member is non-finite or the bar exceeds 0.1.
-- At ε = 10⁻³ (`…090842884Z`): every tensor is trivial or uninformative. The loss spread is 5.3×, the gradients 10³–10⁴×.
-- At identity (`…090546098Z` and `…101211763Z`): only the loss is informative, with a bar of 8.7×10⁻³.
+- At ε = 10⁻³ (`…090842884Z`): every tensor is trivial or uninformative. The largest seed difference is 0.53 relative on the loss and 475–1,360 relative on the gradients.
+- At identity (`…090546098Z` and `…101211763Z`): only the loss is informative. Its largest seed difference is 8.7×10⁻⁴, so the bar is 8.7×10⁻³. The W2 and W3 gradients differ by 0.60–1.65.
 
 ### B. Power: can each check fail?
 
@@ -815,9 +820,11 @@ Ledgers are `…104459611Z` to `…111603925Z`. Each length K was run as the ref
 | (40, 3), 10⁻³ | 4 / 16 / 41 / 82 / full | −0.12 / 0.01 / −0.15 / −0.09 / −1.00 (\|cos\| ≥ 0.98) | −0.07 / −0.09 / −0.09 / −0.10 / 1 | full: 0.55 | full: −0.002 |
 
 What the table shows:
-- **At identity, where §1 starts, full backprop is reproducible across rounding seeds.**
+- **At identity, where §1 starts, full backprop is mostly reproducible across rounding seeds.**
+  - At (40, 3), every one of 4 seeds against the reference: R_in ≥ 0.9998, R_out ≥ 0.98; norms 0.78–1.04 of the reference.
+  - At (12, 1), 10 seeds against the reference (`…090546098Z` and `…101211763Z`): R_in ≥ 0.9994 in 9, and **−0.994 in seed 7**; R_out (s→r) 0.81–0.9997; norms 0.61–1.41. The table's rows use only the reference and seeds 0–3.
 - **Truncation does not give a cleaner version of the same gradient; it gives a different one.**
-  - At identity, truncated gradients are consistent across seeds but nearly orthogonal to the full gradient.
+  - At identity, the truncated R_in gradient is consistent across seeds but nearly orthogonal to the full one. The R_out gradients keep more (vs full: 0.38 and 0.57 at (40, 3) K = 82).
   - At 10⁻³ off identity, truncation does not restore agreement. The cosines scatter around 0, and the norm ratios between seeds reach 10²⁵ at K = 82.
 - **At 10⁻³, the full R_in gradient keeps its axis but flips its sign between seeds** (F-17).
 - **The direction risk is therefore the distance from identity, not the backprop length.**
@@ -829,11 +836,11 @@ The B70's measured (40, 3) forward and backward time is 29.0 s. Card time here i
 
 | Check | One window |
 |---|---|
-| (c) at (12, 1), one device pass of 28 steps | about 23 s, plus 47 MB of recorded state |
-| (c) at (40, 3), 248 steps | about 41 s, plus 200 MB |
-| (b) at (12, 1), identity | about 23 s |
+| (c) at (12, 1), one device pass of 28 steps, as its own window | about 23 s, plus 47 MB of recorded state |
+| (c) at (40, 3), 248 steps, as its own window | about 41 s, plus 200 MB |
+| (b) at (12, 1), identity, as its own window | about 23 s |
 | (a) at (40, 3) | about 50 s (not recommended) |
-| **(c) at both cells and (b) in one window** | **about 1.5 minutes**, plus the 20 s restore re-probe |
+| **(c) at both cells and (b), in one window** (the 21 s overhead counted once: 21 + 1.7 + 19.7 + 2.5) | **about 45 s**, plus the 20 s restore re-probe |
 
 The one-step VJP on the B70 is not measured, and uploading the recorded state is not counted.
 
@@ -848,7 +855,7 @@ The one-step VJP on the B70 is not measured, and uploading the recorded state is
 
 **Smoke run** (`s1-smoke-20261222T112214032Z-538848`): (12, 1), identity links, AdamW at lr 5×10⁻⁴, 3 steps × 2 episodes.
 - Every loss, gradient, hop and parameter is finite.
-- Every episode was clipped. Before clipping, the global norm ran from 3.1×10⁴ to 4.9×10¹², and grew by step 1.
+- Every episode was clipped. Before clipping, the global norm ran from 3.1×10⁴ to 4.9×10¹². This cannot be read as growth with training: each episode is a different item, and at identity, in step 0, items s0-0 and s0-1 already differ by 10³× (3.0×10⁷ vs 3.1×10⁴).
 - Each step record has 25 hop norms.
 - **After 3 steps, each trained W2 is 1.5–2.0 from identity in Frobenius norm.** Stage 0's 10⁻³ perturbation is 2.05.
   - Adam moves every element about lr per step, whatever the clip.
@@ -911,9 +918,9 @@ Tests use fakes, plus real processes: the death signal, a grandchild inheriting 
 | # | Finding | Kind | Recommendation | Decision needed |
 |---|---|---|---|---|
 | F-20 | `common.git_dirty` excluded `experiments/*/results`, which matches no file under it, so untracked ledgers marked every run "dirty". Fixed (`results/**`), with a test | bug (provenance), fixed | The "dirty" flags on the phase 1 ledgers (code `d31314…`) are this bug; their code hash is exact | no |
-| F-21 | Three AdamW steps at §1's lr 5×10⁻⁴ move each W2 as far from identity as stage 0's 10⁻³ perturbation. There, C finds the link gradient's direction not reproducible across rounding (sign flips on R_in; R_out cosines down to −0.9). Clipping bounds size, not this | risk, for training | Before §1 trains: a much smaller learning rate or a warm-up, chosen by measuring the seed cosine along a short CPU trajectory. Or track the seed cosine during training and stop when it falls | **yes** |
+| F-21 | Three AdamW steps at §1's lr 5×10⁻⁴ move each W2 as far from identity as stage 0's 10⁻³ perturbation. There, C finds the link gradient's direction not reproducible across rounding (sign flips on R_in; R_out cosines down to −0.9). At identity it already flips R_in in 1 of 10 seeds at (12, 1). Clipping bounds size, not this. Measurement requested by the architect (to follow) | risk, for training | Before §1 trains: a much smaller learning rate or a warm-up, chosen by measuring the seed cosine along a short CPU trajectory. Or track the seed cosine during training and stop when it falls | **yes** |
 | F-22 | (a), the CPU-cloud distributional check, fails honest members 5 of 9 times at (40, 3), with an envelope 10⁸ wide | method | Drop (a). Use (c) at both cells plus (b) at (12, 1), identity | **yes** (the window is Scotty's) |
-| F-23 | (c) misses a 10⁻⁵ systematic error (0.83–0.90 of the bar), which (b) at identity catches through compounding. (b) sees only the loss | method | Run both. Neither alone covers forward-small and gradient-only faults | with F-22 |
+| F-23 | (c) misses a 10⁻⁵ systematic error (0.83–0.90 of the bar), which (b) at identity catches (loss 3.4× its bar; not explained). (b) sees only the loss | method | Run both. Neither alone covers forward-small and gradient-only faults | with F-22 |
 
 
 ## Commit ids after the rebase

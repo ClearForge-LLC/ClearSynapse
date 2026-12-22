@@ -109,8 +109,8 @@ The reason is F-17: the latent loop is chaotic in fp32 at the training cells.
   - Why per episode and not per optimizer step: the chaos is per episode, so a single burst inside an accumulated batch would otherwise set that step's direction.
   - This is a choice within the ruling; per optimizer step is the alternative.
 - **`CLIP = 1.0`.** The CPU fp32 link-gradient norms measured at the training cells are all far above it:
-  - at identity, where §1 starts, on the stage 0 item: 2.0–4.0×10⁴ at (12, 1) (`s0-redesign-20261222T090546098Z`) and 1.8–2.3×10⁵ at (40, 3) (`…091635748Z`), across B70-sized weight-jitter seeds;
-  - at identity on other items, and after the first steps: 3.1×10⁴ to 3.0×10⁷ at identity, then up to 4.9×10¹² within three steps (`s1-smoke-20261222T112214032Z-538848`);
+  - at identity, where §1 starts, on the stage 0 item: 1.9–4.4×10⁴ at (12, 1) (`s0-redesign-20261222T090546098Z`, `…101211763Z`; 10 seeds) and 1.8–2.3×10⁵ at (40, 3) (`…091635748Z`, `…101421396Z`), across B70-sized weight-jitter seeds;
+  - on other items: 3.0×10⁷ at identity on item s0-0, and up to 4.9×10¹² in the smoke run's later steps (`s1-smoke-20261222T112214032Z-538848`). Those steps are different items, so growth with training is not separated from the item;
   - 10⁻³ off identity at (40, 3): 3×10⁵ to 10¹² (FEEDBACK, Stage 0).
   - So the clip is always active, and every episode adds a gradient of norm 1. The step size comes from AdamW's learning rate and moments, never from an episode's magnitude. The magnitude is the part one ulp of rounding changes by up to 10⁴×.
   - Under AdamW a constant scale changes nothing. What clipping removes is a burst inflating the second moment for thousands of steps.
