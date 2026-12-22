@@ -1,0 +1,171 @@
+{
+  "run_id": "bgate-bstop-20261222T221235863Z-1340039",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "30ab2e2d2d9bce8f446f1802ec314e5be3272a17",
+  "git_dirty_at_start": false,
+  "code_sha256": "6d45cbd6c17664d8846076eac75a4415304ae684b017adc47e3efca0ca3d40e8",
+  "argv": [
+    "bgate.py",
+    "bstop",
+    "--decode",
+    "bgate-decode-20261222T213640386Z-1254513,bgate-decode-20261222T215215616Z-1261138",
+    "--wrong-ids",
+    "",
+    "--growth",
+    "bgate-growth-20261222T215306706Z-1287737,bgate-growth-20261222T215357670Z-1288286,bgate-growth-20261222T220208932Z-1288729,bgate-growth-20261222T221233216Z-1309125",
+    "--control",
+    "bgate-control-20261222T212112447Z-1254023"
+  ],
+  "env": {
+    "CLEARSYNAPSE_DEVICE": "cpu",
+    "ZE_AFFINITY_MASK": "99",
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "not queried: this run did not use the card"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T22:12:35.863472+00:00",
+  "written_at_utc": "2026-12-22T22:12:35.992390+00:00",
+  "status": "completed",
+  "seeds": {},
+  "config": {
+    "decode": "bgate-decode-20261222T213640386Z-1254513,bgate-decode-20261222T215215616Z-1261138",
+    "wrong": "",
+    "growth": "bgate-growth-20261222T215306706Z-1287737,bgate-growth-20261222T215357670Z-1288286,bgate-growth-20261222T220208932Z-1288729,bgate-growth-20261222T221233216Z-1309125",
+    "control": "bgate-control-20261222T212112447Z-1254023",
+    "gates": [
+      0.0,
+      0.001,
+      0.01,
+      0.1,
+      1.0
+    ],
+    "harm_free": 22,
+    "transmit": 2,
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {
+    "rules": {
+      "B1_harm": {
+        "stop": true,
+        "harm_free": [],
+        "full_counts": {
+          "0.001": 3,
+          "0.01": 9,
+          "0.1": 3,
+          "1.0": 1
+        },
+        "bar": 22
+      },
+      "B2_transmission": {
+        "stop": true,
+        "transmits": [],
+        "masked_counts": {
+          "0.001": 0,
+          "0.01": 0,
+          "0.1": 0,
+          "1.0": 0
+        },
+        "masked_false_hits": {
+          "0.001": 0,
+          "0.01": 0,
+          "0.1": 0,
+          "1.0": 0
+        },
+        "wrong_counts": {},
+        "wrong_missing": [],
+        "reading": "identity links, untrained: a stop shows nothing gets through BEFORE training, not that a trained gate could not"
+      },
+      "B3_growth": {
+        "stop": true,
+        "contracts": [],
+        "total_growth": {
+          "0.001": {
+            "12x1/full": 15428.625629941705,
+            "12x1/masked": 16902.53200586714,
+            "40x3/full": 8301.652260615148,
+            "40x3/masked": 17593.855987372997
+          },
+          "0.01": {
+            "12x1/full": 15859.94657550863,
+            "12x1/masked": 15611.533032180449,
+            "40x3/full": 15410.521562879387,
+            "40x3/masked": 16614.088537953936
+          },
+          "0.1": {
+            "12x1/full": 7288.41474336179,
+            "12x1/masked": 16022.099540683264,
+            "40x3/full": 14604.707863946738,
+            "40x3/masked": 17354.992407099762
+          },
+          "1.0": {
+            "12x1/full": 10345.859665092943,
+            "12x1/masked": 16649.06830573132,
+            "40x3/full": 9738.799636336822,
+            "40x3/masked": 15634.746885096798
+          }
+        }
+      },
+      "B4_non_finite": {
+        "stop": false
+      }
+    },
+    "passing": [],
+    "verdict": "stop",
+    "control": {
+      "full_gap0": {
+        "correct": 24,
+        "false_hits": 1,
+        "examples": [
+          "13",
+          "27",
+          "24"
+        ]
+      },
+      "full_gap24": {
+        "correct": 2,
+        "false_hits": 0,
+        "examples": [
+          "12",
+          "2023.\n27",
+          "2"
+        ]
+      },
+      "masked_gap0": {
+        "correct": 0,
+        "false_hits": 0,
+        "examples": [
+          "2",
+          "1 (initial apples) + x",
+          "10 (assuming Ed started with"
+        ]
+      },
+      "masked_gap24": {
+        "correct": 0,
+        "false_hits": 0,
+        "examples": [
+          "2",
+          "12345678",
+          "1"
+        ]
+      }
+    }
+  },
+  "notes": null
+}
