@@ -732,7 +732,7 @@ CPU fp32 at 16 threads, same inputs, changed only as stated, each compared again
 
 ## Stage 0 redesign and the stabilizer (CPU only, 2026-12-22)
 
-Architect notes 1–3 on PR 6. **No card window of any kind was opened, nothing was trained, and the resident model and the card were not touched.** Every job ran on CPU under `nice -n 19` in a capped scope (MemoryMax 32G, swap 0). The only connector used was S25 token minting, for the push.
+Architect notes 1–3 on PR 6. **No card window of any kind was opened, nothing was trained, and the resident model was not touched.** The card was not used for any computation, but it was not untouched: every run's record opened the card device (F-26, below). Every job ran on CPU under `nice -n 19` in a capped scope (MemoryMax 32G, swap 0). The only connector used was S25 token minting, for the push.
 
 Ledger ids below are `s0-redesign-20261222T<id>` in `experiments/rung1_5r_recursion/results/spike/`. Tensors are in `~/clearsynapse-run/stage0/redesign/`, not in git.
 
@@ -925,7 +925,7 @@ Tests use fakes, plus real processes: the death signal, a grandchild inheriting 
 
 ## The check window driver and planted errors outside attention (CPU only, 2026-12-22)
 
-Architect notes 5 (A) and 6 (the coordinator's review of `880568a`). **No card window of any kind was opened, nothing was trained, and the card and the resident model were not touched.** Every job ran on CPU under `nice -n 19` in a capped scope (MemoryMax 32G, swap 0). The supervisor was tested with fakes for the unit, the probes and the bench timer; the driver process, the GPU lock and the process group in those tests are real. The only connector used was S25 token minting, for the push.
+Architect notes 5 (A) and 6 (the coordinator's review of `880568a`). **No card window of any kind was opened, nothing was trained, and the resident model was not touched.** The card was not used for any computation, but it was not untouched: every run's record opened the card device (F-26, below). Every job ran on CPU under `nice -n 19` in a capped scope (MemoryMax 32G, swap 0). The supervisor was tested with fakes for the unit, the probes and the bench timer; the driver process, the GPU lock and the process group in those tests are real. The only connector used was S25 token minting, for the push.
 
 **The bars did not move.** `bars.json` is the file the power run used (SHA-256 `e95e7421…`, mtime 10:23:01Z, the bars ledger `…102253003Z`), and every judgement below checks that hash.
 
@@ -1114,6 +1114,34 @@ New test: `test_the_drivers_stop_counts_from_the_card_not_from_prepare`. It runs
 |---|---|---|---|---|
 | F-24 | (b) at identity misses an RMSNorm weight scaled by 1 + 10⁻³ (loss 0.018 of its bar), which (c) catches at both cells (293–367×). With F-23, (b) misses a norm scale and (c) misses a 10⁻⁵ attention scale | method (power) | Keep both in the window. Neither is redundant | with F-22 |
 | F-25 | The CPU's float64 grading of each step, while the card is held, is about 70 s of the 2.4 min window: more than the card's own compute | cost | Keep it on the CPU so the card does not grade itself. Overlap it with the next step's compute only if the card-off time matters more | **yes** (the window is Scotty's) |
+| F-26 | CPU-only runs opened the card device: every run record called `torch.xpu.is_available()` and `get_device_properties(0)`; the paused F-21 probe held 4 handles on `/dev/dri` during the window. The window's result is unaffected | correction | Fixed in the record code from the commit after `d522370`. Still open: transformers' import-time `is_available()` | **yes**: whether CPU runs should stub transformers' import-time probe |
+
+## The check window (2026-12-22, 15:11 UTC) and a correction: CPU runs opened the card device
+
+### The window
+
+Architect's GO for one window, after Scotty's okay at 14:59:55 UTC ("Run the 3-minute check"). It ran once, at the reviewed head `e81388a`, from a detached worktree, under `s0_supervise.py`. The F-21 queue was paused (SIGSTOP) from 15:11:02.9Z and resumed (SIGCONT) at 15:14:29.3Z. The coordinator has checked and accepted it.
+
+| | |
+|---|---|
+| Supervisor | exit 0, status `completed`, not capped, driver exit 0 after 182.0 s |
+| Unit stopped | 15:11:19.6Z |
+| Unit active again | 15:13:45Z, about 146 s (2.4 min) off |
+| On the card | 130 s: model to the card 1.4 s, c-12x1 10.8 s, b-12x1 5.8 s, c-40x3 107.7 s |
+| Restore probes | the window's own at 15:14:05.660Z, then the supervisor's at 15:14:26.760Z; both: unit active, /health 200 ok, /v1/models 401, confirmed |
+| Verdicts | c-12x1 pass ×2 (134 judged, 0 failing); b-12x1 pass ×2 (loss rel 8.7×10⁻⁵ and 1.2×10⁻⁴ against a bar of 8.66×10⁻³); c-40x3 pass ×2 (1,234 judged, 0 failing). Nothing reads "not run" |
+| Card repeat (pass 2 against pass 1) | (c): at most 4.7×10⁻⁶ (`out_h`), 1.25× the CPU jitter. (b): R_in.w2's gradient differs by 0.41 between passes, a row the CPU jitter already rates uninformative |
+| Ledgers | `s0-supervise-20261222T151104537Z-680134`, `s0-window-20261222T151106344Z-680275` (the window), `s0-window-20261222T151447162Z-684505` (the judge); all clean at `e81388a` |
+
+### F-26: the CPU runs opened the card device
+
+**I claimed above that the card was "not touched" by the CPU-only work. That was wrong.** Every run record (`common._env`, from the start of SYN-WO-1000) called `torch.xpu.is_available()` and `torch.xpu.get_device_properties(0)`. That includes every CPU-only run. During the window, the paused F-21 probe process (pid 676649) held 4 handles on the card device (`/dev/dri`).
+
+- **It did not affect the window's result.** That process was stopped throughout, held no card memory the window needed, and computed nothing on the card. All six passes pass against the frozen bars, and the restore was confirmed twice.
+- **It is fixed from the commit after `d522370`** (the one that adds this section). A run's record now asks about the card only if the run has itself started the XPU runtime. It checks with `torch.xpu.is_initialized()`, which reads a Python flag and opens nothing. A CPU-only record now says `"xpu_device": "not queried: this run did not use the card"`.
+- **Test:** `test_a_cpu_only_run_record_never_touches_the_card` replaces `torch.xpu` with an object that records any use but that flag, then writes a CPU run's record. A broad `except` in the record code cannot swallow the failure. A second test checks that a run that did use the card still names it. One mutant (probe whenever `is_available()`, the old condition) is killed: 2 tests fail.
+- **Which F-21 runs used the old code:** all of them up to this commit. That is every `f21-…` ledger from `…130058175Z` through the probe of the AdamW 5×10⁻⁴ trajectory (`…150652108Z-676649`), plus the line runs (`s0-redesign-…` from queue 1) and the radius phase. The runs that start after this commit use the fixed record: the useful-step test, the (40, 3) trajectory and its probe, and both SGD trajectories and their probes. The running study was not restarted.
+- **Not fixed, outside the record code: transformers also asks.** `transformers/masking_utils.py` (line 38) calls `torch.xpu.is_available()` when it is imported, in every run that loads the model. I found it with a CPU run in which every torch.xpu entry point was a stand-in that only logged its caller, so nothing reached the card. The record probe and this import were the only two calls into torch.xpu in a model load and forward. I have not established which of the two opened the 4 handles: finding out would mean touching the card again. To keep a CPU run off the card entirely, the run would have to declare itself CPU-only before transformers is imported, e.g. `CLEARSYNAPSE_DEVICE=cpu` making `common` stub `torch.xpu.is_available` to False. That patches torch for the whole process, so it is your call, not done here.
 
 ## Commit ids after the rebase
 

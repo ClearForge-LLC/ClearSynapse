@@ -137,13 +137,20 @@ def _code_sha256():
 def _env():
     e = {k: v for k, v in os.environ.items() if k.startswith("CLEARSYNAPSE_") or k in ("OMP_NUM_THREADS", "HF_HUB_OFFLINE")}
     e["torch_num_threads"] = torch.get_num_threads()  # CPU fp32 results depend on it (F-16), set or not
-    try:
-        if torch.xpu.is_available():
-            pr = torch.xpu.get_device_properties(0)
-            e["xpu_device"] = pr.name; e["xpu_driver_version"] = getattr(pr, "driver_version", None)
-    except Exception as x:  # noqa: BLE001
-        e["xpu_probe_error"] = str(x)
     return e
+
+
+def _xpu():
+    """The card's name and driver, only for a run that has itself started the XPU runtime. torch.xpu.is_initialized()
+    reads a Python flag and opens nothing, so a CPU-only run's record never touches the card. Until this change every
+    record probed torch.xpu.is_available() and get_device_properties(0), from every run, CPU or not (FEEDBACK F-26)."""
+    if not torch.xpu.is_initialized():
+        return {"xpu_device": "not queried: this run did not use the card"}
+    try:
+        pr = torch.xpu.get_device_properties(0)
+        return {"xpu_device": pr.name, "xpu_driver_version": getattr(pr, "driver_version", None)}
+    except Exception as x:  # noqa: BLE001
+        return {"xpu_probe_error": str(x)}
 
 
 def _clean(o):  # strict JSON: NaN/inf become strings
@@ -170,7 +177,7 @@ def start_run(name):
 
 def _write(fields):
     entry = {"run_id": _RUN["run_id"], "work_order": "SYN-WO-1000 spike", "git_sha_at_start": _RUN["git_sha"],
-             "git_dirty_at_start": _RUN["git_dirty"], "code_sha256": _RUN["code_sha256"], "argv": _RUN["argv"], "env": _RUN["env"],
+             "git_dirty_at_start": _RUN["git_dirty"], "code_sha256": _RUN["code_sha256"], "argv": _RUN["argv"], "env": {**_RUN["env"], **_xpu()},
              "model_id": paths.model_id(), "model_revision": paths.model_revision(), "packages": versions(),
              "started_at_utc": _RUN["started_at_utc"], "written_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(), **fields}
     tmp = _RUN["path"].with_suffix(".json.tmp")

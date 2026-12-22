@@ -72,3 +72,38 @@ def test_untracked_ledgers_are_not_dirty_but_code_is(tmp_path, monkeypatch):
     assert C.git_dirty() is False
     (tmp_path / "code.py").write_text("x = 2\n")
     assert C.git_dirty() is True
+
+
+class _PoisonXpu:
+    """torch.xpu for a CPU-only run: any use but the is_initialized flag (a Python boolean; it opens nothing) is
+    recorded, also when a broad except in the record code would swallow the error."""
+    def __init__(self, initialized=False, props=None):
+        self.touched, self._init, self._props = [], initialized, props
+
+    def is_initialized(self):
+        return self._init
+
+    def get_device_properties(self, i):
+        if not self._init:
+            self.touched.append("get_device_properties"); raise AssertionError("a CPU-only run queried the card")
+        return self._props
+
+    def __getattr__(self, name):
+        self.touched.append(name)
+        raise AssertionError(f"a CPU-only run's record touched torch.xpu.{name}")
+
+
+def test_a_cpu_only_run_record_never_touches_the_card(ledger_dir, monkeypatch):
+    xpu = _PoisonXpu(); monkeypatch.setattr(C.torch, "xpu", xpu)
+    C.start_run("t"); C.ledger("t", {"cell": "12x1"}, {"x": 1})
+    e = entry(ledger_dir)
+    assert xpu.touched == [] and e["status"] == "completed"
+    assert e["env"]["xpu_device"].startswith("not queried") and "xpu_probe_error" not in e["env"]
+
+
+def test_a_card_run_record_names_the_card(ledger_dir, monkeypatch):
+    props = type("P", (), {"name": "Intel(R) Graphics [0xe223]", "driver_version": "1.14"})()
+    xpu = _PoisonXpu(initialized=True, props=props); monkeypatch.setattr(C.torch, "xpu", xpu)
+    C.start_run("t"); C.ledger("t", {"cell": "12x1"}, {"x": 1})
+    e = entry(ledger_dir)
+    assert e["env"]["xpu_device"] == props.name and e["env"]["xpu_driver_version"] == "1.14" and xpu.touched == []
