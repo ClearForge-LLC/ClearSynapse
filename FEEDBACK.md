@@ -1551,6 +1551,55 @@ The ledger holds the losses. I computed the cosines afterwards from the run's sa
 
 **For the B plan:** the episode's training target is `" " + gold`, placed right after the `cot` prefill, which asks for reasoning first. The episode was trained toward an answer the prompt does not ask for, so the template is a variable B has to name.
 
+### The plain baseline after the one fix (`f21-20261222T210220381Z-1247156`, code b28ee50, `--mode direct`): 24 of 32, the bar met exactly
+
+| | 32 decode items | 4 held-out items |
+|---|---|---|
+| plain, full question, `direct` | **24** | 2 |
+| plain, masked question, `direct` | 0 | 0 |
+| plain, full question, `cot` (first result) | 1, a false hit | 0 |
+| the episode, start and trained links (`cot`, masked receiver), each replicate | 0 and 0 | 0 and 0 |
+
+- **No false hits.** No correct item's gold appears among its question's numbers.
+- Full question: "13", "27", "24" (golds 13, 27, 24).
+- Masked question: "2", "1 (initial apples) + x", "10 (assuming Ed started with".
+- **Decision 1 does not fire again:** 24 is not below 24. No new item set is built, and the one fix stands.
+- **The bar is met with no margin.** On the 4 held-out items the plain model gets 2. Rule 4's old 4-item decode could not have shown anything either way.
+
+### The B plan, for the architect's review. Nothing in it runs until it is reviewed
+
+**What the episode's receiver holds** (`rounds.episode`): the *masked* question's pinned prefill, then the sender's hand-off block, then its own m thoughts, each fed back as an input vector. It decodes from its last thought, on that cache. So:
+- **B's yardstick needs a ruling.** A gate at 0 that leaves the receiver as the plain model gives the plain *masked* score: 0 of 32. "No harm" against 0 is empty.
+- **"Keeping 24/32"** (decision 1) only has teeth for a receiver that holds the **full** question.
+- **Proposal: measure both receivers.**
+  - *Full receiver*, the "no harm" test: it must keep 24 of 32.
+  - *Masked receiver*, the transmission test: anything above 0 of 32 is information the chain carried.
+- **The template must match the baseline that met the bar: `direct`.** The episode so far used `cot`, while its training target was `" " + gold` straight after the prompt, an answer the `cot` prompt does not ask for.
+  - Proposal: every B decode uses `direct`, and `cot` is not run in B.
+
+**What "the zero-init gate" scales needs a ruling.** Two readings fit "1 is today's chain":
+1. **(proposed) An attention gate on the latent positions.** Each latent position the receiver holds (the hand-off block and its thoughts) gets the additive attention bias log g, in every layer, for every later query.
+   - g = 1 adds 0, so it is today's chain exactly.
+   - g = 0 adds −∞: the receiver cannot see the latents, and its decode is the plain decode exactly. RoPE is relative, so the shifted positions change nothing beyond rounding; a test asserts that.
+   - Between the two, the chain itself changes, because the receiver's thoughts see the hand-off only through the gate. So growth depends on g, as decision 3 needs.
+   - Cost: a custom attention mask through `Role.forward`, about 60 lines plus tests.
+2. **A gate on the links' residual branch,** R(x) = A x + g · W2 gelu(W1 x). At g = 0 the links are identity. This **fails "no harm" by construction**: the identity start links already decode 0 of 32 (option A, rule 4). I don't propose it.
+
+**Measurements, at g = 0, 10⁻³, 10⁻², 10⁻¹ and 1** (fixed in decision 2), with no training, the clean model and identity links, at (12, 1):
+- The decode of the 32 under `direct`, scored by `first_int`: correct count, three example texts, and the identical-text count. Both receivers.
+- Growth (decision 3): growth per step over the sender's first round in the linear window (as F-21), **and the total growth over the chain**, the last hop's relative difference over the first hop's. Both receivers.
+- **(40, 3): growth only,** at the same g values. B is the only option that reaches it.
+- Cost: about 8 s per decode at (12, 1), so 5 × 2 × 32 decodes is about 45 minutes. The growth runs take a few minutes each. One 16-thread job at a time, under the same guards.
+
+**Proposed stop rules, to be fixed in code before any run:**
+- **B1, harm:** at any g, the full receiver decodes fewer than 24 of 32. Report the largest g that keeps 24, and the number at each g.
+- **B2, no transmission:** at every g > 0, the masked receiver decodes 0 of 32. The chain carried nothing the receiver could use; in that case gate 0's "no harm" proves nothing (decision 2).
+- **B3, growth:** total growth over the chain above 1 at every g > 0, at (12, 1) or at (40, 3). The gate did not make the chain contract.
+- **B4, non-finite:** anything non-finite.
+- As in A, a rule that cannot be evaluated counts as a stop.
+
+**For the architect:** the receiver (both, as proposed?), the template (`direct`?), the gate's meaning (the attention gate?), and B1–B4.
+
 ## Commit ids after the rebase
 
 Round 2 was built on `f1809f3` and rebased onto main `492cbeb` (PR 4's squash) before parking. The rebase changed no file of round 2; the only tree difference is main's own WO text. The ledgers' `git_sha_at_start` names the pre-rebase commits, which are not on the remote. Their `code_sha256` is content-based and unchanged: `e5f997e…` is the code of `89b0613` (was `2d01146`). Old to new:
