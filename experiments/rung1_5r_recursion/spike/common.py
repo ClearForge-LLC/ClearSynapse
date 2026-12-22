@@ -69,12 +69,15 @@ def greedy(model, start_embeds, max_new, eos_id, past=None):
 
 
 def topk_shadow(tok, model):
-    """Capture's top-k shadow (architecture §5.1): last position through a CPU copy of the LM head, in the writer thread."""
+    """Capture's top-k shadow (architecture §5.1): each tensor's last position through a CPU copy of the LM head, in the
+    writer thread, batched: one GEMM per shard (F-8). Returns one 10-entry shadow per tensor."""
     W = model.lm_head.weight.detach().float().cpu(); ls = model.config.logits_scaling
+    words = {}
 
-    def fn(t):
-        p, i = torch.softmax((t.float().reshape(-1, t.shape[-1])[-1] @ W.T) / ls, -1).topk(10)
-        return [[tok.decode([int(k)]), round(float(v), 4)] for v, k in zip(p, i)]
+    def fn(ts):
+        x = torch.stack([t.float().reshape(-1, t.shape[-1])[-1] for t in ts])
+        P, I = torch.softmax((x @ W.T) / ls, -1).topk(10)
+        return [[[words.setdefault(int(k), tok.decode([int(k)])), round(float(v), 4)] for v, k in zip(p, i)] for p, i in zip(P, I)]
     return fn
 
 

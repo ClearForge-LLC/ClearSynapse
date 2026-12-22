@@ -13,6 +13,10 @@ Two KV strategies, numerically the same computation:
   naive : one HF DynamicCache per role; autograd keeps every step's full K/V (quadratic memory);
   ckpt  : per-step K/V chunks kept in a list; every forward is wrapped in torch.utils.checkpoint and
           rebuilds the cache from the chunks, so backward recomputes one step at a time (linear memory).
+          block=B > 0 (round 2, §10.3): every B steps a role's trailing per-step chunks are merged into one tensor
+          (an autograd cat, so gradients still reach every step), so a step passes about n/B + B tensors per layer
+          instead of n. A single growing tensor per prefix would be quadratic: each checkpointed step keeps its own
+          input alive, and every step's input would be a fresh full-length copy. block=0 is round 1's chunk lists.
 """
 import torch, torch.nn as nn, torch.nn.functional as F
 from torch.utils.checkpoint import checkpoint
@@ -51,8 +55,8 @@ class Links(nn.Module):
 
 
 class Role:
-    def __init__(self, name, model, mode):
-        self.name, self.model, self.mode = name, model, mode
+    def __init__(self, name, model, mode, block=0):
+        self.name, self.model, self.mode, self.block, self.loose = name, model, mode, block, 0
         self.L = model.config.num_hidden_layers
         self.cache = DynamicCache() if mode == "naive" else None
         self.k = [[] for _ in range(self.L)]; self.v = [[] for _ in range(self.L)]
@@ -86,15 +90,21 @@ class Role:
             h = out[0]
             for l in range(self.L):
                 self.k[l].append(out[1 + 2 * l]); self.v[l].append(out[2 + 2 * l])
+            self.loose = self.loose + 1 if self.length else 0  # the prompt prefill is already one tensor
+            if self.block and self.loose >= self.block:
+                for l in range(self.L):
+                    self.k[l][-self.loose:] = [torch.cat(self.k[l][-self.loose:], -2)]
+                    self.v[l][-self.loose:] = [torch.cat(self.v[l][-self.loose:], -2)]
+                self.loose = 0
         self.length += embeds.shape[1]
         return h
 
 
 def episode(model, links, full_ids, masked_ids, m, rounds, mode="ckpt", cap=None, task_id="", split="dev",
-            y_ids=None, decode_max=0, eos=None):
+            y_ids=None, decode_max=0, eos=None, block=0):
     """One Rung 1.5R episode. Returns dict(loss, logits_last, decoded_ids, hops)."""
     emb, dtype = model.get_input_embeddings(), model.dtype
-    S, R = Role("sender", model, mode), Role("receiver", model, mode)
+    S, R = Role("sender", model, mode, block), Role("receiver", model, mode, block)
     hops = 0
 
     def tap(t, kind, r, step, snd, rcv):
