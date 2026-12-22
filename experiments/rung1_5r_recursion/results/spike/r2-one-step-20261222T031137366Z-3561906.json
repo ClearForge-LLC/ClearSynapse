@@ -1,0 +1,226 @@
+{
+  "run_id": "r2-one-step-20261222T031137366Z-3561906",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "2d01146ad20c9ccdb612323e7efc2da0920da31b",
+  "git_dirty_at_start": true,
+  "code_sha256": "e5f997e86b243e78dc72307b7a33c452b95df37d83bbefdeb4771e4b7fb63230",
+  "argv": [
+    "r2_one_step.py"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "8",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T03:11:37.366592+00:00",
+  "written_at_utc": "2026-12-22T03:11:43.774406+00:00",
+  "status": "completed",
+  "seeds": {
+    "items": 0,
+    "torch": 0
+  },
+  "config": {
+    "device": "xpu",
+    "dtype": "bf16",
+    "cell": "40x3",
+    "step": "receiver, last round, last latent step",
+    "kv_grad": false,
+    "answer_forward": false,
+    "links": "identity",
+    "item": "s0-1",
+    "scale": 0.0013705843900374422
+  },
+  "results": {
+    "context_len": 330,
+    "h38_norm": 676.5830078125,
+    "loss": 4.365082740783691,
+    "grad_max_by_hidden_state_top_down": [
+      {
+        "index": 40,
+        "max_abs": 0.01904296875
+      },
+      {
+        "index": 39,
+        "max_abs": 0.1748046875
+      },
+      {
+        "index": 38,
+        "max_abs": 0.2275390625
+      },
+      {
+        "index": 37,
+        "max_abs": 0.2099609375
+      },
+      {
+        "index": 36,
+        "max_abs": 0.212890625
+      },
+      {
+        "index": 35,
+        "max_abs": 0.2275390625
+      },
+      {
+        "index": 34,
+        "max_abs": 0.28515625
+      },
+      {
+        "index": 33,
+        "max_abs": 0.3046875
+      },
+      {
+        "index": 32,
+        "max_abs": 0.34765625
+      },
+      {
+        "index": 31,
+        "max_abs": 0.267578125
+      },
+      {
+        "index": 30,
+        "max_abs": 0.26953125
+      },
+      {
+        "index": 29,
+        "max_abs": 0.3046875
+      },
+      {
+        "index": 28,
+        "max_abs": 0.384765625
+      },
+      {
+        "index": 27,
+        "max_abs": 0.380859375
+      },
+      {
+        "index": 26,
+        "max_abs": 0.3828125
+      },
+      {
+        "index": 25,
+        "max_abs": 0.390625
+      },
+      {
+        "index": 24,
+        "max_abs": 0.400390625
+      },
+      {
+        "index": 23,
+        "max_abs": 0.39453125
+      },
+      {
+        "index": 22,
+        "max_abs": 0.39453125
+      },
+      {
+        "index": 21,
+        "max_abs": 0.3984375
+      },
+      {
+        "index": 20,
+        "max_abs": 0.40625
+      },
+      {
+        "index": 19,
+        "max_abs": 0.412109375
+      },
+      {
+        "index": 18,
+        "max_abs": 0.458984375
+      },
+      {
+        "index": 17,
+        "max_abs": 0.474609375
+      },
+      {
+        "index": 16,
+        "max_abs": 0.53515625
+      },
+      {
+        "index": 15,
+        "max_abs": 0.55859375
+      },
+      {
+        "index": 14,
+        "max_abs": 0.56640625
+      },
+      {
+        "index": 13,
+        "max_abs": 0.6015625
+      },
+      {
+        "index": 12,
+        "max_abs": 0.62109375
+      },
+      {
+        "index": 11,
+        "max_abs": 0.60546875
+      },
+      {
+        "index": 10,
+        "max_abs": 0.640625
+      },
+      {
+        "index": 9,
+        "max_abs": 0.6484375
+      },
+      {
+        "index": 8,
+        "max_abs": 5.03125
+      },
+      {
+        "index": 7,
+        "max_abs": 0.6796875
+      },
+      {
+        "index": 6,
+        "max_abs": 0.6640625
+      },
+      {
+        "index": 5,
+        "max_abs": 0.65234375
+      },
+      {
+        "index": 4,
+        "max_abs": 0.640625
+      },
+      {
+        "index": 3,
+        "max_abs": 0.6171875
+      },
+      {
+        "index": 2,
+        "max_abs": 0.625
+      },
+      {
+        "index": 1,
+        "max_abs": 0.62109375
+      },
+      {
+        "index": 0,
+        "max_abs": 4.96875
+      }
+    ],
+    "grad_max_at_link_output_e": 59.5,
+    "grad_max_at_h38": 0.08154296875,
+    "kv_grad": false,
+    "answer_forward": false,
+    "answer_tokens": 3,
+    "grad_max_at_past_kv": null,
+    "past_kv_nonfinite": 0
+  },
+  "notes": null
+}

@@ -1,0 +1,82 @@
+{
+  "run_id": "r2-attn-forward-20261222T030318446Z-3560159",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "2d01146ad20c9ccdb612323e7efc2da0920da31b",
+  "git_dirty_at_start": true,
+  "code_sha256": "e5f997e86b243e78dc72307b7a33c452b95df37d83bbefdeb4771e4b7fb63230",
+  "argv": [
+    "r2_attn_forward.py"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "8",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T03:03:18.446829+00:00",
+  "written_at_utc": "2026-12-22T03:03:23.984940+00:00",
+  "status": "completed",
+  "seeds": {
+    "items": 0
+  },
+  "config": {
+    "device": "xpu",
+    "dtype": "bf16",
+    "reference": "cpu fp32 sdpa",
+    "items": "s0-0..s0-3, full prompt"
+  },
+  "results": {
+    "rows": [
+      {
+        "attn": "sdpa",
+        "input_requires_grad": false,
+        "max_rel_err": 0.024405496194958687,
+        "argmax_agree": "4/4"
+      },
+      {
+        "attn": "sdpa",
+        "input_requires_grad": true,
+        "max_rel_err": 0.010305037721991539,
+        "argmax_agree": "4/4"
+      },
+      {
+        "attn": "eager",
+        "input_requires_grad": false,
+        "max_rel_err": 0.008602016605436802,
+        "argmax_agree": "4/4"
+      },
+      {
+        "attn": "eager",
+        "input_requires_grad": true,
+        "max_rel_err": 0.008602016605436802,
+        "argmax_agree": "4/4"
+      },
+      {
+        "attn": "eager_decomposed",
+        "input_requires_grad": false,
+        "max_rel_err": 0.016277790069580078,
+        "argmax_agree": "4/4"
+      },
+      {
+        "attn": "eager_decomposed",
+        "input_requires_grad": true,
+        "max_rel_err": 0.016277790069580078,
+        "argmax_agree": "4/4"
+      }
+    ]
+  },
+  "notes": null
+}
