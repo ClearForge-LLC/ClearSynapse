@@ -71,6 +71,38 @@ def test_a_driver_that_finishes_is_not_touched_and_the_service_confirmed(box):
     assert "cap-reached" not in events(box) and "lock-taken" not in events(box) and not (box.tmp / "systemctl.log").exists()
 
 
+def test_a_capped_driver_with_the_unit_still_active_starts_nothing_and_leaves_the_timer(box):
+    (box.tmp / "unit").write_text("active\n")  # timer inactive before: the operator's choice, left alone
+    rc = SV.supervise(hung_driver(box.E.LOCK), box.E, cap_s=1, grace_s=1, lock_wait_s=5, health_wait_s=5, settle_s=0)
+    assert rc == 0 and "unit-already-active" in events(box) and not (box.tmp / "systemctl.log").exists()
+    assert not any(c[0] == "start" for c in box.calls) and box.ledgers[-1][0] == "capped-restored"
+
+
+def test_the_lock_is_waited_for_and_a_failed_unit_is_not_started(box):
+    holder = subprocess.Popen([PY, "-c", f"import fcntl, time; f = open({box.E.LOCK!r}, 'a'); fcntl.flock(f, fcntl.LOCK_EX); "
+                                         "print('holding', flush=True); time.sleep(1.5)"], stdout=subprocess.PIPE)
+    assert holder.stdout.readline().strip() == b"holding"
+    (box.tmp / "unit").write_text("failed\n")
+    rc = SV.supervise([PY, "-c", "pass"], box.E, cap_s=30, lock_wait_s=10, health_wait_s=1, settle_s=0)
+    holder.wait()
+    lt = [e for e in box.ledgers[-1][1]["events"] if e["event"] == "lock-taken"]
+    assert rc == 3 and lt and lt[0]["waited_s"] >= 1 and "UNIT-FAILED-NOT-STARTED" in events(box)
+    assert box.ledgers[-1][0] == "restore-refused-unit-failed" and not (box.tmp / "systemctl.log").exists()
+
+
+def test_a_driver_that_cannot_be_ended_gets_nothing_started(box, monkeypatch):
+    monkeypatch.setattr(SV, "group_alive", lambda pgid: True)  # as a process stuck in the kernel on a hung card
+    rc = SV.supervise([PY, "-c", "pass"], box.E, cap_s=30, gone_wait_s=1, health_wait_s=1, settle_s=0)
+    assert rc == 3 and box.ledgers[-1][0] == "driver-unkillable" and "lock-taken" not in events(box)
+    assert not (box.tmp / "systemctl.log").exists()
+
+
+def test_a_driver_that_failed_is_not_completed(box):
+    (box.tmp / "unit").write_text("active\n")
+    rc = SV.supervise([PY, "-c", "raise SystemExit(2)"], box.E, cap_s=30, health_wait_s=1, settle_s=0)
+    assert rc == 0 and box.ledgers[-1][0] == "driver-exit-2"
+
+
 def test_a_driver_that_left_the_unit_down_gets_it_started(box):
     rc = SV.supervise([PY, "-c", "pass"], box.E, cap_s=30, lock_wait_s=5, health_wait_s=5, settle_s=0)
     assert rc == 0 and "unit-started" in events(box) and box.ledgers[-1][0] == "completed"
@@ -95,3 +127,15 @@ def test_a_grandchild_in_the_drivers_group_is_ended_too(box):
     gc = int(pidf.read_text()); time.sleep(0.2)
     st = Path(f"/proc/{gc}/stat")
     assert not st.exists() or st.read_text().rsplit(")", 1)[1].split()[0] == "Z"
+
+
+def test_a_zombie_is_not_counted_as_alive():
+    live = subprocess.Popen(["sleep", "30"], start_new_session=True)
+    dead = subprocess.Popen([PY, "-c", "pass"], start_new_session=True)
+    try:
+        t0 = time.time()
+        while Path(f"/proc/{dead.pid}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z" and time.time() - t0 < 10:
+            time.sleep(0.05)
+        assert SV.group_alive(live.pid) and not SV.group_alive(dead.pid)  # dead is a zombie until waited for
+    finally:
+        live.kill(); live.wait(); dead.wait()

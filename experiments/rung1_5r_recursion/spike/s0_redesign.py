@@ -90,6 +90,7 @@ for _n, _f in INJECT.items():
 def _patched(mods, wrap):
     """Instance-level forward override of each module in mods, removed exactly on exit. No weight is touched, so a
     reference pass between two injected passes on the same model runs the unpatched model."""
+    assert not any("forward" in m.__dict__ for m in mods), "already patched: nesting would drop the outer patch on exit"
     for m in mods:
         m.forward = wrap(m, type(m).forward.__get__(m))
     try:

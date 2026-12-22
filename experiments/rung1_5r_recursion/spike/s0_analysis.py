@@ -221,8 +221,8 @@ def phase_judge(a):
             sp = steppass(cell, v); c = c_judge(bars["c"][cell], sp)
             first = next((s for s in sp if any(x["rel"] for x in s["m"].values())), None)
             c["first_differing_step"] = None if first is None else {"i": first["i"], "role": first["role"], "rel": {k: x["rel"] for k, x in first["m"].items()}}
-            c["max_rel_over_bar"] = max(x["rel"] / r["bar"][k] for r, s in zip(bars["c"][cell], sp) for k, x in s["m"].items()
-                                        if r["bar"][k] and fin(x["rel"]))
+            c["max_rel_over_bar"] = max((x["rel"] / r["bar"][k] for r, s in zip(bars["c"][cell], sp) for k, x in s["m"].items()
+                                         if r["bar"][k] and fin(x["rel"])), default=None)  # None: nothing finite to compare
             out[v][f"c_{cell}"] = c
     C.ledger("s0-redesign-judge", {"bars_file": "stage0/redesign/bars.json", "bars_sha256": hashlib.sha256(raw).hexdigest(),
                                    "variants": a.variants, "note": "bars frozen: judged against bars.json as written at 10:23:01Z"}, out)
