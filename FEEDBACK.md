@@ -2,6 +2,7 @@
 
 **Builder:** Claude Code (Opus 5.5) on Furnace as `forge`, 2026-12-21. **Branch:** `feat/syn-wo-1000-rung15r` off `89a7055`.
 **Cadence:** spike only (§0). §1 has not been started; it waits for ratification (§9).
+**Round 2 (§10, 2026-12-22):** see the section "Spike round 2" at the end. It supersedes round 1's F-1 cause and its compute estimate. Branch `feat/syn-wo-1000-round2`, stacked on `feat/syn-wo-1000-rung15r`.
 **Where the evidence is:**
 - every run's ledger entry: `experiments/rung1_5r_recursion/results/spike/`;
 - code: `experiments/rung1_5r_recursion/spike/`, `clearsynapse/`, `tests/`;
@@ -271,3 +272,154 @@ Severity: H high, M medium, L low. "Fixed" means fixed on this branch with a tes
   - The first queue's shell was stopped, so the queued steps ran on the fixed code.
   - One Q5 run crashed on my argument-shadowing bug; its `crashed` entry is kept.
 - **No change to Furnace:** no sudo, no service touched, no package outside the venv. No hosted model in any loop.
+
+
+---
+
+# Spike round 2 (§10) — FEEDBACK
+
+**Builder:** Claude Code (Opus 5.5) on Furnace as `forge`, 2026-12-22. **Branch:** `feat/syn-wo-1000-round2`, stacked on `feat/syn-wo-1000-rung15r` (`f1809f3`); WO text read from main `15e62d1`. No training. Every run named below has its ledger entry in `experiments/rung1_5r_recursion/results/spike/` under the id given.
+
+## Headline
+
+1. **The B70 gradient blow-up (F-1) has a root cause: torch 2.14.1+xpu computes the fp32 softmax backward wrong** for row lengths 257–384 (all of them) and many lengths in 513–896 and 1025, some returning inf (`r2-softmax-sweep-…020635702Z`). The forward is right. Attention computes its softmax in fp32 (SDPA and HF eager alike), and this round's attention rows are 330–573 long, so nearly every latent step's attention backward is wrong: dq and dk come back 4–36× too large (`r2-attn-repro-…020532829Z`, B70; CPU bf16 at the same inputs is within 1–5%: `…020536260Z`). Through 245 latent steps that compounds to inf, and inf × the zero-initialised W2 gives the NaN (`r2-nan-isolate-…014855047Z`: anomaly mode names `AddmmBackward0`, the link's W2).
+2. **A workaround is in hand and validated:** `spike/xpu_attn.py` registers `eager_decomposed`, Granite's eager attention with the fp32 softmax written as exp/sum (its backward never calls the broken kernel). Softmax-level error 1.7×10⁻⁶ over lengths 257–600 (`r2-softmax-fix-…020703015Z`); full-prompt forward within bf16 error of CPU fp32 (`r2-attn-forward-…021929978Z`); the (40, 3) backward is finite twice in one process. Over the first 200 of 245 hops (backward order) its largest hop gradient is 0.39, against 0.32 for CPU fp32 (`r2-nan-isolate-…021947208Z` vs `…015426931Z`). The two runs follow different trajectories, so hop-by-hop ratios vary (median about 5×).
+3. **The fp32 backward at (80, 3) on the B70, measured in a card window: peak 11.15 GiB allocated (11.32 reserved), 18.0 s forward + 36.7 s backward, gradients finite** (`r2-fp32-window-20261222T022556603Z-3486609`). It does not fit beside the resident model (7.70 GiB free). The service was down **75 s** and is back (details below).
+4. **Consolidated K/V halves the largest cell's step time** (SDPA, bf16: 92.2 s → 44.7 s at (80, 3)), bitwise exact against naive autograd on CPU fp32.
+5. **Capture overhead is 2.6%** with the top-k batched per shard (was 10.8%), bitwise-neutral.
+6. **One epoch of the matrix at 1,000 items is about 56 hours of B70 time with the resident model off** (fp32, the workaround attention, consolidated K/V, capture on). The window request is below.
+7. **New finding F-13: every result in this repo depends on the calendar date.** Granite's chat template writes "Today's Date: …" into the system prompt, so the same item gives a different prompt, and different numbers, each day.
+
+## Answers to §10
+
+### 10.1 — The carried-state NaN
+
+**Round 1's "carried state" was not state.** Today the first backward in a fresh process is NaN as well, in all six plans (`r2-nan-isolate-…014246954Z` to `…014855047Z`). Nothing between backwards changes it:
+- an AdamW step and a fresh optimizer;
+- `gc` + `torch.xpu.empty_cache()`;
+- filling the allocator's free pool with NaN before the first backward, or with zeros before the second.
+
+The first non-finite hop is deterministic for a first backward (hop index 116 in backward order) and varies for later ones (the backward is not deterministic). Round 1's finite-first pattern (3 of 3) belonged to Dec 21's prompt (F-13): the gradient was on the edge of overflow (1.7×10²⁶ when finite) and run-to-run backward variation decided which side it fell.
+
+**Narrowing, in order** (all ledgered):
+
+| Probe | Result |
+|---|---|
+| Anomaly mode on the second backward | first NaN in `AddmmBackward0`, output 1: the link Linear's input gradient, `grad_out @ W2` with W2 = 0, so `grad_out` already held inf |
+| Hop gradients in backward order, (40, 3), B70 bf16 | ×4×10¹⁹ in the **first** backward step (0.0058 → 2.2×10¹⁷), plateaus, ×10⁶ at hand-offs, inf around 10³⁵ |
+| Same, CPU fp32 / CPU bf16 | largest hop gradient 54 / 61 (12, 1); no jump |
+| Eager attention instead of SDPA (B70) | non-finite from the first step: not SDPA-specific |
+| One latent step alone, replayed (`r2-one-step`) | sane (0.08 at h38) until the teacher-forced answer forward is included; then ×10 per layer down to 7.8×10²¹ on the B70, 0.002 on CPU fp32 and bf16 |
+| Attention alone at those shapes (`r2-attn-repro`) | B70 bf16: dq 5–36×, dk 4–9× too large in SDPA (bool or additive mask), eager, and with or without GQA; dv right. CPU bf16: within 1–5% |
+| Each op alone (`r2-attn-ops`) | bmm (3-D, 4-D), bf16 softmax: right. **fp32 softmax (input cast up) backward: 6.4× off** |
+| Softmax sweep, sizes 1–1100 (`r2-softmax-sweep`) | fp32 backward wrong at 257–384 and scattered 513–1025 (some inf); bf16 wrong only at 513 |
+
+**Narrowest reproduction** (B70, torch 2.14.1+xpu, driver 1.14.37020):
+```python
+x = (torch.randn(64, 331) * 3).to("xpu").requires_grad_()
+torch.softmax(x, -1).backward(g := torch.randn(64, 331).to("xpu"))
+# x.grad's max error is 1.2-2.9x the gradient's own max (CPU fp32 reference); at some lengths (517, 526, 542, ...) it is inf
+```
+This belongs upstream (intel-extension / PyTorch XPU). It is not reported from here: filing an external issue is outside this WO.
+
+**What remains after the workaround.** With `eager_decomposed`, B70 bf16 hop gradients stay in CPU fp32's range over the first 200 of 245 hops in backward order (largest 0.39 against 0.32; hop-by-hop ratios vary, median about 5×, because the bf16 and fp32 trajectories differ). They then grow faster than CPU fp32 over round 1's first ~25 sender steps, where contexts are short (93–133): 4×10⁷ against 54. CPU bf16 shows the same region growing too (6×10² against 54: `r2-nan-isolate-…020926281Z`), so part of it is bf16 itself; the extra ×10⁵ on the B70 is **not isolated**. Hence the recommendation to train in fp32 (below).
+
+**F-2 side result.** With eager or `eager_decomposed` attention, the B70 forward is bitwise the same with and without grad-requiring inputs; SDPA's is not (`r2-attn-forward-…021929978Z`). Round 1's train/eval numerics gap (F-2) comes from SDPA's kernel selection, and the workaround attention removes it.
+
+### 10.2 — fp32 backward at (80, 3), in a card window
+
+**The window** (`r2-fp32-window-20261222T022556603Z-3486609`, events with UTC timestamps in the entry). Okay: Scotty, 2026-12-22 01:38Z, for this measurement only. The mechanism is furnace777's `evalrun.Card` (FUR-WO-1101/1103/1111), used unmodified from a read-only export of furnace777 `c705ab3`. It takes the 1101 GPU lock, refuses a failed unit, spaces windows by the unit's start limit (3 per 10 min: 300 s), stops and starts the unit through polkit, and restarts it on every exit path.
+
+| UTC | Event |
+|---|---|
+| 02:26:02.230Z | preflight: unit active, `/health` 200 `{"status": "ok"}`, B70 8.72 GiB free |
+| 02:26:02.247Z | `furnace-inference-bench.timer` not paused: next firing 7,783 s away, after the window's latest possible end (12 min hard deadline + 10) |
+| 02:26:02Z | GPU lock taken, unit stopped (`service_before: active`, `stopped: true`) |
+| 02:27:02.909Z | measurement done, model released |
+| 02:27:17Z | unit started again: `active`; lock released |
+| 02:27:37.292Z | **restore confirmed**: unit `active`, `/health` 200 `{"status": "ok"}`, `/v1/models` answering (401) |
+
+- **Down about 75 s.**
+- "Answering a request" is `/health` 200 plus the authenticated endpoint answering 401. A completion request needs the API key, which forge must not read.
+- After the restore, a fresh process reads 7.70 GiB free: the service holds its usual memory again.
+- The driver was rehearsed beforehand beside the resident model in bf16 at (12, 1), with no window (`r2-fp32-window-…022458679Z`, `rehearsal: true`).
+
+**The measurement:**
+- fp32, `eager_decomposed`, block 16, identity links, capture on.
+- Peak **11.15 GiB** allocated (11.32 reserved).
+- Forward 18.0 s, backward 36.7 s. That is 0.98× the bf16 time at the same cell: the loop is bound by per-step dispatch, not FLOPs.
+- Gradients finite. r_in.w2 norm 3.3×10⁵, against 9.4×10⁴ for CPU fp32 at (40, 3).
+- Capture: 485 records, `verify` ok.
+
+**Not compared element by element:** the CPU fp32 reference at (80, 3) was OOM-killed by its 32 GiB cap after 75 s (`q3d-grad-repeat-20261222T022133572Z`, status `started`; journal `oom-kill`). The fp32 B70 gradients are finite and of the expected order, nothing more.
+
+### 10.3 — Consolidated K/V
+
+- Every B=16 latent steps a role's trailing per-step K/V chunks are merged into one tensor (an autograd `cat`, so gradients reach every step).
+- A step then passes about n/16 + 16 tensors per layer instead of n.
+- One growing tensor per prefix, read literally, would be quadratic: each checkpointed step keeps its input alive, and each step's input would be a fresh full-length copy (about 20 GB at (80, 3)).
+- **Exact:** on CPU fp32 with perturbed links at (12, 2), ckpt at B = 0, 4 and 16 gives loss and every link gradient **bitwise equal** to naive autograd (`r2-kv-exact-…014420560Z`).
+- Memory is unchanged within 0.06 GiB.
+
+**Step times, B70 bf16 beside the resident model** (fwd + bwd seconds, one item; `r2-step-time-…020926281Z` for SDPA, `…022133650Z` and `…023705154Z` for `eager_decomposed`; the first ledger's `eager_decomposed` rows predate a mask fix and are superseded):
+
+| Cell | SDPA, chunk lists (round 1) | SDPA, B=16 | eager_decomposed, B=16 |
+|---|---|---|---|
+| 12, 1 | 2.65 | 2.48 | 4.87 |
+| 12, 2 | 4.72 | 4.42 | 6.05 |
+| 12, 3 | 7.53 | 6.69 | 8.31 |
+| 40, 1 | 9.35 | 7.98 | 12.11 |
+| 40, 2 | 18.50 | 14.12 | 23.43 |
+| 40, 3 | 32.53 | 21.66 | 26.84 |
+| 80, 1 | 23.31 | 17.57 | 23.65 |
+| 80, 2 | 48.86 | 28.62 | 36.43 |
+| **80, 3** | **92.16** | **44.66** | **55.80** |
+| nine cells, per item | 239.6 | 148.2 | 197.5 |
+
+- fp32 on the B70 was measured only at (80, 3) (54.7 s, the window). The other cells' fp32 times are taken as equal to their `eager_decomposed` bf16 times, using that cell's measured ratio of 0.98. **That is an assumption.**
+- Peak memory in bf16 is 4.99–5.87 GiB for every cell. In fp32 it is 11.15 GiB at (80, 3); the smaller cells were not measured in fp32, because the okay covered step 2 only.
+- Round 1's step times were inflated by concurrent CPU load: its (80, 3) was 132 s, against 92 s now for the same chunk-list code.
+
+### 10.4 — Capture top-k batched per shard (F-8)
+
+- `topk_fn` now takes a shard's list of tensors and returns one shadow per tensor. It is called once per shard in `_flush`, before the index lines are hashed. A wrong count fails the writer.
+- The batched shadows equal round 1's per-tensor shadows exactly on the real LM head (tokens equal, probability difference 0.0).
+- **Overhead at m=80, r=3, identity links:** 2.56% and 2.60% in two runs (`q5-capture-…023238744Z`, `…023451864Z`). The off-versus-off spread was 1.2–1.9%. Round 1 measured 10.77% (`q5-capture-20261221T190604720Z`).
+- Capture-on outputs are bitwise equal to capture-off; `verify` ok.
+
+## 10.5 — The window request
+
+**What I would ask Scotty for**, from the measurements above:
+
+| | Per item (9 cells) | Items | B70 hours, resident model off |
+|---|---|---|---|
+| Training, one epoch (fp32, `eager_decomposed`, B=16, capture on at 2.6%) | 197.5 s × 1.026 ≈ 203 s | 1,000 | **≈ 56 h** |
+| Dev evaluation of the nine frozen cells (fp32, same numerics as training per F-2(a)) | ≈ 96 s (estimate: forward 59.6 s measured + 160-token readout, not measured) | 200 | ≈ 5.3 h per pass |
+| F-2(b): three reruns of each frozen cell on dev | | | ≈ 16 h |
+| **Full request** | | | **≈ 77 h**, e.g. ten nightly windows of about 8 h |
+
+**Staged option first:**
+
+| Stage | What | B70 hours |
+|---|---|---|
+| 0 | One short window (minutes): fp32 gradients on the B70 against CPU fp32 at (40, 3) (CPU fits there), element by element. Confirms the workaround before hours are spent | ≈ 0.2 |
+| 1 | All nine cells, 200 training items, one epoch, plus one dev pass on 50 items | ≈ 11.3 + 1.3 ≈ **13 h** (two nights) |
+| 2 | The full request above, only if stage 1 shows any cell learning above the masked floor | ≈ 77 h |
+
+**Caveats:**
+- Windows are logged through `evalrun.Card`, spaced by the start limit.
+- The bench timer is paused if a window could cover 04:30Z ± 20 min.
+- fp32 times for cells other than (80, 3) are assumed from bf16 (see 10.3).
+- The warm-start phase is not costed; it is forward-only on the inner link and small next to CE.
+- A bf16 run would fit beside the resident model with no window (≤ 5.9 GiB). But its gradients still diverge from fp32 at the chain's start, even with the workaround (10.1). **I do not recommend training in bf16.**
+
+## New and changed findings
+
+| # | Finding | Evidence | Kind | Recommendation | Decision needed |
+|---|---|---|---|---|---|
+| F-1 (round 2) | Root cause: torch 2.14.1+xpu fp32 softmax backward wrong at many row lengths (all of 257–384); attention dq/dk 4–36× off; compounding to inf, then inf × 0 = NaN at W2 | 10.1 | risk | Train with `eager_decomposed` attention, in fp32, inside windows (10.5). Report the kernel bug upstream (outside this WO) | **yes** (precision and window) |
+| F-2 (update) | SDPA on the B70 picks a different kernel for grad-requiring inputs; eager-family attention does not. The workaround removes the train/eval numerics gap | `r2-attn-forward-…021929978Z` | note | F-2(a) is satisfied by construction with `eager_decomposed`; keep the per-cell gap measurement as a check | no |
+| F-13 | Granite's chat template inserts today's date: every prompt, and therefore every number, depends on the day it ran. Round 1's "forward shifted" (10.0333 on Dec 21 → 9.8088 on Dec 22 at (12, 1), same code) is this, verified with round 1's exact code from a `git archive` of `f1809f3` | `q3d-grad-repeat-20261222T015329619Z`; the decoded prefill | risk (invariant 9) | Pin the date in the template (a fixed `date_string`, or a fixed system prompt) for every run from §1 on, and record it in the ledger. `test_a_v4.build_prefill` is fenced, so this needs a ruling on where the pin lives | **yes** |
+| F-14 | Residual: with the workaround, B70 bf16 gradients still grow ×10⁵ beyond CPU bf16 over round 1's first sender steps (short contexts). Not isolated | 10.1 | risk | Train in fp32 (stage 0 checks it); do not train in bf16 on the B70 | with F-1 |
+| F-15 | A custom attention name gets no mask at all unless registered with `AttentionMaskInterface` too (transformers' `_preprocess_mask_arguments`). Caught by the forward check, fixed; the runs before the fix are marked superseded | `r2-attn-forward-…021847993Z` (wrong) vs `…021929978Z` | note | Keep the forward check as a test in §1 | no |
+
