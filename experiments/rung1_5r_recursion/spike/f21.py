@@ -384,7 +384,7 @@ def phase_fp64(a):
                 torch.save(r, OUTF / f"fp64-12x1-eps{eps:g}-{v.replace(':', '_')}.pt")
                 rows[f"{eps:g}/{v}"] = {"loss": float(r["loss"]), "secs": r["secs"], "nonfinite_hops": len(r["nonfinite_hops"])}
                 print(eps, v, float(r["loss"]), r["secs"], flush=True)
-                del model; gc.collect()
+                del model, L, r, ins, full, masked, y; gc.collect()  # ins holds the model: free both before the next load
     C.ledger("f21-fp64", {"cell": "12x1", "eps": a.eps, "sigmas": a.sigmas, "seeds": a.seeds, "dtype": "fp64 (casts lifted; RoPE constants fp32)",
                           "attn": ATTN, "device": "cpu", "threads": 16}, rows)
 
