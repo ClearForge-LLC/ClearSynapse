@@ -1665,6 +1665,42 @@ Same guards. Estimate: about 50 minutes of decoding, plus about 20 minutes of gr
 4. **(b), reading from a real token after the latents so that g = 0 is plain,** is recorded as a candidate for after the verdict. It is not run now.
 5. **Order:** `control`; `decode` with both receivers at every g; `growth` at both cells with both receivers; the wrong-question pass where it applies; `bstop`.
 
+### B: the verdict is STOP (code 30ab2e2, ledgers 0a3d20f; `bgate-bstop-20261222T221235863Z-1340039`)
+
+Decode on the 32 items, `direct`, (12, 1), identity links (correct of 32; false hits 0 everywhere except one, noted):
+
+| g | 0 | 10⁻³ | 10⁻² | 10⁻¹ | 1 |
+|---|---|---|---|---|---|
+| full receiver | 15 | 3 | 9 (1 false hit) | 3 | 1 |
+| masked receiver | 0 | 0 | 0 | 0 | 0 |
+
+- **B1, harm: STOP.** No g > 0 keeps 22 of 32.
+- **B2, transmission: STOP.** The masked receiver scores 0 at every g, so the wrong-question pass did not apply. **Nothing gets through before training.** The links are untrained identity links, so this does not show that a trained gate could not.
+- **B3, growth: STOP.** Total growth over the chain (last hop over first) is about 7.3×10³ to 1.8×10⁴ at every g > 0, at both cells and with both receivers. The one value below 1 is g = 0 at (40, 3) with the masked receiver (0.012). Growth per step over the sender's first round is 2.54 everywhere; the sender is not gated, as ruled. The receiver's per-step figure is mostly empty: its relative difference is already above 10⁻² after the hand-off, so it has no linear window.
+- **B4, non-finite: passes.**
+- **No g passes B1, B2 and B3 together.**
+- **Controls (report only):** the plain model, `direct`, with the episode's 2m = 24 gap left empty: full receiver 24 → 2 of 32, masked 0 → 0.
+  - So most of the full receiver's harm is already there from the position gap alone.
+  - g = 0 scores 15, more than the plain gap control's 2. There the read point (the last thought) and the receiver's own latent inputs are both still in play.
+  - The full gap-0 control flags 1 false hit: the false-hit scan counts the pinned date's numbers, so this is a conservative count of a bare correct answer.
+
+### The position gap is real (`gapcheck-20261222T221754190Z-1344073`, code 0a3d20f)
+
+- **(a) Reproduced independently.** It runs through the stock `transformers` `generate` path with explicit `position_ids`, on `sdpa` attention, with no `rounds.py`, no gate mask and no spike decode loop: one token from the prompt, then the rest from prompt + that token at positions [0 … P−1, P + gap].
+  - Tests check that the path agrees with `bgate.plain_gap` at every gap and equals the plain greedy decode at gap 0.
+  - A position-id spy checks that the tokens land at P + gap on. The mutant that drops the offset is killed; it survived the agreement test alone, because a gap does not move the tiny model's tokens.
+- **(b) Dose response, full question, `direct`:** 24, 24, 23, 8 and 2 of 32 at gaps 0, 1, 4, 12 and 24.
+  - At gap 24 the texts equal the control's ("12", "2023.\n27", "2").
+  - The first token, read at the prompt, is unaffected; the damage starts at the second answer token ("13" becomes "12").
+- **Verdict: a real effect of the frozen model, not a masking or position bug in our code.** A bug shared by both paths would have to be in `transformers`' Granite RoPE itself.
+
+### The round is parked (architect, after Scotty: ClearSynapse is not a priority now)
+
+- The measured lessons of options A and B are in `docs/theory-map.md` §2, under "Rung 1.5R spike", each with its tag and ledger.
+- The pick-up note, `experiments/rung1_5r_recursion/README.md`, is linked from theory-map. It gives the best next experiment (a real-token readout with positions closed up, so g = 0 is exactly plain), its CPU cost, and what needs Scotty's word: the card, any training, the model.
+- **Nothing new runs:** no new runs, no new variants, nothing on the card. PR 6 stays unmerged, for the architect's final review.
+- **Reduction pass (diff, 23eb8a9 → here): nothing removed, 0 protected kept, 1 finding.** The linear-window growth formula is stated twice, in `f21.phase_growth` and `bgate.growth_rows`. It was left as is, because both have written ledgers and the round is parked. Whoever picks up should make `f21` call one shared function.
+
 ## Commit ids after the rebase
 
 Round 2 was built on `f1809f3` and rebased onto main `492cbeb` (PR 4's squash) before parking. The rebase changed no file of round 2; the only tree difference is main's own WO text. The ledgers' `git_sha_at_start` names the pre-rebase commits, which are not on the remote. Their `code_sha256` is content-based and unchanged: `e5f997e…` is the code of `89b0613` (was `2d01146`). Old to new:
