@@ -551,15 +551,22 @@ The review passed PR 6 and gave two technical rulings, folded into the same PR. 
 ### Verdict and diagnosis, in short
 
 - **Under the rule fixed before the window, every tensor fails.**
-- **No difference between the two runs explains it.** The inputs, the pinned prompt, the perturbation draw and its seed, the scale and the code all match. No loss or gradient scale is applied on one path only. The thread count doesn't matter.
-- **The cause, shown on CPU:** at this cell, with these links, the latent loop is chaotic in fp32.
-  - A change of 1–24 ulps in one scalar on CPU alone, or rounding noise the size of the B70's measured fp32 matmul error, moves the loss across 7.7–10.6.
-  - It moves the inner-link gradient's magnitude from 0.16× to 10⁴× and flips its sign, while its axis stays fixed.
+- **No difference between the two runs explains it.** The inputs, the pinned prompt, the perturbation draw and its seed, the scale and the code all match. No loss or gradient scale is applied on one path only. The thread count doesn't matter. Old and new code give bitwise-identical CPU results.
+- **What explains the miss, shown on CPU:** at this cell, with these links, the latent loop is chaotic in fp32.
+  - Moving one scalar by 1–24 ulps on CPU alone, or a static weight jitter the size of the B70's measured fp32 matmul error, moves the loss across 7.7–10.6.
+  - It moves the inner-link gradient's norm from 0.0025× to 10⁴× and flips its sign, while its axis stays fixed.
   - It moves the outer-link cosines from −0.36 to 0.96.
-  - In one case of four, it overflows fp32 altogether.
-- **The B70's result (loss 9.125, R_in 21.8× with cosine +0.99995, outer cosines 0.36–0.64) lies inside that CPU cloud on every count.** One mechanism produces both features, often in the same CPU run.
-- **What this rules out, and what it doesn't:** it rules out a difference in the runs. It does not show a card fault. **It also cannot exclude one:** at this cell the check cannot discriminate.
-- **A repeat on the stated terms (same cell, the bar exactly as written) would fail whatever the card does.** Under device-sized noise the CPU fails that bar against itself, on every tensor in every run, by a factor of 16 to 10³⁸. I recommend not repeating it unchanged (see the end of this section).
+  - In 1 of 4 jitter seeds, it overflows fp32.
+- **The B70's loss (9.125) and its outer-link cosines (0.36–0.64) lie inside the CPU spread.**
+- **The B70's inner-link factor (21.8×, sign kept, cosine +0.99995) is within the range of CPU magnitudes, but above 9 of the 10 finite CPU runs.**
+  - Only one CPU run went higher: 1.03×10⁴×, with the sign reversed.
+  - With the sign kept, the largest CPU factor was 5.6×.
+  - n = 10, so this places the B70 in the tail; it does not settle it.
+- **The inner-link factor and the outer links' poor direction are one mechanism, not two faults.** Several CPU runs show both at once.
+- **What this rules out, and what it doesn't:**
+  - The miss is explained without assuming any card fault.
+  - Whether the card also contributes is **undetermined**: at this cell the check cannot see a card fault if there is one.
+- **A repeat on the stated terms (same cell, the bar exactly as written) cannot pass, whatever the card does.** The CPU fails that bar against itself on every tensor in every run, by a factor of 20 to 2×10⁷, or overflows. I recommend not repeating it unchanged (see the end of this section). Whether to repeat is the architect's decision.
 
 ### The window (`r2-stage0-20261222T075032666Z-2271882`)
 
@@ -616,42 +623,53 @@ The per-hop maxima are not an independent check. One hop (round 1, sender step 0
 | hop structure | the same 245 tags on both, 245 hook calls each |
 
 **2. No scale divided out on one path only.**
-- `rounds.episode` has no device-dependent branch. The loss is the same cross-entropy of `lm_head / logits_scaling` on both paths.
+- There is no device-dependent branch in the code the episode runs: `rounds.py` (episode, Role, Links), `xpu_attn.py`, `common.load` (`.to(device)` only), `r2_stage0.run`, and `HopGrads` (it only records maxima).
+- The loss is the same cross-entropy of `lm_head / logits_scaling` on both paths.
 - At the hop nearest the loss (round 3, receiver step 39), the B70/CPU gradient ratio is 0.98. The factor builds up along the chain; it is not applied at the end.
 
-**3. Old and new code agree.** The CPU reference re-run on today's code (`1669796`, `r2-stage0-20261222T081729040Z-2670818`, artifact `cpu-t16-rerun-1669796.pt`) is bitwise identical to the original from `880291b`: loss, every gradient, every hop maximum, the link state and the scale.
+**3. Old and new code agree.** The CPU reference was re-run on today's code (commit `1669796`; ledger `r2-stage0-20261222T081729040Z-2670818`; artifact `cpu-t16-rerun-1669796.pt`). It is bitwise identical to the original from code hash `880291b`: loss, every gradient, every hop maximum, the link state and the scale.
 
-**4. The cause: the loop is chaotic at this cell with these links.**
+**4. What explains the miss: the loop is chaotic at this cell with these links.**
 
-CPU fp32 at 16 threads, same inputs, changed only as stated, each against the unchanged CPU reference:
-- **scale rows:** the RMS scale moved by a relative 10⁻⁷ to 2×10⁻⁶, which is 1–24 ulps of the fp32 buffer;
-- **noise rows:** every `nn.Linear` output (289 of them, base and links) multiplied by 1 + σ·N(0, 1), with σ = 5×10⁻⁷. That is matched to the B70's measured fp32 linear error, 8.1×10⁻⁷ against float64, where the CPU's is 2.5×10⁻⁷ (`r2-fp32-kernels-…075226505Z`).
+CPU fp32 at 16 threads, same inputs, changed only as stated, each compared against the unchanged CPU reference:
+- **scale rows:** the RMS scale moved by a relative 10⁻⁷ to 2×10⁻⁶, which is 1–24 ulps of the fp32 buffer. These runs are deterministic.
+- **jitter rows:** every `nn.Linear` weight (289 matrices, base and links) multiplied once by 1 + σ·N(0, 1), with σ = 5×10⁻⁷. That is matched to the B70's measured fp32 linear error, 8.1×10⁻⁷ against float64, where the CPU's is 2.5×10⁻⁷ (`r2-fp32-kernels-…075226505Z`). Code hash `8b35d22`.
 
 | Change | Ledger | Loss | R_in norm ratio | R_in cosine | Outer cosines |
 |---|---|---|---|---|---|
 | **B70 (the window)** | `…075032666Z-2271882` | **9.125** | **21.8×** | **+0.99995** | **0.36 to 0.64** |
-| scale × (1 +1e-06) | `…075257753Z-2397053` | 9.079 | 1.89× | +0.9993 | 0.39 to 0.69 |
-| scale × (1 +1e-07) | `…075511039Z-2475716` | 7.722 | 5.59× | +0.9993 | -0.04 to 0.60 |
-| scale × (1 -1e-07) | `…080534766Z-2616459` | 7.673 | 5.16× | -0.9979 | 0.01 to 0.50 |
-| scale × (1 +3e-07) | `…080749226Z-2620754` | 10.580 | 1.31× | -0.9992 | -0.36 to 0.10 |
-| scale × (1 -3e-07) | `…081005204Z-2633447` | 9.623 | 3.49× | -1.0000 | 0.31 to 0.86 |
-| scale × (1 -1e-06) | `…081218775Z-2659152` | 10.187 | 2.89× | -1.0000 | 0.84 to 0.96 |
-| scale × (1 +2e-06) | `…081433828Z-2663254` | 10.505 | 1.03e+04× | -1.0000 | 0.21 to 0.45 |
-| noise σ 5e-07, seed 0 | `…081946741Z-2719667` | 8.613 | non-finite: fp32 overflow, 62 hops | — | — |
-| noise σ 5e-07, seed 1 | `…082204623Z-2733181` | 10.417 | 0.16× | +0.9995 | 0.51 to 0.65 |
-| noise σ 5e-07, seed 2 | `…082420494Z-2761812` | 8.591 | 7.73e+03× | -1.0000 | -0.15 to 0.39 |
-| noise σ 5e-07, seed 3 | `…082637354Z-2785177` | 10.501 | 3.09× | +0.9998 | 0.18 to 0.71 |
+| scale × (1 + 10⁻⁷) | `…075511039Z-2475716` | 7.722 | 5.59× | +0.9993 | −0.04 to 0.60 |
+| scale × (1 − 10⁻⁷) | `…080534766Z-2616459` | 7.673 | 5.16× | −0.9979 | 0.01 to 0.50 |
+| scale × (1 + 3×10⁻⁷) | `…080749226Z-2620754` | 10.580 | 1.31× | −0.9992 | −0.36 to 0.10 |
+| scale × (1 − 3×10⁻⁷) | `…081005204Z-2633447` | 9.623 | 3.49× | −1.0000 | 0.31 to 0.86 |
+| scale × (1 + 10⁻⁶) | `…083323289Z-2843154` | 9.079 | 0.105× | +0.9993 | 0.39 to 0.69 |
+| scale × (1 − 10⁻⁶) | `…081218775Z-2659152` | 10.187 | 2.89× | −1.0000 | 0.84 to 0.96 |
+| scale × (1 + 2×10⁻⁶) | `…081433828Z-2663254` | 10.505 | 1.03×10⁴× | −1.0000 | 0.21 to 0.45 |
+| weight jitter, seed 0 | `…083535493Z-2854716` | 10.294 | 1.25× | −0.9998 | −0.04 to 0.90 |
+| weight jitter, seed 1 | `…083755530Z-2867311` | 9.421 | 0.0025× | −0.9874 | 0.29 to 0.80 |
+| weight jitter, seed 2 | `…084015402Z-2877969` | 5.137 | non-finite: fp32 overflow on 125 of 245 hops; no finite gradient | — | — |
+| weight jitter, seed 3 | `…084235623Z-2890169` | 9.674 | 0.216× | +0.9987 | 0.51 to 0.76 |
+
+**Corrections and void runs:**
+- **The +10⁻⁶ row was corrected.** The first run (`…075257753Z`) saved no norm, and the ratio read back from its rel L2 and cosine was ambiguous between 1.89× and 0.105×. The re-run, which saves it, gives 0.105×.
+- **The first jitter runs are void:** `…081946741Z`, `…082204623Z`, `…082420494Z`, `…082637354Z`, code hash `99ff446`.
+  - They multiplied each Linear *output* by fresh noise on every call.
+  - ckpt recomputes the forward during backward, so their gradients came from a different trajectory than their loss.
+  - The static weight jitter above replaces them.
 
 **Reading the table:**
-- Losses span 7.67–10.58 across the CPU runs. The B70's 9.125 is between them.
-- R_in's axis never moves, with |cosine| at least 0.998. Its sign and magnitude do: 0.16× to 10⁴×. The B70's 21.8× with the sign kept is inside that range. Both signs occur.
-- Outer cosines span −0.36 to 0.96. The B70's 0.36–0.64 is inside.
-- **Seed 0 overflowed fp32 on the CPU itself:** 62 non-finite hops, and the finite gradients at about 10³⁴. This cell, at these links, sits at the edge of fp32 overflow. The B70 run stayed finite.
+- **Loss:** finite runs span 7.67–10.58. The B70's 9.125 lies inside.
+- **Outer cosines:** −0.36 to 0.96. The B70's 0.36–0.64 lies inside.
+- **R_in:**
+  - Its axis never moves (|cosine| at least 0.987). Its sign and norm do: 0.0025× to 1.03×10⁴×, with both signs (3 kept, 7 reversed).
+  - The B70's 21.8× is inside that range but above 9 of the 10 CPU values. No CPU run fell between 5.6× and 1.03×10⁴×.
+  - That puts the B70 in the upper tail of a heavy-tailed spread. At n = 10 that is neither normal nor anomalous with any confidence.
+- **This cell, at these links, sits at the edge of fp32 overflow:** one jitter seed in four overflowed on the CPU. The B70 run stayed finite.
 
-**Why the axis stays fixed while the magnitude varies.**
+**Why the axis stays fixed while the norm varies.**
 - On CPU the hop gradient grows backward from about 10⁻⁴ near the loss to 3.9×10⁴ at the early round-1 sender steps, and those steps carry essentially all of the norm.
-- R_in's gradient is therefore set by those few hops. Its direction is fixed by where the burst sits. Its size is a product of about 200 step Jacobians, so it is exponentially sensitive.
-- So the "constant factor with unchanged direction" on the inner link and the poor direction on the outer links are **one mechanism**: seeds 1 and 3, and the scale −10⁻⁶ run, each show both at once. There are not two faults.
+- So R_in's gradient is set by those few hops: its axis by where the burst sits, its size by a product of about 200 step Jacobians, which is exponentially sensitive.
+- The "constant factor, same direction" on the inner link and the poor direction on the outer links therefore come from **one mechanism**. Several CPU runs show both at once (for example, scale +10⁻⁷ and jitter seed 1). There are not two faults.
 
 **5. At exact identity (ε = 0) the loop is calmer, but the bar still cannot be met** (`…075755919Z`).
 - One ulp moves the loss by 7×10⁻⁴ and the gradients by 5–14%, cosine at least 0.997: 100 to 1,000 times the bar.
@@ -664,38 +682,52 @@ CPU fp32 at 16 threads, same inputs, changed only as stated, each against the un
 - The precision settings are `highest` and `none`.
 - Batched matmul, softmax forward, RMS norm and SiLU match the CPU's error.
 - **Not tested:** backward kernels, single-token (GEMV) shapes, GELU/erf, the decomposed softmax itself, RoPE and cross-entropy.
-- So this probe does not certify the card. The diagnosis above does not need it to: it explains the B70's result without assuming any card fault.
+- So this probe does not certify the card, and the diagnosis does not rely on it doing so.
 
 ### On the repeat the architect offered
 
-- **Terms:** the same cell, one window under 15 minutes, the same restore probe, and the pass bar exactly as written.
-- **On those terms it cannot pass, card or no card.** Under rounding noise the size of the card's, the CPU fails that bar against itself on every tensor in every run, by a factor of 16 to 10³⁸, and once overflowed. That holds at the stated perturbation, and at exact identity it still misses by 100–1,000×.
-- **No code fix changes that.** The fault is in the check, not in the code or, as far as this evidence goes, in the card.
-- **I recommend not repeating it unchanged.** This is the stop point the architect named: the cause is not the card or its driver, and no fix within the stated terms exists.
+**Terms:** the same cell, one window under 15 minutes, the same restore probe, and the pass bar exactly as written.
+
+**On those terms it cannot pass, card or no card:**
+- With the scale moved by 1–24 ulps, or with device-sized weight jitter, the CPU fails the bar against itself on every tensor in every finite run, by a factor of 20 to 2×10⁷.
+- One run in four overflowed.
+- At exact identity it still misses by 100–1,000×.
+- **No code fix changes that.** What fails is the check's ability to discriminate at this cell.
+
+**Against the architect's stop rule (item 5):**
+- The cause of the miss is known, and it does not point to the card or its driver.
+- Whether the card contributes anything on top is unknown, and this check cannot find out.
+- No fix within the stated terms exists, so I stop here: **no repeat proposed on those terms.**
 
 **Options for a meaningful stage 0, for the architect** (each changes the terms, so each is a ruling):
-- **(a) A distributional check:** N device-sized CPU noise runs make a cloud; the B70 passes if it falls inside the cloud on every tensor. That needs one window of about the same length, and about 2.5 minutes of CPU per cloud member.
-- **(b) A shorter cell, or exact identity, with a bar derived from CPU noise runs rather than thread spread.** At (40, 3) even identity misses this bar.
+- **(a) A distributional check:** N device-sized CPU jitter runs make a cloud; the B70 passes if it falls inside the cloud on every tensor. That needs one window of about the same length, and about 2.5 minutes of CPU per cloud member. With the tail seen here, N would need to be in the tens.
+- **(b) A shorter cell, or exact identity, with a bar derived from CPU jitter runs rather than thread spread.** At (40, 3) even identity misses this bar.
 
-**Code changes from this diagnosis** (`1669796`):
+**Code changes from this diagnosis** (commits `1669796` and `b1426e0`):
 - the rule text in the ledger, fixed;
-- the stage 0 links released from the card along with the model (they had stayed on the card through the restore; nothing was observed to go wrong);
+- the stage 0 links now released from the card along with the model. They had stayed on the card through the restore; nothing was observed to go wrong. The new release path has not run on the card, and no rehearsal was done, per the hold;
 - the docstring's ε claim, corrected;
 - a `--tag` option, so CPU re-runs cannot overwrite the reference;
-- the noise-emulation phase.
+- the jitter phase (static weight jitter);
+- a norm ratio added to each comparison.
 
 **Adversarial pass on this diff** (fresh Opus agent, CPU only):
 - It confirmed the verdict, the pre-registration (by the numeric thresholds, the file time and the commit) and the input match.
-- It raised the corrections folded in above: the rule-text slice, the limits of the kernel probe, the "as far as the B70" overclaim at n = 3 (now n = 11), identity still missing the bar, the ε claim, the links left on the card, hop maxima repeating R_in, ulp counts, and the earlier fp32 window.
+- It raised the corrections folded in above: the rule-text slice, the limits of the kernel probe, the "as far as the B70" overclaim at n = 3 (now n = 11, with the B70's tail position stated), identity still missing the bar, the ε claim, the links left on the card, hop maxima repeating R_in, ulp counts, and the earlier fp32 window.
+- A second review, before the push, caught the void jitter runs and the ambiguous +10⁻⁶ ratio. Both are fixed above.
 - Not fixed, all low: edge cases in `compare()` (a true 0.0 hop maximum read as non-finite; a zero-norm reference; a non-finite spread mapping to the tightest bar) and no suite tests for `card_window`, `compare`, `threshold` or `verdict`. None of them triggered in these runs.
+
+**Reduction pass (diff):** −117 net in `r2_fp32_window.py` · 1 duplicate removed (the card-window plumbing, now shared by both drivers in `card_window.py` instead of copied into the stage 0 driver) · 0 dead paths removed · 0 protected kept · 2 findings:
+- the `hop_maxima` metric repeats R_in. It stays, because it is part of the pre-registered rule.
+- the `sensitivity` and `noise` phases each rebuild the base run setup, and a ε ≠ 10⁻³ sensitivity run builds twice. These could be one helper; left as is, since they are diagnosis-only code.
 
 ### Findings
 
 | # | Finding | Kind | Recommendation | Decision needed |
 |---|---|---|---|---|
-| F-17 | The Rung 1.5R loop at (40, 3) is chaotic in fp32 with links 10⁻³ off identity. Device-sized rounding moves the loss 7.7–10.6 and the gradients 0.16×–10⁴× with sign flips, and overflowed fp32 in 1 of 4 seeds. At identity: 7×10⁻⁴ on the loss and 5–14% on the gradients | risk, for training (the gradient signal, overflow) | Before any training window, measure on CPU how this sensitivity grows with m, r and the distance from identity, and decide gradient clipping or norm control from that. The 12 h look gated on it as well as on the watchdog | **yes** |
+| F-17 | The Rung 1.5R loop at (40, 3) is chaotic in fp32 with links 10⁻³ off identity. Moving one scalar by an ulp, or device-sized weight jitter, moves the loss 7.7–10.6 and the gradients 0.0025×–10⁴× with sign flips, and overflowed fp32 in 1 of 4 jitter seeds. At identity: 7×10⁻⁴ on the loss and 5–14% on the gradients | risk, for training (the gradient signal, overflow) | Before any training window, measure on CPU how this sensitivity grows with m, r and the distance from identity, and decide gradient clipping or norm control from that. The 12 h look gated on it as well as on the watchdog | **yes** |
 | F-18 | Stage 0 as specified (one episode, element by element, the bar from thread spread) cannot pass at this cell for any device | method | Do not repeat it unchanged. A distributional check (a) or a different cell and bar (b) | **yes** (the window is Scotty's) |
-| F-19 | The B70's 21.8× R_in factor is explained by F-17: it is inside the CPU's own cloud (0.16×–10⁴×, either sign) | closed | — | no |
+| F-19 | The B70's 21.8× R_in factor, sign kept, sits above 9 of 10 CPU jitter or ulp runs (sign kept, the CPU maximum is 5.6×; any sign, 1.03×10⁴×) | consistent with F-17; a card contribution is not excluded | Decided together with F-18: a distributional check would place it | with F-18 |
 
 
 ## Commit ids after the rebase
