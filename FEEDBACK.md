@@ -1114,7 +1114,7 @@ New test: `test_the_drivers_stop_counts_from_the_card_not_from_prepare`. It runs
 |---|---|---|---|---|
 | F-24 | (b) at identity misses an RMSNorm weight scaled by 1 + 10⁻³ (loss 0.018 of its bar), which (c) catches at both cells (293–367×). With F-23, (b) misses a norm scale and (c) misses a 10⁻⁵ attention scale | method (power) | Keep both in the window. Neither is redundant | with F-22 |
 | F-25 | The CPU's float64 grading of each step, while the card is held, is about 70 s of the 2.4 min window: more than the card's own compute | cost | Keep it on the CPU so the card does not grade itself. Overlap it with the next step's compute only if the card-off time matters more | **yes** (the window is Scotty's) |
-| F-26 | CPU-only runs opened the card device: every run record called `torch.xpu.is_available()` and `get_device_properties(0)`; the paused F-21 probe held 4 handles on `/dev/dri` during the window. The window's result is unaffected | correction | Fixed in the record code from `f89059f`; closed by `CLEARSYNAPSE_DEVICE=cpu` (architect ruling), which stubs transformers' import-time probe too. **Reopened (about 20:15Z):** a CPU backward pass enumerates the card from C++, past the stub ("F-26 reopened" below) | **open** |
+| F-26 | CPU-only runs opened the card device: every run record called `torch.xpu.is_available()` and `get_device_properties(0)`; the paused F-21 probe held 4 handles on `/dev/dri` during the window. The window's result is unaffected | correction | Fixed in the record code from `f89059f`; closed by `CLEARSYNAPSE_DEVICE=cpu` (architect ruling), which stubs transformers' import-time probe too. **Reopened (about 19:47Z):** a CPU backward pass enumerates the card from C++, past the stub. **Ruled: option 2** (`ZE_AFFINITY_MASK=99`; claim narrowed to no runtime, no card memory, no held handle); option 1 parked ("F-26 reopened" below) | closed (narrowed) |
 
 ## The check window (2026-12-22, 15:11 UTC) and a correction: CPU runs opened the card device
 
@@ -1151,12 +1151,12 @@ Architect's GO for one window, after Scotty's okay at 14:59:55 UTC ("Run the 3-m
 - **Test:** `tests/test_cpu_only.py`. A fresh process first blocks torch's own way to the card: Level Zero discovery, the device count and the runtime's init. Then, with the variable set, it imports `common` and `s0_redesign` (so transformers' `masking_utils` too), writes a run record, and tries three card uses. The check: no `/dev/dri` handle in `/proc/self/fd` (0), `is_available()` False, the record says "not queried", and all three card uses raise the clear error. A second test checks that unset changes nothing.
 - **Mutant** (the guard switched off): killed. Its failure also answers what my earlier fix left open. Without the guard, importing transformers reaches Level Zero device discovery (`torch.xpu._device_count_zes`), the code that enumerates the card. So the old handles most likely came from there as well as from the record probe. That is an inference: no run was made to touch the card to confirm it.
 - **Which runs started with it.** From now on, every CPU-only queue and script I start sets the variable. The runner (`q.sh`) sets it, so every F-21 queue item that starts after this commit has it. Each run's record shows it under `env.CLEARSYNAPSE_DEVICE`, because the record keeps every `CLEARSYNAPSE_*` variable. The exact list is in the F-21 section when the study ends. The running study was not restarted.
-- **Three of my CPU processes asked for the card after the guard (2026-12-22, about 19:35Z).**
+- **Three of my CPU processes asked for the card after the guard (2026-12-22, about 19:38Z).**
   - These were a bare `pytest -q -x` and two `pytest --co` runs from the repo root, each with `CLEARSYNAPSE_DEVICE=cpu`. All three stopped at collection on the guard ("transformers was imported before common, so it has already asked for the card").
   - Run from the root, pytest also collects the fenced `experiments/rung1_nl_vs_latent/test_a_v4.py`, which imports transformers before anything imports `common`. So transformers' import-time `torch.xpu.is_available()` ran unstubbed, in each process for a second or two.
   - Whether a `/dev/dri` handle opened was not measured.
   - The suite is `pytest tests` (as in every count in this file). From the root the guard stops the run, as designed.
-- **A fourth one, and the gap behind all four (about 20:05Z).** Running `tests/test_stabilizer.py` and `tests/test_stage0_compare.py` on their own, with the variable set, also stopped on the guard.
+- **A fourth one, and the gap behind all four (about 19:43Z).** Running `tests/test_stabilizer.py` and `tests/test_stage0_compare.py` on their own, with the variable set, also stopped on the guard.
   - `test_stabilizer.py` imports transformers before `common`.
   - `test_xpu_attn.py` and `test_pinned_prefill.py` import transformers and never import `common`. On their own they would ask the card silently.
   - `pytest tests` hid this, because `test_card_window` imports `common` first.
@@ -1166,7 +1166,7 @@ Architect's GO for one window, after Scotty's okay at 14:59:55 UTC ("Run the 3-m
   - With the variable: `pytest tests` gives 154 passed, 2 skipped. `tests/test_stabilizer.py` alone gives 10 passed, 1 skipped, and `tests/test_stage0_compare.py` alone gives 10 passed.
   - Separately, the F-21 checking agent read saved tensors with `CLEARSYNAPSE_DEVICE=cpu` set, but it imported only torch, not `common`, so the stub was not installed. Whether a plain `import torch` touches the card was not tested. That is the agent's own account.
 
-### F-26 reopened: a CPU backward pass opens the card's device (measured about 20:15Z)
+### F-26 reopened: a CPU backward pass opens the card's device (measured about 19:47Z)
 
 **The guard does not keep a CPU run off `/dev/dri` once the run does a backward pass. My "closed" above was wrong.**
 
@@ -1198,6 +1198,29 @@ Architect's GO for one window, after Scotty's okay at 14:59:55 UTC ("Run the 3-m
 3. **Accept enumeration.** Narrow the ruling to "no XPU runtime and no card memory", and fix the F-26 test's claim to say so.
 
 **My pick: 1.** It is the only option that meets the ruling as written. Until the architect rules, I will start no CPU run that does a backward.
+
+**Ruling (architect, after Scotty's go at 19:51Z for CPU work): option 2 now, option 1 parked.**
+
+**The claim, narrowed.** With `CLEARSYNAPSE_DEVICE=cpu`, a run:
+- starts no XPU runtime (`torch.xpu.is_initialized()` stays False);
+- takes no card memory;
+- holds no handle on `/dev/dri`.
+
+It does **not** "never open the card": the runtime still opens and closes the render nodes to enumerate them. The comment in `common`, the F-26 tests' docstring, and the first test's name (`…holds_no_card_handle…`, was `…opens_no_card_handle…`) now say exactly that.
+
+**The mask is set in three places:**
+- **`common`:** `os.environ.setdefault("ZE_AFFINITY_MASK", "99")` whenever the variable is set, before it imports torch. Level Zero reads the mask at enumeration, so it also works when torch was imported first, as in `f21`, `s0_redesign` and `r2_stage0`. Measured: 0 handles held after a backward.
+- **The runner (`q.sh`):** it sets the mask, from 19:56Z.
+- **The test runs:** they get it through `tests/conftest.py`, which imports `common`.
+
+Each ledger now records `ZE_AFFINITY_MASK` under `env`.
+
+**Test.** `test_cpu_only.py::test_a_cpu_backward_under_the_variable_ends_holding_no_card_handle`. A child process with the variable set and no mask inherited imports torch before `common` (`f21`'s order), then runs one backward. It must end with the mask at 99, 0 handles, the runtime not started, and the right gradient.
+- **Mutant** (the `setdefault` removed): killed. The child ended holding 4 handles.
+
+**Suite** (`pytest tests`, with the variable): 155 passed, 2 skipped.
+
+**Backlog: option 1, a CPU-only torch build for CPU runs.** It is parked. A second torch build would confound option A's comparison with the F-21 runs, which were made on this build (2.14.1+xpu). Take it up when no comparison with this build's runs is pending.
 
 ## F-21: the reproducibility radius, candidate schedules, and whether the gradient is useful (CPU only, 2026-12-22)
 

@@ -1,6 +1,9 @@
-"""CLEARSYNAPSE_DEVICE=cpu (architect ruling on F-26): a CPU-only run opens no handle on the card. Each check runs in a
-fresh process whose torch.xpu internals (Level Zero discovery, the device count, the runtime's init) are replaced
-first by stand-ins that fail: so the test itself can never reach the card, even when the guard is broken."""
+"""CLEARSYNAPSE_DEVICE=cpu (architect rulings on F-26): a CPU-only run starts no XPU runtime, takes no card memory and
+holds no handle on /dev/dri. It is not "never opens": autograd's first backward enumerates the devices from C++, and
+the runtime opens and closes the render nodes to do it (strace); ZE_AFFINITY_MASK=99, set by common, makes it close
+them. Where the Python stand-ins can block the card (Level Zero discovery, the device count, the runtime's init) the
+check's process replaces them first with stand-ins that fail, so the test cannot reach the card through them even
+when the guard is broken; the backward's C++ enumeration cannot be blocked that way."""
 import json
 import os
 import subprocess
@@ -43,14 +46,14 @@ print(json.dumps({"cpu_only": C.CPU_ONLY, "is_available": torch.xpu.is_available
 
 
 def child(env_value):
-    env = {k: v for k, v in os.environ.items() if k != "CLEARSYNAPSE_DEVICE"} | {"HF_HUB_OFFLINE": "1"}
+    env = {k: v for k, v in os.environ.items() if k not in ("CLEARSYNAPSE_DEVICE", "ZE_AFFINITY_MASK")} | {"HF_HUB_OFFLINE": "1"}
     if env_value is not None:
         env["CLEARSYNAPSE_DEVICE"] = env_value
     return subprocess.run([sys.executable, "-c", CHILD, str(SPIKE)], capture_output=True, text=True, env=env, timeout=300)
 
 
 @pytest.mark.skipif(not Path("/proc/self/fd").exists(), reason="needs /proc to count handles")
-def test_a_cpu_only_run_opens_no_card_handle_and_any_card_use_raises():
+def test_a_cpu_only_run_holds_no_card_handle_and_any_card_use_raises():
     r = child("cpu")
     assert r.returncode == 0, r.stdout[-500:] + r.stderr[-2000:]
     out = json.loads(r.stdout.strip().splitlines()[-1])
@@ -78,3 +81,26 @@ def test_any_test_file_alone_collects_cpu_only():
     r = subprocess.run([sys.executable, "-c", code, "-q", "--co", "-p", "no:cacheprovider", *files], cwd=root,
                        capture_output=True, text=True, env=env, timeout=300)
     assert r.returncode == 0 and "POISON" not in r.stdout + r.stderr, r.stdout[-1500:] + r.stderr[-1500:]
+
+
+BACKWARD = r'''
+import json, os, sys
+import torch  # before common, as f21, s0_redesign and r2_stage0 import it
+sys.path.insert(0, sys.argv[1])
+import common as C
+x = torch.ones(3, requires_grad=True); (x * 2).sum().backward()
+dri = sum(os.path.realpath(f"/proc/self/fd/{f}").startswith("/dev/dri") for f in os.listdir("/proc/self/fd"))
+print(json.dumps({"mask": os.environ.get("ZE_AFFINITY_MASK"), "dri_handles": dri, "initialized": torch.xpu.is_initialized(),
+                  "grad": x.grad.tolist()}))
+'''
+
+
+@pytest.mark.skipif(not Path("/proc/self/fd").exists(), reason="needs /proc to count handles")
+def test_a_cpu_backward_under_the_variable_ends_holding_no_card_handle():
+    """F-26 option 2: the first backward's device enumeration (C++, past the stubs) must end with no handle held. The
+    child inherits no ZE_AFFINITY_MASK: common sets it."""
+    env = {k: v for k, v in os.environ.items() if k != "ZE_AFFINITY_MASK"} | {"CLEARSYNAPSE_DEVICE": "cpu", "HF_HUB_OFFLINE": "1"}
+    r = subprocess.run([sys.executable, "-c", BACKWARD, str(SPIKE)], capture_output=True, text=True, env=env, timeout=300)
+    assert r.returncode == 0, r.stderr[-2000:]
+    out = json.loads(r.stdout.strip().splitlines()[-1])
+    assert out == {"mask": "99", "dri_handles": 0, "initialized": False, "grad": [2.0, 2.0, 2.0]}, out

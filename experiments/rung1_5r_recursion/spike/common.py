@@ -16,13 +16,20 @@ sys.path.insert(0, str(REPO / "experiments" / "rung1_5r_recursion"))
 sys.path.insert(0, str(REPO / "experiments" / "rung1_5_trained_bridge"))
 sys.path.insert(0, str(REPO / "data"))
 
-import torch  # noqa: E402
-
-# CLEARSYNAPSE_DEVICE=cpu (architect ruling on F-26): a CPU-only run never opens the card. Before transformers is
-# imported (its masking_utils asks torch.xpu.is_available() at import), the card is reported absent, and anything
-# that would start the XPU runtime (.to("xpu"), torch.xpu.synchronize, get_device_properties, ...: all go through
-# torch.xpu._lazy_init) raises instead of opening /dev/dri. Unset: today's behaviour (the window driver is unchanged).
+# CLEARSYNAPSE_DEVICE=cpu (architect rulings on F-26): a CPU-only run never starts the XPU runtime, never takes card
+# memory and holds no handle on /dev/dri. Before transformers is imported (its masking_utils asks
+# torch.xpu.is_available() at import), the card is reported absent, and anything that would start the XPU runtime
+# (.to("xpu"), torch.xpu.synchronize, get_device_properties, ...: all go through torch.xpu._lazy_init) raises.
+# Autograd's first backward still enumerates the devices from C++, past these stubs: ZE_AFFINITY_MASK=99 (no such
+# device) makes Level Zero close what it opened for that, so no handle is held. The runtime still opens and closes the
+# render nodes to enumerate them (measured with strace); only a CPU-only torch build avoids that (F-26, option 1,
+# parked). The mask is read at enumeration, so setting it here works even if torch was imported first.
+# Unset: today's behaviour (the window driver is unchanged).
 CPU_ONLY = os.environ.get("CLEARSYNAPSE_DEVICE") == "cpu"
+if CPU_ONLY:
+    os.environ.setdefault("ZE_AFFINITY_MASK", "99")
+
+import torch  # noqa: E402
 
 
 def _no_card(*_a, **_k):
@@ -154,7 +161,7 @@ def _code_sha256():
 
 
 def _env():
-    e = {k: v for k, v in os.environ.items() if k.startswith("CLEARSYNAPSE_") or k in ("OMP_NUM_THREADS", "HF_HUB_OFFLINE")}
+    e = {k: v for k, v in os.environ.items() if k.startswith("CLEARSYNAPSE_") or k in ("OMP_NUM_THREADS", "HF_HUB_OFFLINE", "ZE_AFFINITY_MASK")}
     e["torch_num_threads"] = torch.get_num_threads()  # CPU fp32 results depend on it (F-16), set or not
     return e
 
