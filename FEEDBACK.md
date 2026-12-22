@@ -1522,6 +1522,11 @@ The ledger holds the losses. I computed the cosines afterwards from the run's sa
 - The texts are garbage throughout: newlines, comma runs, foreign-script repeats, dash runs.
 - **Seed 2's step-10 gradients point the opposite way across the jitter seeds.** That is the sign dependence found on the line in F-21, now at a trained state.
 - **Nothing further runs on A.**
+- **Correction (architect, after the plain baseline): rule 4's 0/32 was confounded by the `cot` template.** The plain model under `cot` also scores about 0: 1 of 32, and that one a false hit. So A's STOP rests on rules 1, 2 and 5.
+- **Correction (coordinator): there are two separate findings.**
+  - (a) Under the `cot` prompt with 8 tokens the test could not have scored a right answer.
+  - (b) The loop **also** breaks the output. Under the same `cot` prompt the plain model writes fluent text, even from the masked question ("To solve this problem, we need to"). The episode's texts are garbage: newlines, comma runs, foreign-script repeats.
+  - The earlier wording, "mostly the prompt's fault, not the loop's", went too far.
 
 ### The plain baseline, first result (`f21-20261222T205734887Z-1244695`, code 15299ce): 1 of 32, a false hit
 
@@ -1599,6 +1604,56 @@ The ledger holds the losses. I computed the cosines afterwards from the run's sa
 - As in A, a rule that cannot be evaluated counts as a stop.
 
 **For the architect:** the receiver (both, as proposed?), the template (`direct`?), the gate's meaning (the attention gate?), and B1–B4.
+
+### B: the architect's rulings, the code, and an open fork (code for review; no B run yet)
+
+**Rulings committed in code and tests before any B run:**
+1. **Receivers:** both. The full-question receiver is the harm test; the masked receiver is the transmission test. **Template:** `direct` for every B decode; `cot` is not run in B.
+   - **Finding for any later training:** the old training target, `" " + gold` straight after the `cot` prompt, does not match what the `cot` prompt asks for.
+2. **The gate:** an attention gate on the receiver's latent positions, in `rounds.Role.gate_mask`.
+   - The receiver's latent positions are its hand-off block and its thoughts.
+   - Each gets the additive bias log g, in every layer, for every strictly later query. A latent position sees itself unscaled. g = 0 masks it like a future key.
+   - **This gate departs from the RecursiveLink design,** which has no gate.
+   - Only the receiver is gated (`episode(gate=g)`). The sender's own latent hand-off at (40, 3) is marked latent but not gated; see the open question below.
+3. **Stop rules (`bgate.b_rules`), where a rule that cannot be evaluated counts as a stop:**
+   - **B1, harm.** A gate g > 0 is harm-free if the full receiver scores at least 22 of 32 (the plain 24 less 2). Stop if no g in {10⁻³, 10⁻², 10⁻¹, 1} is harm-free. Every count is reported.
+   - **B2, transmission.** Stop unless at least one harm-free g passes all of these:
+     - the masked receiver scores at least 2 of 32;
+     - with **no** false hits. A false hit is a correct answer whose gold appears among the numbers of the whole decoded receiver prompt, pinned date included;
+     - **the wrong-question control (coordinator):** it beats the same gate's wrong-question score by at least 2. In that control the sender gets the next item's question that has a different gold.
+     - If the control is missing at a harm-free g where the masked receiver scored at all, B2 stops.
+     - **Wording of a B2 stop:** the links are untrained identity links. A stop shows that nothing gets through *before training*, not that a trained gate could not.
+   - **B3, growth.** A gate contracts if its total growth over the chain (last hop over first hop) is at most 1 at both cells, (12, 1) and (40, 3), and with both receivers. Stop if no g > 0 contracts. Growth per step (sender round 1 and receiver round 1) and the total are reported at every cell, receiver and g.
+   - **B4:** anything non-finite.
+   - **Reported:** the g, if any, that passes B1, B2 and B3 together.
+4. After B's verdict, nothing new starts (no training, no new variant): report and wait.
+
+**Tests** (`tests/test_gate.py`, `tests/test_bgate.py`; suite 187 passed, 2 skipped):
+- g = 1 through the mask path is today's episode, bit for bit, in both cache modes, for decode and for loss. A separate test asserts that g = 1 really builds the mask, so it cannot skip the path.
+- The mask is causal and scales only latent keys, for strictly later queries.
+- A gate below 1 changes the episode and tends to g = 0 as g → 0.
+- The receiver's hand-off and thoughts are marked latent; its prompt and decode tokens are not.
+- Each rule has its planted failures and cases that cannot be evaluated. The false-hit scan, the wrong-question partner, growth's total, and `plain_gap(0)` equal to the plain decode are tested too.
+- **Mutants**, one each for B1, B2's margin, B2's false hits, B3, B4, the gate's strictly-later rule, and g = 1 skipping the mask: all killed. The last one survived at first and was killed by the mask-path test.
+
+**The open fork: the two exact tests the architect ruled cannot both hold. B waits on this.**
+- **The read point.** The receiver's first answer token comes from its *last thought* (`rounds.py`, `h_last`). That position's own input is a link output, so hiding every other latent cannot make it the prompt's last position.
+  - Measured on the tiny Granite: at g = 0 the episode decodes `[23, 31, 48, 43, …]`, the plain decode is `[35, 60, 33, 46, …]`, and the plain decode after a 2m position gap matches plain.
+- **Positions. My B plan was wrong here.** It said "RoPE is relative, so the shifted positions change nothing beyond rounding". The latents still take positions, so the decode starts 2m positions after the prompt, and RoPE sees that distance.
+- **(a) Keep today's read point and positions (built; my recommendation).** g = 1 is exactly today's episode. The g = 0 test becomes "every latent hidden", which the mask test covers. Two measured controls come in, because B1's 22 is no longer anchored to plain 24 by construction:
+  - plain `direct` with the 2m gap, both receivers (`bgate control`);
+  - g = 0 itself, which is in every decode run.
+- **(b) Change the read point and positions so that g = 0 is exactly plain.** Then g = 1 is no longer today's chain.
+- **Also for the ruling:** whether the sender's latent hand-off positions at (40, 3) are gated too.
+
+**The planned order, once ruled:**
+1. `control`;
+2. `decode --receiver full` and `--receiver masked` (all six g);
+3. `growth` at both cells, both receivers;
+4. then `decode --receiver masked --wrong` at the harm-free g where the masked receiver scored at all;
+5. `bstop`.
+
+Same guards. Estimate: about 50 minutes of decoding, plus about 20 minutes of growth.
 
 ## Commit ids after the rebase
 
