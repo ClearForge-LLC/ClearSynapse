@@ -1,0 +1,48 @@
+{
+  "run_id": "q3e-nan-source-20261221T192703469Z-2623562",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "b14d056bf84fa99682fcfea1e87d8ffa10e0d4ae",
+  "git_dirty_at_start": true,
+  "code_sha256": "7a3af8bf6dbf2e38f1dc14659628eeba58630e1a593961b8fbb6d3c11fa0b632",
+  "argv": [
+    "q3e_nan_source.py"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-21T19:27:03.469119+00:00",
+  "written_at_utc": "2026-12-21T19:30:43.707178+00:00",
+  "status": "completed",
+  "seeds": {
+    "items": 0,
+    "torch": 0
+  },
+  "config": {
+    "cell": "m=40 r=3",
+    "mode": "ckpt",
+    "links": "identity",
+    "item": "s0-1",
+    "detect_anomaly": true
+  },
+  "results": {
+    "loss": 8.677193641662598,
+    "anomaly": null,
+    "grads_finite": true
+  },
+  "notes": null
+}

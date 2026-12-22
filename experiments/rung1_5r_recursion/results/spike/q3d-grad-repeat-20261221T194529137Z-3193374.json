@@ -1,0 +1,222 @@
+{
+  "run_id": "q3d-grad-repeat-20261221T194529137Z-3193374",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "a922bca6eccff6603f3be17feb1a01e12a020edd",
+  "git_dirty_at_start": true,
+  "code_sha256": "4b1e8916e692428bacdd7011485619587cdc22b4257a1d4f8f03f36776613f81",
+  "argv": [
+    "q3d_grad_repeat.py",
+    "--cells",
+    "40x3",
+    "--repeats",
+    "3"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-21T19:45:29.137959+00:00",
+  "written_at_utc": "2026-12-21T19:47:12.590440+00:00",
+  "status": "completed",
+  "seeds": {
+    "items": 0,
+    "torch": 0
+  },
+  "config": {
+    "device": "xpu",
+    "dtype": "bf16",
+    "cells": "40x3",
+    "repeats": 3,
+    "links": "identity",
+    "mode": "ckpt",
+    "item": "s0-1",
+    "scale": 0.0013708469468377538
+  },
+  "results": {
+    "rows": [
+      {
+        "m": 40,
+        "rounds": 3,
+        "repeat": 0,
+        "loss": 8.677193641662598,
+        "grads": {
+          "r_in.w1.weight": {
+            "norm": 0.0,
+            "nan": 0,
+            "inf": 0,
+            "max_abs_finite": 0.0
+          },
+          "r_in.w2.weight": {
+            "norm": 1.666189555938893e+26,
+            "nan": 0,
+            "inf": 0,
+            "max_abs_finite": 5.433582430013774e+24
+          },
+          "r_out_sr.w1.weight": {
+            "norm": 0.0,
+            "nan": 0,
+            "inf": 0,
+            "max_abs_finite": 0.0
+          },
+          "r_out_sr.w2.weight": {
+            "norm": 3.416858139069845e+19,
+            "nan": 0,
+            "inf": 0,
+            "max_abs_finite": 6.802227641282724e+17
+          },
+          "r_out_sr.w3.weight": {
+            "norm": 8.73904931083614e+19,
+            "nan": 0,
+            "inf": 0,
+            "max_abs_finite": 1.184856270079787e+19
+          },
+          "r_out_rs.w1.weight": {
+            "norm": 0.0,
+            "nan": 0,
+            "inf": 0,
+            "max_abs_finite": 0.0
+          },
+          "r_out_rs.w2.weight": {
+            "norm": 4.380405103752966e+18,
+            "nan": 0,
+            "inf": 0,
+            "max_abs_finite": 6.573848596473446e+16
+          },
+          "r_out_rs.w3.weight": {
+            "norm": 1.1931564550236508e+19,
+            "nan": 0,
+            "inf": 0,
+            "max_abs_finite": 1.2087530557978706e+18
+          }
+        }
+      },
+      {
+        "m": 40,
+        "rounds": 3,
+        "repeat": 1,
+        "loss": 8.677193641662598,
+        "grads": {
+          "r_in.w1.weight": {
+            "norm": "nan",
+            "nan": 4194304,
+            "inf": 0,
+            "max_abs_finite": null
+          },
+          "r_in.w2.weight": {
+            "norm": "nan",
+            "nan": 4194304,
+            "inf": 0,
+            "max_abs_finite": null
+          },
+          "r_out_sr.w1.weight": {
+            "norm": "nan",
+            "nan": 4194304,
+            "inf": 0,
+            "max_abs_finite": null
+          },
+          "r_out_sr.w2.weight": {
+            "norm": "nan",
+            "nan": 4194304,
+            "inf": 0,
+            "max_abs_finite": null
+          },
+          "r_out_sr.w3.weight": {
+            "norm": "nan",
+            "nan": 4194304,
+            "inf": 0,
+            "max_abs_finite": null
+          },
+          "r_out_rs.w1.weight": {
+            "norm": "nan",
+            "nan": 4194304,
+            "inf": 0,
+            "max_abs_finite": null
+          },
+          "r_out_rs.w2.weight": {
+            "norm": "nan",
+            "nan": 4194304,
+            "inf": 0,
+            "max_abs_finite": null
+          },
+          "r_out_rs.w3.weight": {
+            "norm": "nan",
+            "nan": 4194304,
+            "inf": 0,
+            "max_abs_finite": null
+          }
+        }
+      },
+      {
+        "m": 40,
+        "rounds": 3,
+        "repeat": 2,
+        "loss": 8.677193641662598,
+        "grads": {
+          "r_in.w1.weight": {
+            "norm": "nan",
+            "nan": 4194304,
+            "inf": 0,
+            "max_abs_finite": null
+          },
+          "r_in.w2.weight": {
+            "norm": "nan",
+            "nan": 4194304,
+            "inf": 0,
+            "max_abs_finite": null
+          },
+          "r_out_sr.w1.weight": {
+            "norm": "nan",
+            "nan": 4194304,
+            "inf": 0,
+            "max_abs_finite": null
+          },
+          "r_out_sr.w2.weight": {
+            "norm": "nan",
+            "nan": 4194304,
+            "inf": 0,
+            "max_abs_finite": null
+          },
+          "r_out_sr.w3.weight": {
+            "norm": "nan",
+            "nan": 4194304,
+            "inf": 0,
+            "max_abs_finite": null
+          },
+          "r_out_rs.w1.weight": {
+            "norm": "nan",
+            "nan": 4194304,
+            "inf": 0,
+            "max_abs_finite": null
+          },
+          "r_out_rs.w2.weight": {
+            "norm": "nan",
+            "nan": 4194304,
+            "inf": 0,
+            "max_abs_finite": null
+          },
+          "r_out_rs.w3.weight": {
+            "norm": "nan",
+            "nan": 4194304,
+            "inf": 0,
+            "max_abs_finite": null
+          }
+        }
+      }
+    ]
+  },
+  "notes": null
+}

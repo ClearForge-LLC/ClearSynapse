@@ -1,0 +1,145 @@
+{
+  "run_id": "q3c-determinism-20261221T191750042Z-2313905",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "f3872b929ca4ad24f0ff7cc2ab9ad637d0d5a65b",
+  "git_dirty_at_start": false,
+  "code_sha256": "592e694dcfc88b171fd37a747db516cbcbff5bdce1f9b1af1fe019524a199c32",
+  "argv": [
+    "q3c_determinism.py"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-21T19:17:50.042977+00:00",
+  "written_at_utc": "2026-12-21T19:18:43.237659+00:00",
+  "status": "completed",
+  "seeds": {
+    "items": 0,
+    "torch": 0,
+    "perturbation": 1,
+    "x": 2
+  },
+  "config": {
+    "item": "s0-1",
+    "cells": {
+      "B,C": "m=12 r=2 naive",
+      "D": "m=40 r=3 ckpt identity"
+    },
+    "perturbation": "0.01*randn, CPU generator seed 1",
+    "scale": 0.0013708469468377538
+  },
+  "results": {
+    "A_link_ops_bitwise_20_calls": false,
+    "B_perturbed_nograd_twice": {
+      "loss": [
+        8.94327163696289,
+        9.075732231140137
+      ],
+      "first_diff": {
+        "hop": 12,
+        "of": 51,
+        "max_abs": 5.960464477539063e-08,
+        "ref_norm": 4.174440860748291
+      }
+    },
+    "C_perturbed_grad_vs_nograd": {
+      "loss_nograd": 8.94327163696289,
+      "loss_grad": [
+        7.860511302947998,
+        7.860511302947998
+      ],
+      "first_diff_grad_vs_nograd": {
+        "hop": 0,
+        "of": 51,
+        "max_abs": 1.0,
+        "ref_norm": 694.8942260742188
+      },
+      "first_diff_grad_twice": {
+        "hop": 12,
+        "of": 51,
+        "max_abs": 5.960464477539063e-08,
+        "ref_norm": 4.049967288970947
+      }
+    },
+    "B_identity_nograd_twice": {
+      "loss": [
+        7.049654483795166,
+        7.049654483795166
+      ],
+      "first_diff": null
+    },
+    "C_identity_grad_vs_nograd": {
+      "loss_nograd": 7.049654483795166,
+      "loss_grad": [
+        9.177957534790039,
+        9.177957534790039
+      ],
+      "first_diff_grad_vs_nograd": {
+        "hop": 0,
+        "of": 51,
+        "max_abs": 0.5,
+        "ref_norm": 703.5447387695312
+      },
+      "first_diff_grad_twice": null
+    },
+    "D_40_3_identity_grads": {
+      "loss": 8.677193641662598,
+      "r_in.w1.weight": {
+        "nan": 0,
+        "inf": 0,
+        "numel": 4194304
+      },
+      "r_in.w2.weight": {
+        "nan": 0,
+        "inf": 0,
+        "numel": 4194304
+      },
+      "r_out_sr.w1.weight": {
+        "nan": 0,
+        "inf": 0,
+        "numel": 4194304
+      },
+      "r_out_sr.w2.weight": {
+        "nan": 0,
+        "inf": 0,
+        "numel": 4194304
+      },
+      "r_out_sr.w3.weight": {
+        "nan": 0,
+        "inf": 0,
+        "numel": 4194304
+      },
+      "r_out_rs.w1.weight": {
+        "nan": 0,
+        "inf": 0,
+        "numel": 4194304
+      },
+      "r_out_rs.w2.weight": {
+        "nan": 0,
+        "inf": 0,
+        "numel": 4194304
+      },
+      "r_out_rs.w3.weight": {
+        "nan": 0,
+        "inf": 0,
+        "numel": 4194304
+      }
+    }
+  },
+  "notes": null
+}

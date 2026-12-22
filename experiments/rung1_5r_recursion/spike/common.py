@@ -1,0 +1,193 @@
+"""Shared spike plumbing for SYN-WO-1000: model load, device-aware greedy, items, timing, ledger.
+
+Spike-grade. The June pilots and the Rung 1 code stay untouched (SYN-WO-0100 owns them); this
+module imports `build_prefill` from Rung 1 and re-implements only the one primitive that is
+CPU-bound there (`greedy_from_embeds` builds `torch.tensor([[nxt]])` on the CPU).
+"""
+import datetime, hashlib, importlib.metadata as md, json, os, random, re, subprocess, sys, time
+from pathlib import Path
+
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
+
+REPO = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO))
+sys.path.insert(0, str(REPO / "experiments" / "rung1_nl_vs_latent"))
+sys.path.insert(0, str(REPO / "experiments" / "rung1_5_trained_bridge"))
+sys.path.insert(0, str(REPO / "data"))
+
+import torch  # noqa: E402
+from transformers import AutoModelForCausalLM, AutoTokenizer  # noqa: E402
+from test_a_v4 import build_prefill  # noqa: E402  (faithful chat-templated prefill)
+import gen_synth  # noqa: E402
+from clearsynapse import paths  # noqa: E402
+
+RESULTS = REPO / "experiments" / "rung1_5r_recursion" / "results" / "spike"
+DTYPES = {"fp32": torch.float32, "bf16": torch.bfloat16}
+
+
+def load(device, dtype):
+    tok = AutoTokenizer.from_pretrained(paths.model_id(), revision=paths.model_revision())
+    model = AutoModelForCausalLM.from_pretrained(
+        paths.model_id(), revision=paths.model_revision(), dtype=DTYPES[dtype]).to(device).eval()
+    for p in model.parameters():
+        p.requires_grad_(False)
+    return tok, model
+
+
+def sync(device):
+    if str(device).startswith("xpu"):
+        torch.xpu.synchronize()
+
+
+def now(device):
+    sync(device)
+    return time.perf_counter()
+
+
+def prefill_ids(tok, q, mode, device):
+    ids = build_prefill(tok, q, mode)
+    if ids.dim() == 1:
+        ids = ids.unsqueeze(0)
+    return ids.to(device)
+
+
+@torch.no_grad()
+def greedy(model, start_embeds, max_new, eos_id, past=None):
+    """Device-aware twin of test_a_v4.greedy_from_embeds: same loop, same stopping rule."""
+    emb = model.get_input_embeddings()
+    dev = start_embeds.device
+    ids, cur = [], start_embeds
+    for _ in range(max_new):
+        out = model(inputs_embeds=cur, past_key_values=past, use_cache=True)
+        past = out.past_key_values
+        nxt = int(out.logits[:, -1, :].argmax(-1))
+        if eos_id is not None and nxt == eos_id:
+            break
+        ids.append(nxt)
+        cur = emb(torch.tensor([[nxt]], device=dev))
+    return ids, past
+
+
+def topk_shadow(tok, model):
+    """Capture's top-k shadow (architecture §5.1): last position through a CPU copy of the LM head, in the writer thread."""
+    W = model.lm_head.weight.detach().float().cpu(); ls = model.config.logits_scaling
+
+    def fn(t):
+        p, i = torch.softmax((t.float().reshape(-1, t.shape[-1])[-1] @ W.T) / ls, -1).topk(10)
+        return [[tok.decode([int(k)]), round(float(v), 4)] for v, k in zip(p, i)]
+    return fn
+
+
+def mask_q(q):
+    return re.sub(r"-?\d+", "some", q)
+
+
+def synth_items(seed, n):
+    """Items from gen_synth.one with its own RNG stream: seed 0 reproduces gen_synth.py's order."""
+    rng = random.Random(seed)
+    out = []
+    for i in range(n):
+        q, a = gen_synth.one(rng)
+        out.append({"id": f"s{seed}-{i}", "q": q, "gold": str(a)})
+    return out
+
+
+def first_int(s):
+    """June seq_additive's scorer, kept verbatim for the port."""
+    m = re.search(r"-?\d+", s.replace(",", ""))
+    return m.group(0) if m else None
+
+
+def git_sha():
+    return subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+
+
+def git_dirty():
+    # ledger entries written by earlier runs are records, not code: they do not make a run's code dirty
+    return bool(subprocess.run(["git", "-C", str(REPO), "status", "--porcelain", "--", ".", ":(exclude)experiments/*/results"],
+                               capture_output=True, text=True).stdout.strip())
+
+
+def versions():
+    keep = ("torch", "transformers", "safetensors", "tokenizers", "huggingface_hub", "numpy", "intel-sycl-rt", "triton-xpu")
+    v = {d.metadata["Name"].lower(): d.version for d in md.distributions() if d.metadata["Name"].lower() in keep}
+    v["python"] = sys.version.split()[0]
+    return v
+
+
+_RUN = {}  # set once by start_run(): run id, ledger path, provenance read BEFORE any work
+
+
+def _code_sha256():
+    """Hash of the code a run actually loaded (spike/*.py, run_spike.sh, clearsynapse/*.py), read at start."""
+    h = hashlib.sha256()
+    for f in sorted([*Path(__file__).parent.glob("*.py"), Path(__file__).parent / "run_spike.sh", *(REPO / "clearsynapse").glob("*.py")]):
+        h.update(f.name.encode()); h.update(f.read_bytes())
+    return h.hexdigest()
+
+
+def _env():
+    e = {k: v for k, v in os.environ.items() if k.startswith("CLEARSYNAPSE_") or k in ("OMP_NUM_THREADS", "HF_HUB_OFFLINE")}
+    try:
+        if torch.xpu.is_available():
+            pr = torch.xpu.get_device_properties(0)
+            e["xpu_device"] = pr.name; e["xpu_driver_version"] = getattr(pr, "driver_version", None)
+    except Exception as x:  # noqa: BLE001
+        e["xpu_probe_error"] = str(x)
+    return e
+
+
+def _clean(o):  # strict JSON: NaN/inf become strings
+    if isinstance(o, float) and (o != o or o in (float("inf"), float("-inf"))):
+        return str(o)
+    if isinstance(o, dict):
+        return {k: _clean(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_clean(v) for v in o]
+    return o
+
+
+def start_run(name):
+    """Write a status=started ledger entry before any work (invariant 8: a SIGKILL or OOM kill still leaves a record)."""
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    now = datetime.datetime.now(datetime.timezone.utc)
+    rid = f"{name}-{now.strftime('%Y%m%dT%H%M%S')}{now.microsecond // 1000:03d}Z-{os.getpid()}"
+    _RUN.update(run_id=rid, path=RESULTS / f"{rid}.json", started_at_utc=now.isoformat(), git_sha=git_sha(), git_dirty=git_dirty(),
+                code_sha256=_code_sha256(), argv=sys.argv, env=_env())
+    _write({"status": "started", "notes": "if this is still 'started', the process died without reaching its final write"})
+    return rid
+
+
+def _write(fields):
+    entry = {"run_id": _RUN["run_id"], "work_order": "SYN-WO-1000 spike", "git_sha_at_start": _RUN["git_sha"],
+             "git_dirty_at_start": _RUN["git_dirty"], "code_sha256": _RUN["code_sha256"], "argv": _RUN["argv"], "env": _RUN["env"],
+             "model_id": paths.model_id(), "model_revision": paths.model_revision(), "packages": versions(),
+             "started_at_utc": _RUN["started_at_utc"], "written_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(), **fields}
+    tmp = _RUN["path"].with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(_clean(entry), indent=2, allow_nan=False) + "\n"); os.replace(tmp, _RUN["path"])
+    print(f"[ledger] {_RUN['path']}", flush=True)
+    return _RUN["path"]
+
+
+def ledger(name, config, results, status="completed", seeds=None, notes=None):
+    """Final ledger entry (invariants 8, 9); replaces this run's 'started' entry. Spike runs land under results/spike/."""
+    if not _RUN:
+        start_run(name)
+    return _write({"status": status, "seeds": seeds or {}, "config": config, "results": results, "notes": notes})
+
+
+def sha256_bytes(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def guarded(name, fn):
+    """Write a 'started' entry, run fn(); on an exception still write status=crashed (invariant 8), then re-raise.
+    SIGKILL / OOM-kill / SIGTERM leave the 'started' entry, which says so."""
+    import signal, traceback
+    start_run(name)
+    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt("SIGTERM")))
+    try:
+        return fn()
+    except BaseException as e:
+        ledger(name, {"argv": sys.argv}, {}, status="crashed", notes={"error": f"{type(e).__name__}: {e}", "traceback": traceback.format_exc()[-2000:]})
+        raise

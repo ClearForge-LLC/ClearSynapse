@@ -1,0 +1,78 @@
+{
+  "run_id": "q1-parity-20261221T185326238Z-1460914",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "c28ba4d04fd2cc07c9e0978f8048c386aed26ee9",
+  "git_dirty_at_start": true,
+  "code_sha256": "eb7071915cc754ecc9c249a0ec1ce53faad27b12d73098e7436541c3e3132e3f",
+  "argv": [
+    "q1_parity.py",
+    "--arm",
+    "xpu-bf16"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-21T18:53:26.238701+00:00",
+  "written_at_utc": "2026-12-21T18:53:59.513017+00:00",
+  "status": "completed",
+  "seeds": {
+    "items": 0,
+    "torch": 0
+  },
+  "config": {
+    "arm": "xpu-bf16",
+    "n": 20,
+    "max_new": 96,
+    "prefill": "cot (test_a_v4.build_prefill)",
+    "reference": "cpu-fp32",
+    "logit_space": "model output (after logits_scaling)"
+  },
+  "results": {
+    "greedy_exact_items": "16/20",
+    "greedy_positional_token_match": 0.9435,
+    "first_divergence_positions": [
+      null,
+      null,
+      43,
+      null,
+      null,
+      null,
+      65,
+      null,
+      null,
+      0,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      41,
+      null,
+      null,
+      null
+    ],
+    "teacher_forced_max_abs_logit_diff": 0.6285,
+    "teacher_forced_mean_abs_logit_diff": 0.03092,
+    "teacher_forced_argmax_agreement": 0.9982,
+    "teacher_forced_positions": 1696,
+    "seconds": 30.6,
+    "reference_file_sha256": "a219cda0243387687dd8ab44773766324c0194b8e5f605298bad95be24f517ab"
+  },
+  "notes": null
+}

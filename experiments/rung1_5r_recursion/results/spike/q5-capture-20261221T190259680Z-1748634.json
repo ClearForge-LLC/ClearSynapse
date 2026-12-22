@@ -1,0 +1,48 @@
+{
+  "run_id": "q5-capture-20261221T190259680Z-1748634",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "829e28e6317aed9c09a334ab716cc6c90e6fef23",
+  "git_dirty_at_start": false,
+  "code_sha256": "cf34be0334627f7244884eb0f952e5c1d9c3a7f8429ad922acf6595a1c1cc9d8",
+  "argv": [
+    "q5_capture.py",
+    "--links",
+    "identity",
+    "--skip-off-check"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-21T19:02:59.680988+00:00",
+  "written_at_utc": "2026-12-21T19:05:50.372354+00:00",
+  "status": "crashed",
+  "seeds": {},
+  "config": {
+    "argv": [
+      "q5_capture.py",
+      "--links",
+      "identity",
+      "--skip-off-check"
+    ]
+  },
+  "results": {},
+  "notes": {
+    "error": "AttributeError: 'dict' object has no attribute 'skip_off_check'",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/forge/ClearSynapse/experiments/rung1_5r_recursion/spike/common.py\", line 178, in guarded\n    return fn()\n  File \"/home/forge/ClearSynapse/experiments/rung1_5r_recursion/spike/q5_capture.py\", line 85, in main\n    res = {\"passes\": passes, \"verify\": verifies, \"off_means_unchanged_m0_identity\": None if o.skip_off_check else f\"{off_match}/20 (32 tokens, {dev} {o.dtype})\",\n                                                                                            ^^^^^^^^^^^^^^^^\nAttributeError: 'dict' object has no attribute 'skip_off_check'\n"
+  }
+}

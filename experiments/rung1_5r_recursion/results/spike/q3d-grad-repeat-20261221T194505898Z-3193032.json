@@ -1,0 +1,97 @@
+{
+  "run_id": "q3d-grad-repeat-20261221T194505898Z-3193032",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "a922bca6eccff6603f3be17feb1a01e12a020edd",
+  "git_dirty_at_start": true,
+  "code_sha256": "4b1e8916e692428bacdd7011485619587cdc22b4257a1d4f8f03f36776613f81",
+  "argv": [
+    "q3d_grad_repeat.py",
+    "--device",
+    "cpu",
+    "--dtype",
+    "bf16",
+    "--cells",
+    "12x1",
+    "--repeats",
+    "1"
+  ],
+  "env": {
+    "OMP_NUM_THREADS": "16",
+    "HF_HUB_OFFLINE": "1",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-21T19:45:05.898354+00:00",
+  "written_at_utc": "2026-12-21T19:45:17.945898+00:00",
+  "status": "completed",
+  "seeds": {
+    "items": 0,
+    "torch": 0
+  },
+  "config": {
+    "device": "cpu",
+    "dtype": "bf16",
+    "cells": "12x1",
+    "repeats": 1,
+    "links": "identity",
+    "mode": "ckpt",
+    "item": "s0-1",
+    "scale": 0.0013705757994090873
+  },
+  "results": {
+    "rows": [
+      {
+        "m": 12,
+        "rounds": 1,
+        "repeat": 0,
+        "loss": 5.286509990692139,
+        "grads": {
+          "r_in.w1.weight": {
+            "norm": 0.0,
+            "nan": 0,
+            "inf": 0,
+            "max_abs_finite": 0.0
+          },
+          "r_in.w2.weight": {
+            "norm": 7201901017.640165,
+            "nan": 0,
+            "inf": 0,
+            "max_abs_finite": 208682128.0
+          },
+          "r_out_sr.w1.weight": {
+            "norm": 0.0,
+            "nan": 0,
+            "inf": 0,
+            "max_abs_finite": 0.0
+          },
+          "r_out_sr.w2.weight": {
+            "norm": 11001.12516019918,
+            "nan": 0,
+            "inf": 0,
+            "max_abs_finite": 304.3328857421875
+          },
+          "r_out_sr.w3.weight": {
+            "norm": 22488.04163379935,
+            "nan": 0,
+            "inf": 0,
+            "max_abs_finite": 2538.626953125
+          }
+        }
+      }
+    ]
+  },
+  "notes": null
+}

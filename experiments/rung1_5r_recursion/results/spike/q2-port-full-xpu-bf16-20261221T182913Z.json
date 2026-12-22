@@ -1,0 +1,197 @@
+{
+  "run_id": "q2-port-full-xpu-bf16-20261221T182913Z",
+  "work_order": "SYN-WO-1000 spike",
+  "status": "completed",
+  "git_sha": "89a7055828cfad9fe9d840382ed38e76fa7d2baa",
+  "git_dirty": true,
+  "script": "q2_port.py",
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "seeds": {
+    "items": 0,
+    "torch": 0,
+    "python_random": 0,
+    "bridge_init": "torch.manual_seed(0) on CPU before construction"
+  },
+  "config": {
+    "M": 12,
+    "EPOCHS": 8,
+    "LR": 0.001,
+    "LIMIT": 80,
+    "TOPK": 50,
+    "TEMP": 1.0,
+    "VALFRAC": 0.2,
+    "MAXANS": 8,
+    "device": "xpu",
+    "dtype": "bf16",
+    "receiver": "full",
+    "adapter_dtype": "fp32",
+    "optimizer": "Adam fp32",
+    "scoring": "first_int (June seq_additive)",
+    "capture": true
+  },
+  "results": {
+    "full_floor": 0.0,
+    "seq_additive_pre": 0.0,
+    "seq_additive_post": 1.0,
+    "transmit_gain": 1.0,
+    "n_val": 16,
+    "n_train": 64,
+    "ce_trajectory": [
+      {
+        "epoch": 1,
+        "ce": 1.7161
+      },
+      {
+        "epoch": 2,
+        "ce": 0.9652
+      },
+      {
+        "epoch": 3,
+        "ce": 0.0624
+      },
+      {
+        "epoch": 4,
+        "ce": 0.0282,
+        "first_num": 0.9375
+      },
+      {
+        "epoch": 5,
+        "ce": 0.0066
+      },
+      {
+        "epoch": 6,
+        "ce": 0.001
+      },
+      {
+        "epoch": 7,
+        "ce": 0.0002
+      },
+      {
+        "epoch": 8,
+        "ce": 0.0002,
+        "first_num": 1.0
+      }
+    ],
+    "floor_samples": [
+      {
+        "gold": "49",
+        "decode": "To find the total number of stickers"
+      },
+      {
+        "gold": "10",
+        "decode": "Sam initially had 6 stickers."
+      },
+      {
+        "gold": "15",
+        "decode": "To find out how many stickers Tom"
+      },
+      {
+        "gold": "16",
+        "decode": "Ava initially has 10 cookies"
+      },
+      {
+        "gold": "18",
+        "decode": "Leo initially has 14 shell"
+      },
+      {
+        "gold": "39",
+        "decode": "Lily starts with 40 coins"
+      },
+      {
+        "gold": "10",
+        "decode": "Lily initially had 7 cards."
+      },
+      {
+        "gold": "18",
+        "decode": "To find the total number of apples"
+      },
+      {
+        "gold": "16",
+        "decode": "Leo initially has 14 cards"
+      },
+      {
+        "gold": "2",
+        "decode": "Ben started with 6 shells."
+      }
+    ],
+    "post_samples": [
+      {
+        "gold": "49",
+        "decode": " 49 stickers in total."
+      },
+      {
+        "gold": "10",
+        "decode": " 10 stickers.\n\n"
+      },
+      {
+        "gold": "15",
+        "decode": " 15 stickers left.\n"
+      },
+      {
+        "gold": "16",
+        "decode": " 16 cookies.\n\n\n"
+      },
+      {
+        "gold": "18",
+        "decode": " 18 shells.\n\n"
+      },
+      {
+        "gold": "39",
+        "decode": " 39 coins.\n\n\n"
+      },
+      {
+        "gold": "10",
+        "decode": " 10 cards.\n\n\n"
+      },
+      {
+        "gold": "18",
+        "decode": " 18 apples in total."
+      },
+      {
+        "gold": "16",
+        "decode": " 16 cards.\n\n\n"
+      },
+      {
+        "gold": "2",
+        "decode": " 2 shells.\n\nHere"
+      }
+    ],
+    "mean_norm_H": 700.199,
+    "mean_norm_receiver_emb_row": 0.84601,
+    "seconds": {
+      "cache": 20.3,
+      "train": 44.3
+    },
+    "adapter_sha256": "8074cabf20e731f23dec2ccd3aa5ee3aa4d48aede26fa49c99f66dbfec1979c4",
+    "capture_run_id": "q2-port-full-xpu-bf16-20261221T182801Z",
+    "capture_verify": {
+      "ok": true,
+      "records_verified": 1024,
+      "sealed": true,
+      "problems": []
+    },
+    "june_cpu_fp32_reference": {
+      "masked_floor": 0.0,
+      "seq_additive_pre": 0.0,
+      "seq_additive_post": 0.0,
+      "transmit_gain": 0.0,
+      "n_val": 16,
+      "n_train": 64
+    },
+    "xpu_peak_alloc_gib": 5.249
+  },
+  "notes": null,
+  "written_at_utc": "20261221T182913Z"
+}

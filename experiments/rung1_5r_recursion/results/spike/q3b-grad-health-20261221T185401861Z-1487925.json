@@ -1,0 +1,196 @@
+{
+  "run_id": "q3b-grad-health-20261221T185401861Z-1487925",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "c28ba4d04fd2cc07c9e0978f8048c386aed26ee9",
+  "git_dirty_at_start": true,
+  "code_sha256": "eb7071915cc754ecc9c249a0ec1ce53faad27b12d73098e7436541c3e3132e3f",
+  "argv": [
+    "q3b_grad_health.py"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-21T18:54:01.861228+00:00",
+  "written_at_utc": "2026-12-21T18:57:09.114456+00:00",
+  "status": "completed",
+  "seeds": {
+    "items": 0,
+    "torch": 0,
+    "perturbation": 1
+  },
+  "config": {
+    "determinism_cell": "m=12 r=2, links perturbed 0.01*randn drawn on CPU (seed 1)",
+    "cells": [
+      [
+        12,
+        1
+      ],
+      [
+        40,
+        1
+      ],
+      [
+        80,
+        1
+      ],
+      [
+        12,
+        3
+      ],
+      [
+        40,
+        3
+      ],
+      [
+        80,
+        3
+      ]
+    ],
+    "mode": "ckpt",
+    "links": "fresh identity per cell, no optimizer step",
+    "item": "s0-1",
+    "scale": 0.0013708469468377538
+  },
+  "results": {
+    "determinism": {
+      "naive_a": {
+        "loss_fwd_only": 9.225135803222656,
+        "loss_with_grad": 7.600937366485596
+      },
+      "naive_b": {
+        "loss_fwd_only": 9.337163925170898,
+        "loss_with_grad": 6.732257843017578
+      },
+      "ckpt_a": {
+        "loss_fwd_only": 9.075732231140137,
+        "loss_with_grad": 7.860511302947998
+      },
+      "ckpt_b": {
+        "loss_fwd_only": 9.22758960723877,
+        "loss_with_grad": 7.696702480316162
+      },
+      "max_rel_grad_diff": {
+        "naive_a_vs_naive_b": 0.9994434118270874,
+        "ckpt_a_vs_ckpt_b": 1.0130764245986938,
+        "naive_a_vs_ckpt_a": 0.9679937958717346
+      }
+    },
+    "cells": [
+      {
+        "m": 12,
+        "rounds": 1,
+        "loss": 10.03331,
+        "unused_links": [
+          "r_out_rs"
+        ],
+        "all_grads_finite": true,
+        "grad_norm": {
+          "r_in.w1.weight": 0.0,
+          "r_in.w2.weight": 40328704.0,
+          "r_out_sr.w1.weight": 0.0,
+          "r_out_sr.w2.weight": 242.4951,
+          "r_out_sr.w3.weight": 588.6011
+        }
+      },
+      {
+        "m": 40,
+        "rounds": 1,
+        "loss": 8.95452,
+        "unused_links": [
+          "r_out_rs"
+        ],
+        "all_grads_finite": true,
+        "grad_norm": {
+          "r_in.w1.weight": 0.0,
+          "r_in.w2.weight": 23923052.0,
+          "r_out_sr.w1.weight": 0.0,
+          "r_out_sr.w2.weight": 9.2763,
+          "r_out_sr.w3.weight": 21.9284
+        }
+      },
+      {
+        "m": 80,
+        "rounds": 1,
+        "loss": 8.82828,
+        "unused_links": [
+          "r_out_rs"
+        ],
+        "all_grads_finite": true,
+        "grad_norm": {
+          "r_in.w1.weight": 0.0,
+          "r_in.w2.weight": 52529968.0,
+          "r_out_sr.w1.weight": 0.0,
+          "r_out_sr.w2.weight": 7.6691,
+          "r_out_sr.w3.weight": 21.1698
+        }
+      },
+      {
+        "m": 12,
+        "rounds": 3,
+        "loss": 9.26528,
+        "unused_links": [],
+        "all_grads_finite": true,
+        "grad_norm": {
+          "r_in.w1.weight": 0.0,
+          "r_in.w2.weight": 216769504.0,
+          "r_out_sr.w1.weight": 0.0,
+          "r_out_sr.w2.weight": 1399.3544,
+          "r_out_sr.w3.weight": 3398.8179,
+          "r_out_rs.w1.weight": 0.0,
+          "r_out_rs.w2.weight": 46.3246,
+          "r_out_rs.w3.weight": 109.9002
+        }
+      },
+      {
+        "m": 40,
+        "rounds": 3,
+        "loss": 8.67719,
+        "unused_links": [],
+        "all_grads_finite": false,
+        "grad_norm": {
+          "r_in.w1.weight": "nonfinite",
+          "r_in.w2.weight": "nonfinite",
+          "r_out_sr.w1.weight": "nonfinite",
+          "r_out_sr.w2.weight": "nonfinite",
+          "r_out_sr.w3.weight": "nonfinite",
+          "r_out_rs.w1.weight": "nonfinite",
+          "r_out_rs.w2.weight": "nonfinite",
+          "r_out_rs.w3.weight": "nonfinite"
+        }
+      },
+      {
+        "m": 80,
+        "rounds": 3,
+        "loss": 10.85764,
+        "unused_links": [],
+        "all_grads_finite": false,
+        "grad_norm": {
+          "r_in.w1.weight": "nonfinite",
+          "r_in.w2.weight": "nonfinite",
+          "r_out_sr.w1.weight": "nonfinite",
+          "r_out_sr.w2.weight": "nonfinite",
+          "r_out_sr.w3.weight": "nonfinite",
+          "r_out_rs.w1.weight": "nonfinite",
+          "r_out_rs.w2.weight": "nonfinite",
+          "r_out_rs.w3.weight": "nonfinite"
+        }
+      }
+    ]
+  },
+  "notes": null
+}

@@ -1,0 +1,76 @@
+{
+  "run_id": "q3f-grad-mode-20261221T194741435Z-3193766",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "a922bca6eccff6603f3be17feb1a01e12a020edd",
+  "git_dirty_at_start": true,
+  "code_sha256": "d63132e94591f986d3c5cffc70ca850fac080b9a328df3283b314404b652fe69",
+  "argv": [
+    "q3f_grad_mode.py",
+    "--device",
+    "xpu"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-21T19:47:41.435805+00:00",
+  "written_at_utc": "2026-12-21T19:47:45.230249+00:00",
+  "status": "completed",
+  "seeds": {
+    "items": 0,
+    "torch": 0
+  },
+  "config": {
+    "device": "xpu",
+    "dtype": "bf16",
+    "item": "s0-1",
+    "m": 4,
+    "links": "identity",
+    "mode": "naive"
+  },
+  "results": {
+    "base_hidden_input_requires_grad": {
+      "max_abs": 14.0,
+      "n_diff": 173304,
+      "numel": 190464,
+      "at_max": [
+        192.0,
+        178.0
+      ]
+    },
+    "base_hidden_nograd_vs_grad": null,
+    "base_logits_nograd_vs_grad": null,
+    "rig_identity": {
+      "m": 4,
+      "rounds": 1,
+      "loss_nograd": 5.577665328979492,
+      "loss_grad": 4.625459671020508,
+      "first_diff": {
+        "hop": 0,
+        "of": 9,
+        "max_abs": 0.5,
+        "n_diff": 1012,
+        "numel": 2048,
+        "at_max": [
+          -33.0,
+          -33.5
+        ]
+      }
+    }
+  },
+  "notes": null
+}

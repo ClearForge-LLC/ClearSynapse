@@ -1,0 +1,209 @@
+{
+  "run_id": "q2-port-20261221T190055404Z-1692696",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "c28ba4d04fd2cc07c9e0978f8048c386aed26ee9",
+  "git_dirty_at_start": true,
+  "code_sha256": "eb7071915cc754ecc9c249a0ec1ce53faad27b12d73098e7436541c3e3132e3f",
+  "argv": [
+    "q2_port.py",
+    "--receiver",
+    "full"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-21T19:00:55.404434+00:00",
+  "written_at_utc": "2026-12-21T19:01:51.631960+00:00",
+  "status": "completed",
+  "seeds": {
+    "items": 0,
+    "torch": 0,
+    "python_random": 0,
+    "bridge_init": "torch.manual_seed(0) on CPU before construction"
+  },
+  "config": {
+    "M": 12,
+    "EPOCHS": 8,
+    "LR": 0.001,
+    "LIMIT": 80,
+    "TOPK": 50,
+    "TEMP": 1.0,
+    "VALFRAC": 0.2,
+    "MAXANS": 8,
+    "device": "xpu",
+    "dtype": "bf16",
+    "receiver": "full",
+    "adapter_dtype": "fp32",
+    "optimizer": "Adam fp32",
+    "scoring": "first_int (June seq_additive)",
+    "capture": true
+  },
+  "results": {
+    "full_floor": 0.0,
+    "seq_additive_pre": 0.0,
+    "seq_additive_post": 0.938,
+    "transmit_gain": 0.938,
+    "n_val": 16,
+    "n_train": 64,
+    "ce_trajectory": [
+      {
+        "epoch": 1,
+        "ce": 1.6993
+      },
+      {
+        "epoch": 2,
+        "ce": 1.2309
+      },
+      {
+        "epoch": 3,
+        "ce": 0.2735
+      },
+      {
+        "epoch": 4,
+        "ce": 0.016,
+        "first_num": 0.9375
+      },
+      {
+        "epoch": 5,
+        "ce": 0.0007
+      },
+      {
+        "epoch": 6,
+        "ce": 0.0005
+      },
+      {
+        "epoch": 7,
+        "ce": 0.0004
+      },
+      {
+        "epoch": 8,
+        "ce": 0.0003,
+        "first_num": 0.9375
+      }
+    ],
+    "floor_samples": [
+      {
+        "gold": "49",
+        "decode": "To find the total number of stickers"
+      },
+      {
+        "gold": "10",
+        "decode": "Sam initially had 6 stickers."
+      },
+      {
+        "gold": "15",
+        "decode": "To find out how many stickers Tom"
+      },
+      {
+        "gold": "16",
+        "decode": "Ava initially has 10 cookies"
+      },
+      {
+        "gold": "18",
+        "decode": "Leo initially has 14 shell"
+      },
+      {
+        "gold": "39",
+        "decode": "Lily starts with 40 coins"
+      },
+      {
+        "gold": "10",
+        "decode": "Lily initially had 7 cards."
+      },
+      {
+        "gold": "18",
+        "decode": "To find the total number of apples"
+      },
+      {
+        "gold": "16",
+        "decode": "Leo initially has 14 cards"
+      },
+      {
+        "gold": "2",
+        "decode": "Ben started with 6 shells."
+      }
+    ],
+    "post_samples": [
+      {
+        "gold": "49",
+        "decode": " 49 stickers.\n\n"
+      },
+      {
+        "gold": "10",
+        "decode": " 10 stickers.\n\n"
+      },
+      {
+        "gold": "15",
+        "decode": " 15 stickers.\n\n"
+      },
+      {
+        "gold": "16",
+        "decode": " 16 cookies.\n\n\n"
+      },
+      {
+        "gold": "18",
+        "decode": " 18 shells. To find"
+      },
+      {
+        "gold": "39",
+        "decode": " 39 coins.\n\n\n"
+      },
+      {
+        "gold": "10",
+        "decode": " 8.\n\nHere's the"
+      },
+      {
+        "gold": "18",
+        "decode": " 18 apples.\n\n"
+      },
+      {
+        "gold": "16",
+        "decode": " 16 cards.\n\n\n"
+      },
+      {
+        "gold": "2",
+        "decode": " 2 shells.\n\nHere"
+      }
+    ],
+    "mean_norm_H": 700.199,
+    "mean_norm_receiver_emb_row": 0.84601,
+    "seconds": {
+      "cache": 20.4,
+      "train": 27.5
+    },
+    "adapter_sha256": "c412604999109d88f3635110a6f07f282b4cd98bfb79a01d341c766379e05af2",
+    "capture_run_id": "q2-port-full-xpu-bf16-20261221T190056Z",
+    "capture_verify": {
+      "ok": true,
+      "records_verified": 1024,
+      "sealed": true,
+      "problems": [],
+      "seal_sha256": "3642ba844c2fe8eafb39a169dc4bc9db0b7346285d051e92ca1455cdba5ee487"
+    },
+    "june_cpu_fp32_reference": {
+      "masked_floor": 0.0,
+      "seq_additive_pre": 0.0,
+      "seq_additive_post": 0.0,
+      "transmit_gain": 0.0,
+      "n_val": 16,
+      "n_train": 64
+    },
+    "xpu_peak_alloc_gib": 5.249
+  },
+  "notes": null
+}

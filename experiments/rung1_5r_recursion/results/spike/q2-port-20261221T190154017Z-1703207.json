@@ -1,0 +1,213 @@
+{
+  "run_id": "q2-port-20261221T190154017Z-1703207",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "c28ba4d04fd2cc07c9e0978f8048c386aed26ee9",
+  "git_dirty_at_start": true,
+  "code_sha256": "eb7071915cc754ecc9c249a0ec1ce53faad27b12d73098e7436541c3e3132e3f",
+  "argv": [
+    "q2_port.py",
+    "--receiver",
+    "masked",
+    "--device",
+    "cpu",
+    "--dtype",
+    "fp32"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "12",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-21T19:01:54.017442+00:00",
+  "written_at_utc": "2026-12-21T19:31:59.208665+00:00",
+  "status": "completed",
+  "seeds": {
+    "items": 0,
+    "torch": 0,
+    "python_random": 0,
+    "bridge_init": "torch.manual_seed(0) on CPU before construction"
+  },
+  "config": {
+    "M": 12,
+    "EPOCHS": 8,
+    "LR": 0.001,
+    "LIMIT": 80,
+    "TOPK": 50,
+    "TEMP": 1.0,
+    "VALFRAC": 0.2,
+    "MAXANS": 8,
+    "device": "cpu",
+    "dtype": "fp32",
+    "receiver": "masked",
+    "adapter_dtype": "fp32",
+    "optimizer": "Adam fp32",
+    "scoring": "first_int (June seq_additive)",
+    "capture": true
+  },
+  "results": {
+    "masked_floor": 0.0,
+    "seq_additive_pre": 0.0,
+    "seq_additive_post": 0.0,
+    "transmit_gain": 0.0,
+    "n_val": 16,
+    "n_train": 64,
+    "ce_trajectory": [
+      {
+        "epoch": 1,
+        "ce": 1.6686
+      },
+      {
+        "epoch": 2,
+        "ce": 1.2883
+      },
+      {
+        "epoch": 3,
+        "ce": 1.2403
+      },
+      {
+        "epoch": 4,
+        "ce": 1.2015,
+        "first_num": 0.0
+      },
+      {
+        "epoch": 5,
+        "ce": 1.1641
+      },
+      {
+        "epoch": 6,
+        "ce": 1.1475
+      },
+      {
+        "epoch": 7,
+        "ce": 1.0296
+      },
+      {
+        "epoch": 8,
+        "ce": 1.0414,
+        "first_num": 0.0
+      }
+    ],
+    "floor_samples": [
+      {
+        "gold": "49",
+        "decode": "To provide a precise answer, I would"
+      },
+      {
+        "gold": "10",
+        "decode": "To determine the number of stickers Sam"
+      },
+      {
+        "gold": "15",
+        "decode": "To solve this problem, we need to"
+      },
+      {
+        "gold": "16",
+        "decode": "To solve this problem, we need to"
+      },
+      {
+        "gold": "18",
+        "decode": "To solve this problem, we need to"
+      },
+      {
+        "gold": "39",
+        "decode": "To solve this problem, we need to"
+      },
+      {
+        "gold": "10",
+        "decode": "To determine the number of cards Lily"
+      },
+      {
+        "gold": "18",
+        "decode": "To provide a precise answer, I would"
+      },
+      {
+        "gold": "16",
+        "decode": "To solve this problem, we need to"
+      },
+      {
+        "gold": "2",
+        "decode": "To determine the number of shells Ben"
+      }
+    ],
+    "post_samples": [
+      {
+        "gold": "49",
+        "decode": " 1812112"
+      },
+      {
+        "gold": "10",
+        "decode": " 1000111"
+      },
+      {
+        "gold": "15",
+        "decode": " 2222222"
+      },
+      {
+        "gold": "16",
+        "decode": " 2022822"
+      },
+      {
+        "gold": "18",
+        "decode": " 2888888"
+      },
+      {
+        "gold": "39",
+        "decode": " 2888888"
+      },
+      {
+        "gold": "10",
+        "decode": " 1000000"
+      },
+      {
+        "gold": "18",
+        "decode": " 2000888"
+      },
+      {
+        "gold": "16",
+        "decode": " 2000000"
+      },
+      {
+        "gold": "2",
+        "decode": " 6666666"
+      }
+    ],
+    "mean_norm_H": 699.529,
+    "mean_norm_receiver_emb_row": 0.844,
+    "seconds": {
+      "cache": 337.3,
+      "train": 1337.5
+    },
+    "adapter_sha256": "586b87be71c87d53ebbc88d3e54438101991afd7f018ed792d19d6a1be71ca4f",
+    "capture_run_id": "q2-port-masked-cpu-fp32-20261221T190154Z",
+    "capture_verify": {
+      "ok": true,
+      "records_verified": 1024,
+      "sealed": true,
+      "problems": [],
+      "seal_sha256": "108a1dfee4485cd6c4ac8ee5c0081fcc0092affea3404bb5580cf00e49d877ae"
+    },
+    "june_cpu_fp32_reference": {
+      "masked_floor": 0.0,
+      "seq_additive_pre": 0.0,
+      "seq_additive_post": 0.0,
+      "transmit_gain": 0.0,
+      "n_val": 16,
+      "n_train": 64
+    }
+  },
+  "notes": null
+}
