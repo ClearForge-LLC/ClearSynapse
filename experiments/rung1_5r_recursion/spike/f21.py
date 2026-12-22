@@ -5,11 +5,14 @@ losses on synth_items(2, 4). These are held-out synthetic items, not the work or
 Jitter is s0_redesign's B70-sized static weight jitter (sigma 5e-7) unless stated.
 
 Phases
-  traj    --cell C --opt adamw|sgd --lr LR --steps N [--eval-every 5]
+  traj    --cell C --opt adamw|sgd --lr LR --steps N [--eval-every 5] [--jitter-seed S]
           From identity links, N optimizer steps, one clipped episode each (stabilizer.backward). Saves the link state
-          before every step and after the last (OUTF/traj-<tag>/), and the held-out loss every eval-every steps.
-  probe   --tag TAG [--seeds 3]
-          For the clean model and each jitter seed (the model loaded and jittered once per seed), the link gradient at
+          before every step and after the last (OUTF/traj-<tag>/), and the held-out loss every eval-every steps. Ends with
+          a free-running decode of the held-out items with the trained links and with the start links (state-0), under
+          the run's own model. --jitter-seed S: the model and the start links are jittered once, before step 0, exactly
+          as s0_redesign.jitter(model, links, S) (option A's replicates); the tag gets "-jS". Without it, unchanged.
+  probe   --tag TAG [--seeds 3] [--states K,...]
+          (--states: only those saved states.) For the clean model and each jitter seed (the model loaded and jittered once per seed), the link gradient at
           every saved state of trajectory TAG on the stage 0 item. Per state and link: pairwise cosines, sign flips,
           norm spread, and the distance from identity.
   useful  --eps E,... [--c 0.1,1]
@@ -17,15 +20,19 @@ Phases
           gradient of the clean model and of jitter seed 0, the truncated (K = 13) gradient of both, -g, and a random
           direction), each evaluated on the stage 0 item and the held-out items under the clean model and jitter seeds
           1 and 2. Reports the loss change against the first-order prediction and against the jitter-only spread.
-  growth  --cell C --eps E,... [--dtype fp32|fp64] [--delta D] [--m M --rounds R] [--nonexpanding]
+  growth  --cell C --eps E,... [--dtype fp32|fp64] [--delta D] [--m M --rounds R] [--nonexpanding] [--state FILE,...]
           Forward only: the relative difference at every hop between a run and the same run with the first inner-link
           output perturbed by delta (relative, a fixed random direction). Per-step growth = the ratio between hops.
           --nonexpanding divides the inner link's output by max(1, its Jacobian's spectral norm relative to the fixed
-          scale), so the link cannot expand.
+          scale), so the link cannot expand. --state: the links of saved trajectory states instead of the eps line
+          (sha256 recorded), to tell agreement from links that have collapsed and ignore their input.
   radius  (no model) the reproducibility radius along the identity + eps * N(0,1) line, from s0_redesign's saved e2e
           gradients at both cells: per link and line point, the jitter seeds' pairwise cosines and the distance from
           identity; the radius is bracketed between the last point whose median pairwise seed cosine is >= RADIUS_COS
           and the first below it (rule fixed before the results were read).
+  astop   --traj RUN_ID,... --probe RUN_ID,...
+          (no model) Option A's stop rules (FEEDBACK, F-21 section 6; architect ruling), evaluated on the replicates'
+          ledgers named by run id and written into this run's ledger. Fixed before any replicate ran: see stop_rules.
   fp64    --eps E,... [--sigmas 5e-7,6e-8,1e-12] [--seeds 3]
           (12, 1) end to end in float64 (every hard fp32 cast lifted: Tensor.float on float64 tensors, Granite's RMSNorm;
           RoPE's cos/sin stay fp32-computed constants of position): the reference, and jitter at each sigma.
@@ -33,12 +40,15 @@ Phases
 import argparse
 import contextlib
 import gc
+import hashlib
 import itertools
 import json
 import math
 import shutil
 import statistics
 import time
+
+from pathlib import Path
 
 import torch
 import torch.nn.functional as F
@@ -50,6 +60,8 @@ from clearsynapse import paths
 from r2_stage0 import ATTN, BLOCK, OUT as S0, build, run
 from rounds import Links, episode
 from s0_redesign import CELLS, OUT as RD, SIGMA, Instrument, jitter, n_steps
+
+DECODE_MAX = 8  # q5_capture's MAXANS: the answer is a short number
 
 OUTF = paths.run_dir() / "f21"
 LINKS = ("r_in", "r_out_sr", "r_out_rs")
@@ -137,18 +149,44 @@ def jitter_links(L, state, sigma=SIGMA):
 
 # ---- traj and probe -----------------------------------------------------------------------------------------------------
 def tag_of(a):
-    return f"{a.cell}-{a.opt}-{a.lr:g}-n{a.steps}"
+    return f"{a.cell}-{a.opt}-{a.lr:g}-n{a.steps}" + ("" if getattr(a, "jitter_seed", None) is None else f"-j{a.jitter_seed}")
+
+
+def start_links(model, seed):
+    """Option A's replicate start: identity links, and with a seed the model and the links jittered once, as
+    s0_redesign.jitter(model, links, seed) (the split form, equal to it: test_split_jitter_equals_jitter)."""
+    L = _links(model, 0.0)
+    if seed is not None:
+        jitter_links(L, jitter_model(model, seed))
+    return L
+
+
+def decode_items(model, L, tok, cell, items):
+    """Free-running greedy decode after the episode (rounds.episode, decode_max = DECODE_MAX, the tokenizer's eos),
+    scored by the first integer (C.first_int, June's scorer) against gold."""
+    out = []
+    with torch.no_grad():
+        for it in items:
+            full, masked, _ = ids(tok, it)
+            o = episode(model, L, full, masked, *cell, mode="ckpt", decode_max=DECODE_MAX, eos=tok.eos_token_id, block=BLOCK)
+            text = tok.decode(o["decoded_ids"])
+            out.append({"id": it["id"], "gold": it["gold"], "text": text, "correct": C.first_int(text) == it["gold"]})
+    return out
 
 
 def phase_traj(a):
-    cell = CELLS[a.cell]; tok, model = load(); L = _links(model, 0.0); L0 = _links(model, 0.0)
+    cell = CELLS[a.cell]; tok, model = load(); L = start_links(model, a.jitter_seed); L0 = _links(model, 0.0)
     opt = torch.optim.AdamW(L.parameters(), lr=a.lr) if a.opt == "adamw" else torch.optim.SGD(L.parameters(), lr=a.lr)
     items, evals = C.synth_items(1, a.steps), C.synth_items(2, 4)
     d = OUTF / f"traj-{tag_of(a)}"; d.mkdir(parents=True, exist_ok=True)
     config = {"kind": "training", "measurement": "F-21 trajectory (not kept; states saved for the probe)", "tag": tag_of(a), "cell": a.cell,
               "optimizer": f"{a.opt} lr {a.lr}" + (" (torch defaults: weight_decay 0.01)" if a.opt == "adamw" else " (no momentum)"),
               "clip": S.CLIP, "accum": 1, "steps": a.steps, "items": "synth_items(1, steps)", "eval_items": [it["id"] for it in evals],
-              "eval_every": a.eval_every, "links": "identity (W2 = 0, W3 = I)", "attn": ATTN, "dtype": "fp32", "device": "cpu", "threads": 16,
+              "eval_every": a.eval_every, "links": "identity (W2 = 0, W3 = I)", "jitter_seed": a.jitter_seed, "sigma": SIGMA if a.jitter_seed is not None else None,
+              "jitter": "model and start links, once before step 0 (s0_redesign.jitter)" if a.jitter_seed is not None else None,
+              "decode": {"items": "eval_items", "max_new": DECODE_MAX, "eos": "tokenizer eos", "scorer": "common.first_int == gold",
+                         "links": ["trained (last state)", "start (state-0)"], "model": "this run's own"},
+              "distance_from": "identity, unjittered", "attn": ATTN, "dtype": "fp32", "device": "cpu", "threads": 16,
               "block": BLOCK, "scale": scale(), "states": str(d)}
     recs, evs, status = [], [], "completed"
     try:
@@ -167,13 +205,20 @@ def phase_traj(a):
             print(k, round(rec["loss"], 4), f"{rec['grad_norm']:.3g}", {l: round(v["frobenius"], 4) for l, v in rec["distance_after"].items()}, flush=True)
     except S.NonFiniteStop as e:  # recorded, never skipped
         recs.append({"step": k, **e.record}); status = "stopped-nonfinite"
-    C.ledger("f21-traj", config, {"status": status, "steps": recs, "evals": evs,
-                                  "params_finite": all(bool(torch.isfinite(p).all()) for p in L.parameters())}, status=status)
+    finite = all(bool(torch.isfinite(p).all()) for p in L.parameters()); dec = None
+    if status == "completed" and finite:
+        L_start = _links(model, 0.0); L_start.load_state_dict(torch.load(d / "state-0.pt"))
+        dec = {"trained": decode_items(model, L, tok, cell, evals), "start": decode_items(model, L_start, tok, cell, evals)}
+        print("decode", {k: sum(x["correct"] for x in v) for k, v in dec.items()}, flush=True)
+    C.ledger("f21-traj", config, {"status": status, "steps": recs, "evals": evs, "params_finite": finite, "decode": dec}, status=status)
 
 
 def phase_probe(a):
     d = OUTF / f"traj-{a.tag}"; cell = CELLS[a.tag.split("-")[0]]
     states = sorted(d.glob("state-*.pt"), key=lambda f: int(f.stem.split("-")[1]))
+    if a.states:
+        want = [int(k) for k in a.states.split(",")]; states = [f for f in states if int(f.stem.split("-")[1]) in want]
+        assert [int(f.stem.split("-")[1]) for f in states] == sorted(want), f"missing states: {want}"
     tmp = OUTF / f"probe-{a.tag}"; tmp.mkdir(parents=True, exist_ok=True)
     runs = ["clean"] + [f"seed:{s}" for s in range(a.seeds)]; t0 = time.time()
     for v in runs:
@@ -193,7 +238,7 @@ def phase_probe(a):
         L = _links(None, 0.0); L.load_state_dict(torch.load(f))
         rows.append({"state": int(f.stem.split("-")[1]), "distance": distance(L, L0), "losses": [g["loss"] for g in gs],
                      "agreement": {l: agreement([g[l].double() for g in gs]) for l in LINKS}})
-    C.ledger("f21-probe", {"tag": a.tag, "item": "stage 0 item (r2_stage0.build)", "runs": runs, "sigma": SIGMA, "attn": ATTN,
+    C.ledger("f21-probe", {"tag": a.tag, "states": a.states or "all", "item": "stage 0 item (r2_stage0.build)", "runs": runs, "sigma": SIGMA, "attn": ATTN,
                            "dtype": "fp32", "device": "cpu", "threads": 16}, {"states": rows, "secs": round(time.time() - t0)})
     shutil.rmtree(tmp)
 
@@ -336,13 +381,25 @@ def fp64_casts():
         torch.Tensor.float, MG.GraniteRMSNorm.forward = f0, n0
 
 
+def links_from_state(model, path):
+    """A saved trajectory state's links, and the file's sha256 (so the growth ledger names exactly what it measured)."""
+    L = _links(model, 0.0); L.load_state_dict(torch.load(path))
+    return L, hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
 def phase_growth(a):
     dt = torch.float64 if a.dtype == "fp64" else torch.float32
     cell = (a.m, a.rounds) if a.m is not None else CELLS[a.cell]
     with fp64_casts() if a.dtype == "fp64" else contextlib.nullcontext():
         tok, model = load(dt); _, _, full, masked, y, _ = build(tok, model, scale(), 0.0); out = {}
-        for eps in [float(e) for e in a.eps.split(",")]:
-            L = _links(model, eps).to(dt); rho = None; row = {}
+        points = [(f"{float(e):g}", float(e), None) for e in a.eps.split(",")] if not a.state else \
+                 [(f, None, Path(f)) for f in a.state.split(",")]
+        for key, eps, state in points:
+            if state is None:
+                L = _links(model, eps).to(dt); row = {}
+            else:
+                L, sha = links_from_state(model, state); L = L.to(dt); row = {"state_sha256": sha}
+            rho = None
             ctx = contextlib.nullcontext()
             if a.nonexpanding:
                 with torch.no_grad():
@@ -364,9 +421,10 @@ def phase_growth(a):
             row.update(rel_per_hop=rel, ratio_per_hop=ratio, rho_inner_link=rho,
                        growth_per_step_sender_round1=math.exp(statistics.mean(math.log(x) for x in ok)) if ok else None,
                        steps_in_linear_regime=len(ok), first_hop_rel=rel[0], last_hop_rel=rel[-1])
-            out[f"{eps:g}"] = row
-            print(eps, rho, row["growth_per_step_sender_round1"], f"{rel[0]:.3g}", f"{rel[-1]:.3g}", flush=True)
-    C.ledger("f21-growth", {"cell": list(cell), "dtype": a.dtype, "delta": a.delta, "nonexpanding": a.nonexpanding, "eps": a.eps,
+            out[key] = row
+            print(key, rho, row["growth_per_step_sender_round1"], f"{rel[0]:.3g}", f"{rel[-1]:.3g}", flush=True)
+    C.ledger("f21-growth", {"cell": list(cell), "dtype": a.dtype, "delta": a.delta, "nonexpanding": a.nonexpanding,
+                            "eps": None if a.state else a.eps, "states": a.state,
                             "perturbation": "first inner-link output + delta * |out| * u (u fixed, seed 11)", "attn": ATTN,
                             "hops": "every tapped latent (thoughts and hand-offs), in episode order", "device": "cpu"}, out)
 
@@ -406,6 +464,80 @@ def phase_radius(a):
                             "distance": "Frobenius, per link, from identity", "source": str(RD)}, out)
 
 
+# ---- option A's stop rules ----------------------------------------------------------------------------------------------
+# Architect ruling on option A (after Scotty's go, 19:51Z), CPU part: three replicates at (12, 1), AdamW 5e-4, 20 steps,
+# jitter seeds 0, 1, 2. The four rules of FEEDBACK's F-21 section 6, as code, committed before any replicate ran. A rule
+# that cannot be evaluated (an input missing, not finite, or of the wrong kind) is never a pass: it says stop.
+USEFUL_RUN = "f21-20261222T153111394Z-695173"  # the useful-step ledger: the jitter-only spread at identity
+STEP_COS, STEP_HELD_OUT = 10, 20
+COS_LINKS = ("r_in", "r_out_sr")  # r_out_rs has no gradient at one round
+
+
+def jitter_only_spread(useful):
+    """Rule 1's threshold: at identity (eps 0), the four held-out items' mean loss under the clean model and jitter
+    seeds 1 and 2 (the useful-step ledger's `base`; item 0 there is the stage 0 item, not held out); their sample
+    standard deviation (n - 1), the same estimator rule 1 applies to the replicates."""
+    base = useful["results"]["0"]["base"]
+    return statistics.stdev([statistics.mean(base[m][1:]) for m in ("clean", "seed:1", "seed:2")])
+
+
+def stop_rules(reps, spread):
+    """reps: one dict per replicate: {"seed", "status", "params_finite", "held_out_20" (four-item mean at step 20 or
+    None), "cos_10" ({link: probe agreement at state 10}), "probe_finite" (bool), "decode_trained", "decode_start"
+    (correct counts on the held-out items, or None)}. spread: jitter_only_spread(). Returns {rule: {"stop", ...}} and
+    the verdict: "stop" if any rule stops, else "continue"."""
+    r = {}
+    means = [x.get("held_out_20") for x in reps]
+    if len(reps) < 3 or any(m is None or not math.isfinite(m) for m in means) or not math.isfinite(spread):
+        r["1_held_out_disagreement"] = {"stop": True, "why": "not evaluable", "means": means}
+    else:
+        sd = statistics.stdev(means)
+        r["1_held_out_disagreement"] = {"stop": sd > spread, "replicate_sd": sd, "jitter_only_sd": spread, "means": means}
+    bad = []
+    for x in reps:
+        for l in COS_LINKS:
+            ag = (x.get("cos_10") or {}).get(l)
+            if ag is None or not ag.get("finite", True) or not math.isfinite(ag.get("cos_median", math.nan)) or ag["cos_median"] < RADIUS_COS:
+                bad.append({"seed": x.get("seed"), "link": l, "agreement": ag})
+    r["2_seed_cosine_at_10"] = {"stop": bool(bad) or len(reps) < 3, "threshold": RADIUS_COS, "failing": bad}
+    nonfin = [x.get("seed") for x in reps if x.get("status") != "completed" or x.get("params_finite") is not True or x.get("probe_finite") is not True]
+    r["3_non_finite"] = {"stop": bool(nonfin) or len(reps) < 3, "replicates": nonfin}
+    worse = [x.get("seed") for x in reps if x.get("decode_trained") is None or x.get("decode_start") is None or x["decode_trained"] <= x["decode_start"]]
+    r["4_decode_no_better_than_identity"] = {"stop": bool(worse) or len(reps) < 3, "replicates": worse,
+                                             "counts": [(x.get("decode_trained"), x.get("decode_start")) for x in reps]}
+    return r, ("stop" if any(v["stop"] for v in r.values()) else "continue")
+
+
+def replicate_inputs(traj, probe):
+    """One replicate's stop-rule inputs from its trajectory and probe ledgers (as loaded from JSON)."""
+    tc, tr = traj["config"], traj["results"]
+    assert tc.get("jitter_seed") is not None, f"{traj['run_id']}: not a jittered replicate"
+    assert probe["config"]["tag"] == tc["tag"], f"{probe['run_id']} probes {probe['config']['tag']}, not {tc['tag']}"
+    ev = {e["step"]: e["held_out_loss_mean"] for e in tr.get("evals", [])}
+    st = {row["state"]: row for row in probe["results"]["states"]}
+    dec = tr.get("decode") or {}
+    count = lambda k: sum(x["correct"] for x in dec[k]) if dec.get(k) else None  # noqa: E731
+    return {"seed": tc["jitter_seed"], "status": tr["status"], "params_finite": tr.get("params_finite"),
+            "held_out_20": ev.get(STEP_HELD_OUT), "cos_10": (st.get(STEP_COS) or {}).get("agreement"),
+            "probe_finite": all(ag is None or ag.get("finite", True) for row in st.values() for ag in row["agreement"].values()),
+            "decode_trained": count("trained"), "decode_start": count("start")}
+
+
+def phase_astop(a):
+    load_run = lambda rid: json.loads((C.RESULTS / f"{rid}.json").read_text())  # noqa: E731
+    trajs, probes = [load_run(r) for r in a.traj.split(",")], [load_run(r) for r in a.probe.split(",")]
+    assert len(trajs) == len(probes), "one probe per trajectory, in the same order"
+    runs = trajs + probes
+    assert all(r["git_dirty_at_start"] is False for r in runs), "a replicate ran on a dirty tree"
+    assert len({r["code_sha256"] for r in trajs}) == 1, "the replicates ran different code"
+    assert len({r["config"]["jitter_seed"] for r in trajs}) == len(trajs), "two replicates share a jitter seed"
+    reps = [replicate_inputs(t, p) for t, p in zip(trajs, probes)]
+    rules, verdict = stop_rules(reps, jitter_only_spread(load_run(USEFUL_RUN)))
+    print(verdict, json.dumps({k: v["stop"] for k, v in rules.items()}), flush=True)
+    C.ledger("f21-astop", {"traj": a.traj, "probe": a.probe, "useful_run": USEFUL_RUN, "step_cos": STEP_COS, "step_held_out": STEP_HELD_OUT,
+                           "cos_threshold": RADIUS_COS, "cos_links": list(COS_LINKS)}, {"replicates": reps, "rules": rules, "verdict": verdict})
+
+
 # ---- fp64 ---------------------------------------------------------------------------------------------------------------
 def phase_fp64(a):
     cell = CELLS["12x1"]; sig = [float(s) for s in a.sigmas.split(",")]; rows = {}
@@ -431,7 +563,7 @@ def phase_fp64(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["traj", "probe", "useful", "growth", "fp64", "radius"])
+    ap.add_argument("phase", choices=["traj", "probe", "useful", "growth", "fp64", "radius", "astop"])
     ap.add_argument("--cell", choices=list(CELLS), default="12x1"); ap.add_argument("--opt", choices=["adamw", "sgd"])
     ap.add_argument("--lr", type=float); ap.add_argument("--steps", type=int, default=20); ap.add_argument("--eval-every", type=int, default=5)
     ap.add_argument("--tag"); ap.add_argument("--seeds", type=int, default=3)
@@ -439,8 +571,11 @@ def main():
     ap.add_argument("--dtype", choices=["fp32", "fp64"], default="fp32"); ap.add_argument("--delta", type=float, default=1e-4)
     ap.add_argument("--m", type=int); ap.add_argument("--rounds", type=int, default=1); ap.add_argument("--nonexpanding", action="store_true")
     ap.add_argument("--sigmas", default="5e-7,6e-8,1e-12")
+    ap.add_argument("--jitter-seed", type=int); ap.add_argument("--states"); ap.add_argument("--state")
+    ap.add_argument("--traj"); ap.add_argument("--probe")
     a = ap.parse_args(); OUTF.mkdir(parents=True, exist_ok=True)
-    {"traj": phase_traj, "probe": phase_probe, "useful": phase_useful, "growth": phase_growth, "fp64": phase_fp64, "radius": phase_radius}[a.phase](a)
+    {"traj": phase_traj, "probe": phase_probe, "useful": phase_useful, "growth": phase_growth, "fp64": phase_fp64, "radius": phase_radius,
+     "astop": phase_astop}[a.phase](a)
 
 
 if __name__ == "__main__":

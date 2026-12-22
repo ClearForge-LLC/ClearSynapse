@@ -119,3 +119,120 @@ def test_the_radius_is_the_first_point_below_the_bar():
     assert f21.radius_of([(0, ag(0.2))]) == {"radius_between": [None, 0], "first_below": 0}
     assert f21.radius_of([(0, ag(0.99)), (1, {"finite": False})]) == {"radius_between": [0, 1], "first_below": 1}
     assert f21.radius_of([(0, ag(0.99)), (1, ag(0.9))]) == {"radius_above": 1}
+
+
+# ---- option A (architect ruling): jitter-seeded start, decode, growth on a saved state, the stop rules ----------------
+def test_tag_is_unchanged_without_a_jitter_seed():
+    from argparse import Namespace
+    a = Namespace(cell="12x1", opt="adamw", lr=5e-4, steps=20)
+    assert f21.tag_of(a) == "12x1-adamw-0.0005-n20" == f21.tag_of(Namespace(**vars(a), jitter_seed=None))
+    assert f21.tag_of(Namespace(**vars(a), jitter_seed=2)) == "12x1-adamw-0.0005-n20-j2"
+
+
+def test_a_seeded_start_is_the_lines_jitter_and_an_unseeded_one_is_untouched(monkeypatch):
+    monkeypatch.setattr(f21, "_links", lambda model, eps, d=None: links(0.0))
+    m0, m1, m2 = tiny(), tiny(), tiny()
+    L = f21.start_links(m1, None)
+    assert all(torch.equal(a, b) for a, b in zip(m0.state_dict().values(), m1.state_dict().values()))
+    assert all(torch.equal(a, b) for a, b in zip(links(0.0).state_dict().values(), L.state_dict().values()))
+    Lj, Lref = f21.start_links(m2, 5), links(0.0)
+    jitter(m1, Lref, 5)
+    assert all(torch.equal(a, b) for a, b in zip(m1.state_dict().values(), m2.state_dict().values()))
+    assert all(torch.equal(a, b) for a, b in zip(Lref.state_dict().values(), Lj.state_dict().values()))
+    assert not torch.equal(m2.state_dict()["model.layers.0.mlp.down_proj.weight"], m0.state_dict()["model.layers.0.mlp.down_proj.weight"])
+
+
+def test_decode_is_free_running_and_scored_by_the_first_integer(monkeypatch):
+    seen = []
+
+    class Tok:
+        eos_token_id = None
+
+        def decode(self, ids):
+            seen.append(list(ids)); return "42 apples, not 41"
+    monkeypatch.setattr(f21, "ids", lambda tok, it: (torch.tensor([[1, 5, 9, 13]]), torch.tensor([[1, 5, 2, 13]]), None))
+    monkeypatch.setattr(f21, "BLOCK", 16)
+    out = f21.decode_items(tiny(), links(), Tok(), (3, 2), [{"id": "a", "gold": "42"}, {"id": "b", "gold": "41"}])
+    assert [o["correct"] for o in out] == [True, False] and all(len(s) == f21.DECODE_MAX for s in seen)
+
+
+def test_growth_loads_a_saved_state_and_names_its_bytes(monkeypatch, tmp_path):
+    import hashlib
+    monkeypatch.setattr(f21, "_links", lambda model, eps, d=None: links(0.0))
+    L = links(0.05); f = tmp_path / "state-20.pt"; torch.save(L.state_dict(), f)
+    L2, sha = f21.links_from_state(None, f)
+    assert sha == hashlib.sha256(f.read_bytes()).hexdigest()
+    assert all(torch.equal(a, b) for a, b in zip(L.state_dict().values(), L2.state_dict().values()))
+
+
+def test_the_jitter_only_spread_is_the_useful_ledgers_three_held_out_means():
+    import json
+    useful = json.loads((f21.C.RESULTS / f"{f21.USEFUL_RUN}.json").read_text())
+    assert math.isclose(f21.jitter_only_spread(useful), 1.2404311577575213, rel_tol=1e-12)
+    fake = {"results": {"0": {"base": {"clean": [0, 1, 1, 1, 1], "seed:1": [9, 2, 2, 2, 2], "seed:2": [9, 3, 3, 3, 3]}}}}
+    assert f21.jitter_only_spread(fake) == 1.0  # item 0 (the stage 0 item) is left out
+
+
+def rep(seed, **kw):
+    good = {"seed": seed, "status": "completed", "params_finite": True, "held_out_20": 1.3 + 0.1 * seed, "probe_finite": True,
+            "cos_10": {"r_in": {"cos_median": 0.999}, "r_out_sr": {"cos_median": 0.98}, "r_out_rs": None},
+            "decode_trained": 3, "decode_start": 1}
+    return good | kw
+
+
+def verdict(reps, spread=1.24):
+    rules, v = f21.stop_rules(reps, spread)
+    return v, sorted(k for k, r in rules.items() if r["stop"])
+
+
+def test_stop_rules_continue_only_when_every_rule_passes():
+    assert verdict([rep(0), rep(1), rep(2)]) == ("continue", [])
+
+
+def test_stop_rule_1_held_out_disagreement():
+    assert verdict([rep(0, held_out_20=1.0), rep(1, held_out_20=2.0), rep(2, held_out_20=4.0)]) == ("stop", ["1_held_out_disagreement"])
+    assert verdict([rep(0, held_out_20=1.0), rep(1, held_out_20=2.0), rep(2, held_out_20=3.0)], spread=1.0) == ("continue", [])  # sd 1.0, not > 1.0
+    assert verdict([rep(0), rep(1), rep(2, held_out_20=None)]) == ("stop", ["1_held_out_disagreement"])  # not evaluable
+    assert verdict([rep(0), rep(1), rep(2)], spread=math.nan)[1] == ["1_held_out_disagreement"]
+
+
+def test_stop_rule_2_seed_cosine_at_step_10():
+    low = {"r_in": {"cos_median": 0.89}, "r_out_sr": {"cos_median": 0.99}}
+    assert verdict([rep(0), rep(1, cos_10=low), rep(2)]) == ("stop", ["2_seed_cosine_at_10"])
+    assert verdict([rep(0), rep(1, cos_10={"r_in": {"cos_median": 0.9}, "r_out_sr": {"cos_median": 0.9}}), rep(2)]) == ("continue", [])
+    assert verdict([rep(0), rep(1, cos_10={"r_in": {"cos_median": 0.99}}), rep(2)])[1] == ["2_seed_cosine_at_10"]  # a link missing
+    assert verdict([rep(0), rep(1), rep(2, cos_10=None)])[1] == ["2_seed_cosine_at_10"]  # state 10 not probed
+
+
+def test_stop_rule_3_any_non_finite():
+    assert verdict([rep(0), rep(1, status="stopped-nonfinite"), rep(2)])[1] == ["3_non_finite"]
+    assert verdict([rep(0), rep(1), rep(2, params_finite=False)])[1] == ["3_non_finite"]
+    nf = {"r_in": {"finite": False}, "r_out_sr": {"cos_median": 0.99}}
+    assert verdict([rep(0, probe_finite=False, cos_10=nf), rep(1), rep(2)])[1] == ["2_seed_cosine_at_10", "3_non_finite"]
+    assert verdict([rep(0, probe_finite=False), rep(1), rep(2)])[1] == ["3_non_finite"]  # a non-finite state other than 10
+
+
+def test_stop_rule_4_decode_no_better_than_identity():
+    assert verdict([rep(0), rep(1, decode_trained=1, decode_start=1), rep(2)]) == ("stop", ["4_decode_no_better_than_identity"])
+    assert verdict([rep(0), rep(1), rep(2, decode_trained=0, decode_start=1)])[1] == ["4_decode_no_better_than_identity"]
+    assert verdict([rep(0), rep(1), rep(2, decode_trained=None)])[1] == ["4_decode_no_better_than_identity"]
+
+
+def test_fewer_than_three_replicates_is_a_stop():
+    assert verdict([rep(0), rep(1)])[0] == "stop"
+
+
+def test_replicate_inputs_read_the_ledgers():
+    traj = {"run_id": "t", "config": {"jitter_seed": 1, "tag": "12x1-adamw-0.0005-n20-j1"},
+            "results": {"status": "completed", "params_finite": True, "evals": [{"step": 0, "held_out_loss_mean": 8.5}, {"step": 20, "held_out_loss_mean": 1.4}],
+                        "decode": {"trained": [{"correct": True}, {"correct": True}, {"correct": False}], "start": [{"correct": False}] * 3}}}
+    ag = {"r_in": {"cos_median": 0.99}, "r_out_sr": {"cos_median": 0.97}, "r_out_rs": None}
+    probe = {"run_id": "p", "config": {"tag": "12x1-adamw-0.0005-n20-j1"},
+             "results": {"states": [{"state": 10, "agreement": ag}, {"state": 20, "agreement": {"r_in": {"finite": False}}}]}}
+    x = f21.replicate_inputs(traj, probe)
+    assert x == {"seed": 1, "status": "completed", "params_finite": True, "held_out_20": 1.4, "cos_10": ag, "probe_finite": False,
+                 "decode_trained": 2, "decode_start": 0}
+    with pytest.raises(AssertionError):
+        f21.replicate_inputs(traj, {**probe, "config": {"tag": "12x1-adamw-0.0005-n20-j2"}})
+    with pytest.raises(AssertionError):
+        f21.replicate_inputs({**traj, "config": {"jitter_seed": None, "tag": "12x1-adamw-0.0005-n20"}}, probe)

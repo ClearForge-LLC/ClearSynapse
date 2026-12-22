@@ -1435,6 +1435,42 @@ The ledger holds the losses. I computed the cosines afterwards from the run's sa
 - **Mutation:** the write-up itself adds no guard. The conftest guard added afterwards was mutation-checked once (killed).
 - **Tests:** `pytest tests` with `CLEARSYNAPSE_DEVICE=cpu`: 154 passed, 2 skipped, with the conftest fix and its test (F-26 note above). I did not rerun the unset count, because its "unset" test asks for the card.
 
+## Option A, CPU part: the code, for review before any run (architect ruling after Scotty's go at 19:51Z)
+
+**Nothing has run on the real model.** The new code has run only in the test suite, on the tiny Granite and on synthetic ledgers. The plan, once reviewed: (12, 1), AdamW 5×10⁻⁴, 20 steps, jitter seeds 0, 1 and 2, then `astop`.
+
+**What was added to `f21.py`:**
+- **`traj --jitter-seed S`.** Before step 0, the model and the identity start links are jittered once, as `s0_redesign.jitter(model, links, S)`. This uses the split form already tested equal to it, so a seed means what it meant on the line.
+  - Without a seed, the start, the training path and the tag are unchanged (tested); with one, the tag gets `-jS`.
+  - The items are the same for every replicate (`synth_items(1, 20)`), so only the rounding differs.
+  - Distances are measured from the unjittered identity.
+- **A decode at the end of every completed `traj`.**
+  - Greedy, free-running, through `episode(decode_max=8, eos=tokenizer eos)`: 8 is q5's `MAXANS`.
+  - On the four held-out items, `synth_items(2, 4)`.
+  - Run twice: with the trained links, and with the start links (`state-0`, the replicate's own jittered identity).
+  - Under the run's own model, scored by `common.first_int == gold`.
+  - Each item's decoded text is stored, so identical texts across items, a direct sign of collapse, are visible.
+- **`probe --states 10,20`** probes only those saved states.
+- **`growth --state FILE,...`** measures saved link states instead of the ε line, and records each file's sha256.
+- **`astop --traj ID,ID,ID --probe ID,ID,ID`** reads the replicates' ledgers by run id. It refuses mismatched tags, a dirty tree, different code hashes across the replicates, or a repeated seed. It writes the rules and the verdict into its own ledger.
+
+**The stop rules (`stop_rules`).** A rule that cannot be evaluated is a stop; fewer than three replicates is a stop.
+1. **Held-out disagreement.**
+   - Statistic: the sample SD (n − 1) of the three replicates' step-20 held-out means, each under its own jittered model.
+   - Threshold: the same estimator on the useful-step ledger's three four-item means at identity (clean, seeds 1 and 2). That is **1.2404**, read from `…153111394Z-695173` at run time.
+   - Stop if the replicates' SD is above it.
+2. **Seed cosine at step 10.** Each replicate's probe at state 10 (clean plus 3 jitter seeds). Stop if R_in's or r_out_sr's median pairwise cosine is below 0.9 (`RADIUS_COS`), not finite, or missing, in any replicate.
+3. **Non-finite.** Stop if any replicate's trajectory did not complete, its final links are not finite, or any probed state has a non-finite gradient.
+4. **Decode.** Stop if any replicate's trained links get no more held-out items right than its start links (≤, not <).
+
+**Tests.** One planted failure per rule, plus the cases that can't be evaluated. **Mutants**, one each (rules 1–4 and the jitter seed): all killed. **Suite:** 167 passed, 2 skipped.
+
+**For the architect to rule on; I changed none of the rules myself:**
+- **Rule 1 has little power.** Its threshold is the spread at identity, where the loss is about 8.5. At the trained state, where the loss was about 1.3, the jitter's effect was about 10⁻⁴.
+- **Rule 4 turns on one item of four.**
+- **What counts as collapsed.** Growth perturbs the first thought's link output. My proposed reading: if the relative difference at the last hop is more than 100 times below the first hop's, the chain ignores its thought. I'd call that collapsed links, not agreement. I'd also check the stored decode texts for being identical across items. Growth gives no verdict, and this reading is not in the code.
+- **Time.** About 20 minutes for the three trajectories, about 3 minutes per probe at 2 states, and a few minutes for growth: about 35–40 minutes in all, one 16-thread job at a time.
+
 ## Commit ids after the rebase
 
 Round 2 was built on `f1809f3` and rebased onto main `492cbeb` (PR 4's squash) before parking. The rebase changed no file of round 2; the only tree difference is main's own WO text. The ledgers' `git_sha_at_start` names the pre-rebase commits, which are not on the remote. Their `code_sha256` is content-based and unchanged: `e5f997e…` is the code of `89b0613` (was `2d01146`). Old to new:
