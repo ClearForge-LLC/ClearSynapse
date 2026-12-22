@@ -1114,7 +1114,7 @@ New test: `test_the_drivers_stop_counts_from_the_card_not_from_prepare`. It runs
 |---|---|---|---|---|
 | F-24 | (b) at identity misses an RMSNorm weight scaled by 1 + 10⁻³ (loss 0.018 of its bar), which (c) catches at both cells (293–367×). With F-23, (b) misses a norm scale and (c) misses a 10⁻⁵ attention scale | method (power) | Keep both in the window. Neither is redundant | with F-22 |
 | F-25 | The CPU's float64 grading of each step, while the card is held, is about 70 s of the 2.4 min window: more than the card's own compute | cost | Keep it on the CPU so the card does not grade itself. Overlap it with the next step's compute only if the card-off time matters more | **yes** (the window is Scotty's) |
-| F-26 | CPU-only runs opened the card device: every run record called `torch.xpu.is_available()` and `get_device_properties(0)`; the paused F-21 probe held 4 handles on `/dev/dri` during the window. The window's result is unaffected | correction | Fixed in the record code from `f89059f`; closed by `CLEARSYNAPSE_DEVICE=cpu` (architect ruling), which stubs transformers' import-time probe too | closed |
+| F-26 | CPU-only runs opened the card device: every run record called `torch.xpu.is_available()` and `get_device_properties(0)`; the paused F-21 probe held 4 handles on `/dev/dri` during the window. The window's result is unaffected | correction | Fixed in the record code from `f89059f`; closed by `CLEARSYNAPSE_DEVICE=cpu` (architect ruling), which stubs transformers' import-time probe too. **Reopened (about 20:15Z):** a CPU backward pass enumerates the card from C++, past the stub ("F-26 reopened" below) | **open** |
 
 ## The check window (2026-12-22, 15:11 UTC) and a correction: CPU runs opened the card device
 
@@ -1143,7 +1143,7 @@ Architect's GO for one window, after Scotty's okay at 14:59:55 UTC ("Run the 3-m
 - **Which F-21 runs used the old code:** all of them up to this commit. That is every `f21-…` ledger from `…130058175Z` through the probe of the AdamW 5×10⁻⁴ trajectory (`…150652108Z-676649`), plus the line runs (`s0-redesign-…` from queue 1) and the radius phase. The runs that start after this commit use the fixed record: the useful-step test, the (40, 3) trajectory and its probe, and both SGD trajectories and their probes. The running study was not restarted.
 - **Not fixed, outside the record code: transformers also asks.** `transformers/masking_utils.py` (line 38) calls `torch.xpu.is_available()` when it is imported, in every run that loads the model. I found it with a CPU run in which every torch.xpu entry point was a stand-in that only logged its caller, so nothing reached the card. The record probe and this import were the only two calls into torch.xpu in a model load and forward. I have not established which of the two opened the 4 handles: finding out would mean touching the card again. To keep a CPU run off the card entirely, the run would have to declare itself CPU-only before transformers is imported, e.g. `CLEARSYNAPSE_DEVICE=cpu` making `common` stub `torch.xpu.is_available` to False. That patches torch for the whole process, so it is your call, not done here.
 
-### F-26 closed: `CLEARSYNAPSE_DEVICE=cpu` (architect ruling)
+### F-26: `CLEARSYNAPSE_DEVICE=cpu` (architect ruling); reopened, see "F-26 reopened" below
 
 - **What it does.** When `CLEARSYNAPSE_DEVICE=cpu` is set, `common` reports the card absent before transformers is imported (`torch.xpu.is_available` returns False, `device_count` returns 0). Anything that would start the XPU runtime then raises `RuntimeError("CLEARSYNAPSE_DEVICE=cpu: this run is CPU-only and may not use the card (torch.xpu)")` instead of opening `/dev/dri`. That covers `.to("xpu")`, `torch.xpu.synchronize`, `get_device_properties` and the rest, which all go through `torch.xpu._lazy_init`.
 - **Unset: today's behaviour.** The window driver is unchanged.
@@ -1165,6 +1165,39 @@ Architect's GO for one window, after Scotty's okay at 14:59:55 UTC ("Run the 3-m
   - **Mutant** (the conftest switched off): killed. The child reached Level Zero discovery.
   - With the variable: `pytest tests` gives 154 passed, 2 skipped. `tests/test_stabilizer.py` alone gives 10 passed, 1 skipped, and `tests/test_stage0_compare.py` alone gives 10 passed.
   - Separately, the F-21 checking agent read saved tensors with `CLEARSYNAPSE_DEVICE=cpu` set, but it imported only torch, not `common`, so the stub was not installed. Whether a plain `import torch` touches the card was not tested. That is the agent's own account.
+
+### F-26 reopened: a CPU backward pass opens the card's device (measured about 20:15Z)
+
+**The guard does not keep a CPU run off `/dev/dri` once the run does a backward pass. My "closed" above was wrong.**
+
+**What I measured.** In each case the process had `CLEARSYNAPSE_DEVICE=cpu` and had imported `common`. I counted `/dev/dri` entries in `/proc/self/fd`.
+- **Imports and the CPU tests open nothing.** After `import torch`, `common` and `transformers.masking_utils`: 0 handles. The same at the end of running `test_stage0_compare.py` or `test_pinned_prefill.py`.
+- **A backward pass opens 4.** At the end of `test_stabilizer.py` and of `test_xpu_attn.py::test_gradients_equal_eager` (the only test there with a backward), 4 handles are open. Running the whole suite ends with 4 too.
+  - The smallest case: `x = torch.ones(3, requires_grad=True); (x * 2).sum().backward()`. That gives 0 handles before the backward and 4 after.
+  - Throughout, `torch.xpu.is_initialized()` stays False and the stub's error never fires.
+- **Why:** with this torch build (2.14.1+xpu), autograd's first backward counts the devices of every backend it knows, from C++. That call goes to the oneAPI runtime directly, so the Python-level stub cannot intercept it.
+- **strace** (open and openat), same snippet:
+  - Without help, the process opens the render nodes of both GPUs (`pci-0000:00:02.0`, the iGPU, and `pci-0000:04:00.0`, the B70) 20 times, and keeps 4 open.
+
+**Two environment variables I tried:**
+- `ZE_AFFINITY_MASK=99` (no such device): 0 handles at the end, but strace shows 12 opens. The runtime still opens both render nodes to enumerate them, then closes them.
+- `ONEAPI_DEVICE_SELECTOR=opencl:cpu`: 2 handles at the end.
+- So no variable I tried keeps the process off the card.
+
+**What this means.**
+- **The F-21 runs.** Every run since the guard that does a backward opened the card's render node despite the variable. That is the useful-step test, the (40, 3) trajectories and probes, and the SGD trajectories and probes.
+- **My earlier "0 handles" check was wrong.** I counted 0 on the useful-step run 60 s in, before its first backward, so it proved nothing.
+- **The F-26 test (`test_a_cpu_only_run_opens_no_card_handle…`)** passes because its child process never runs a backward. Its claim is true only for runs without a backward.
+- **What is not affected.** Neither the earlier runs nor these started the XPU runtime, took the card's memory, or touched `furnace-inference`. This is device enumeration through a render node, the same as the 4 handles the paused probe held during the check window, which had no effect on that window.
+
+**Options; this needs a ruling, so I have not changed any code.**
+1. **A CPU-only torch build for CPU runs**, in a second venv under `~/clearsynapse-run/`, selected by `q.sh` and the test runner.
+   - It is the only route I found where the card's device is never opened.
+   - It costs an install from the network and a second set of versions to keep in step. Each ledger records its packages, so runs stay traceable.
+2. **`ZE_AFFINITY_MASK=99` in the runner and set by `common`.** No handle is held, but the render nodes are still opened briefly to enumerate.
+3. **Accept enumeration.** Narrow the ruling to "no XPU runtime and no card memory", and fix the F-26 test's claim to say so.
+
+**My pick: 1.** It is the only option that meets the ruling as written. Until the architect rules, I will start no CPU run that does a backward.
 
 ## F-21: the reproducibility radius, candidate schedules, and whether the gradient is useful (CPU only, 2026-12-22)
 
