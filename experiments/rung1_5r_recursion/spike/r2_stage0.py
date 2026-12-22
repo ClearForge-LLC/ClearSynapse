@@ -124,6 +124,20 @@ def phase_cpu(a):
               "artifact": str(f), "grad_norms": {n: float(g.norm()) for n, g in r["grads"].items()}})
 
 
+def phase_sensitivity(a):
+    """Added after the window missed (no window, CPU only): the same CPU fp32 run at 16 threads with the RMS scale moved by
+    a relative --scale-rel. A thread-count change may leave each op's reduction order nearly intact, so the thread spread
+    can understate how far 245 latent steps amplify a 1e-6-sized difference; this measures it directly."""
+    torch.set_num_threads(16)
+    ref = torch.load(OUT / "cpu-t16.pt")
+    tok, model = C.load("cpu", "fp32"); model.set_attn_implementation(ATTN)
+    it, scale, full, masked, y, L = build(tok, model, ref["scale"] * (1 + a.scale_rel))
+    r = run(model, L, full, masked, y, "cpu")
+    m = compare(r, ref)
+    C.ledger("r2-stage0-sensitivity", {"cell": "40x3", "attn": ATTN, "dtype": "fp32", "device": "cpu", "threads": 16, "scale_rel": a.scale_rel,
+                                       "reference": "cpu-t16.pt"}, {"loss": float(r["loss"]), "comparison": m})
+
+
 def phase_spread(a):
     ref, other = torch.load(OUT / "cpu-t16.pt"), torch.load(OUT / "cpu-t8.pt")
     m = compare(other, ref); thr = threshold(m)
@@ -167,13 +181,13 @@ def phase_window(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["cpu", "spread", "window"])
-    ap.add_argument("--threads", type=int, default=16)
+    ap.add_argument("phase", choices=["cpu", "spread", "window", "sensitivity"])
+    ap.add_argument("--threads", type=int, default=16); ap.add_argument("--scale-rel", type=float, default=1e-6)
     ap.add_argument("--furnace", default=os.path.expanduser("~/clearsynapse-run/furnace777-c705ab3"))
     ap.add_argument("--deadline-min", type=float, default=10)
     ap.add_argument("--rehearse", action="store_true", help="no window: bf16 beside the resident model, the same code otherwise")
     a = ap.parse_args()
-    {"cpu": phase_cpu, "spread": phase_spread, "window": phase_window}[a.phase](a)
+    {"cpu": phase_cpu, "spread": phase_spread, "window": phase_window, "sensitivity": phase_sensitivity}[a.phase](a)
 
 
 if __name__ == "__main__":
