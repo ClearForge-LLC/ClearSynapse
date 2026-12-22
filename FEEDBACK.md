@@ -544,6 +544,68 @@ The review passed PR 6 and gave two technical rulings, folded into the same PR. 
   - The provenance fallback now derives its keys from `provenance()` instead of listing them again.
   - 0 dead paths · 0 protected kept · 0 findings.
 
+## Stage 0: the check run (2026-12-22)
+
+**Okay:** Scotty, 2026-12-22 07:12Z ("Check, then 12 hours", "plus the watchdog"). The okay covers this check run only. No training was done: the 12 hours wait for the watchdog, FUR-WO-1134.
+
+**Verdict:** under the rule fixed before the window, every tensor fails. A CPU-only follow-up then showed that the rule's yardstick was wrong. At this cell, with these links, a one-ulp change on the CPU alone moves the loss and gradients as far as the B70 does. So the element-wise check cannot tell a correct B70 from a broken one there: the result is **inconclusive, not a demonstrated defect**, and **not a pass**. No second window was opened; a miss is a finding, not a retry.
+
+### The window (`r2-stage0-20261222T075032666Z-2271882`)
+
+| UTC | Event |
+|---|---|
+| 07:50:33.817Z | preflight: unit active, `/health` 200 ok, 7.7 GiB free; bench timer not paused (next firing in 20.8 h) |
+| 07:50:33Z | GPU lock taken, unit stopped (`evalrun.Card`, the same read-only furnace777 export as round 2) |
+| 07:51:08.686Z | measurement done, model released |
+| 07:51:23Z | unit started again: active; lock released |
+| 07:51:44.032Z | **restore confirmed**: re-probed after a 20 s wait. Unit active, `/health` 200 ok, `/v1/models` 401. My own check from the shell at 07:51:45Z gave the same |
+
+**The resident model was down about 50 s**, well inside the 15-minute limit.
+
+**What ran on the B70:** cell (40, 3), fp32, `eager_decomposed`, ckpt with block 16, the pinned prompt (2026-12-21, template hash `0bea7711…`), identity links plus a fixed perturbation of 10⁻³·N(0, 1) (generator seed 1). It was finite on all 245 hops; loss 9.1254, against 10.4835 on CPU; peak 10.36 GiB; 29.0 s forward and backward. The inputs were asserted identical to the CPU reference's: the scale is taken from the reference, and the links' initial state is checked tensor by tensor. Code hash `880291b`, a clean tree.
+
+### The rule, fixed before the window
+
+It is written into the window ledger's config and into `r2_stage0.py`. For each tensor (the loss, each link gradient, and the vector of per-hop gradient maxima):
+
+- **relative L2 ≤ T**, with T = max(10 × CPU spread, 10⁻⁴);
+- **cosine ≥ max(1 − T, 0.999)**.
+
+**The spread** was CPU fp32 at 16 threads against 8 threads, on the same inputs (`…074352949Z`, `…074610959Z`, `…074817570Z`). It was 1.8×10⁻⁷ on the loss and 7×10⁻⁶ to 5.2×10⁻⁵ on the gradients and hop maxima, so T came out at 10⁻⁴ to 5.2×10⁻⁴ for every tensor.
+
+**The justification:** the only fp32 B70-against-CPU agreement measured beforehand was at kernel level (the decomposed softmax, forward and backward, 1.7×10⁻⁶). No full-model fp32 forward had been measured on the B70; the full-model check in round 2 was bf16.
+
+### The result
+
+| Tensor | B70 vs CPU: rel L2 (cosine) | T | CPU, scale × (1 + 10⁻⁶) | CPU, scale × (1 + 10⁻⁷) |
+|---|---|---|---|---|
+| loss | 0.13 | 10⁻⁴ | 0.13 | 0.26 |
+| R_in gradients (w1, w2) | 20.8 (0.99995): the same direction, about 22× the magnitude | 5.2×10⁻⁴ | 0.9 (1.00) | 4.6 (1.00) |
+| R_out S→R gradients | 1.5–1.9 (0.36–0.64) | 10⁻⁴ | 1.7 (0.42) | 1.0 (0.34) |
+| R_out R→S gradients | 1.0–1.1 (0.38–0.44) | 2.1×10⁻⁴ | 1.9 (0.40) | 1.5 (−0.02) |
+| per-hop maxima | 20.8 (0.99999) | 5.1×10⁻⁴ | 0.9 | 4.6 |
+
+The last two columns are CPU fp32 at 16 threads, with the RMS scale moved by a relative 10⁻⁶ or 10⁻⁷ (about one fp32 ulp), against the unmoved CPU run (`…075257753Z`, `…075511039Z`). They were added after the miss, on CPU only.
+
+### What the follow-up established (CPU and small kernels only; no window)
+
+1. **The B70's fp32 kernels are true fp32** (`r2-fp32-kernels-20261222T075226505Z`). Against float64 at Granite's shapes:
+   - linear and matmul: 8×10⁻⁷ on the B70, 2.5×10⁻⁷ on CPU;
+   - batched matmul, softmax forward, RMS norm and SiLU: the same as CPU, 5×10⁻⁸ to 2.7×10⁻⁷.
+   - No TF32 mode is set: the matmul precision is `highest` and the mkldnn fp32 precision is `none`.
+2. **The (40, 3) loop is chaotic in fp32 once the links are 10⁻³ away from identity.** A one-ulp change in one scalar moves the loss by 26% and the gradients by O(1), sometimes reversing their direction. That is the same size as everything the B70 showed.
+   - Changing the thread count did not reveal this, because it barely changes each op's reduction order (spread 10⁻⁷ on the loss). **The yardstick in the rule was therefore wrong, and that error is mine.**
+3. **At exact identity the same loop is much tamer, but still amplifies.** A 10⁻⁷ change moves the loss by 7×10⁻⁴ and the gradients by 5–14%, cosine at least 0.997 (`…075755919Z`). Links leave identity after the first optimizer steps, so training at m = 40, r = 3 would run in the chaotic regime.
+4. **What the B70 shows that the CPU perturbations did not:** R_in gradients and hop maxima 22× the CPU's, pointing the same way (cosine 0.99995). The CPU perturbations produced up to 5.6×. That is suggestive but not conclusive: in a chaotic regime the magnitude is itself unstable.
+
+### Findings
+
+| # | Finding | Kind | Recommendation | Decision needed |
+|---|---|---|---|---|
+| F-17 | The Rung 1.5R loop at (40, 3) is chaotic in fp32 once the links are 10⁻³ from identity: a one-ulp input change moves the loss 26% and the gradients O(1). At identity: 7×10⁻⁴ and 5–14% | risk, for training (the gradient signal) | Before any training window: measure on CPU how this sensitivity depends on m, r and the distance from identity, and decide gradient clipping or norm control from that. Treat the 12 h as gated on it as well as on the watchdog | **yes** |
+| F-18 | Stage 0 as specified (one episode, element by element, thresholds from thread spread) cannot discriminate at this cell | method | Redo stage 0 with a yardstick from input sensitivity, not thread count, at identity links (where the loop is tame) or at a shorter cell. Compare statistically over several ulp-perturbed CPU runs: B70 passes if it falls inside the CPU cloud. That needs a new short window | **yes** (the window is Scotty's) |
+| F-19 | The B70's R_in gradients came out 22× the CPU's with cosine 0.99995: a direction match with a magnitude outside the CPU perturbation cloud seen so far (at most about 5.6×) | open | Resolved by F-18's redesign; not by a retry of this check | with F-18 |
+
 ## Commit ids after the rebase
 
 Round 2 was built on `f1809f3` and rebased onto main `492cbeb` (PR 4's squash) before parking. The rebase changed no file of round 2; the only tree difference is main's own WO text. The ledgers' `git_sha_at_start` names the pre-rebase commits, which are not on the remote. Their `code_sha256` is content-based and unchanged: `e5f997e…` is the code of `89b0613` (was `2d01146`). Old to new:

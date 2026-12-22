@@ -80,7 +80,8 @@ def compare(b, a):
             m[k] = {"finite": False, "rel_l2": None, "cosine": None}; continue
         d = float((x - r).norm() / r.norm()) if float(r.norm()) > 0 else float((x - r).norm())
         cos = float(torch.nn.functional.cosine_similarity(x, r, dim=0)) if float(r.norm()) > 0 and float(x.norm()) > 0 else None
-        m[k] = {"finite": True, "rel_l2": d, "cosine": cos, "ref_norm": float(r.norm())}
+        m[k] = {"finite": True, "rel_l2": d, "cosine": cos, "ref_norm": float(r.norm()),
+                "norm_ratio": float(x.norm() / r.norm()) if float(r.norm()) > 0 else None}
     m["_hop_tags_match"] = sorted(b["hops"]) == tags
     return m
 
@@ -136,6 +137,7 @@ def phase_sensitivity(a):
         base = run(model, build(tok, model, ref["scale"], a.eps)[5], *build(tok, model, ref["scale"], a.eps)[2:5], "cpu")
     it, scale, full, masked, y, L = build(tok, model, ref["scale"] * (1 + a.scale_rel), a.eps)
     r = run(model, L, full, masked, y, "cpu")
+    torch.save(r, OUT / f"sens-eps{a.eps:g}-s{a.scale_rel:+g}.pt")
     m = compare(r, base)
     C.ledger("r2-stage0-sensitivity", {"cell": "40x3", "attn": ATTN, "dtype": "fp32", "device": "cpu", "threads": 16, "scale_rel": a.scale_rel,
                                        "links": f"identity + {a.eps} * N(0,1) (gen seed 1)", "reference": "cpu-t16.pt" if a.eps == EPS else "own base run"},
