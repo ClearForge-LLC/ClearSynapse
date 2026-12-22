@@ -1,6 +1,6 @@
 # Rung 1.5R — what a recursion round is (SYN-WO-1000 spike Q4)
 
-**Status:** proposed, for the architect's ratification. Once ratified it is a decision; any change is an amendment.
+**Status:** proposed, for the architect's ratification. Once ratified it is a decision; any change is an amendment. §7 and §8 were ruled by the architect on PR 6 (2026-12-22).
 **Source:** RecursiveMAS, arXiv:2604.25917v2, §3.1 (Eq. 3–4), §3.2, §4 (Eq. 5–6), §5. The quotes below were checked by the builder against the arXiv HTML on 2026-12-21, not taken from a summary.
 **Code:** the spike prototype is `spike/rounds.py` (`episode`).
 
@@ -38,7 +38,7 @@ Only once: **R, after its m thoughts in round n**, greedy from its last hidden s
   - R_out(h) = W3·h + W2·GELU(W1·h) (Eq. 4).
   - Hidden width d → d (the paper does not give it).
   - Identity at initialisation: W2 = 0 and W3 = I (north-star invariant 7).
-  - fp32 parameters and optimizer, cast to bf16 at the model boundary.
+  - fp32 parameters and optimizer. The frozen base runs in fp32 as well on the B70 (§7); nothing is cast to bf16 for training.
 - **C1. One R_in shared by both roles; two outer links (S→R, R→S).** Same model, same embedding space; per-role inner links would double the parameters for no stated benefit. The paper says each agent "is paired with an inner RecursiveLink", but its agents are different models.
 - **C2. R_in(h) feedback, not soft tokens.** June's `seq_additive` fed soft-token mixtures (top-50 of `head(h)`). The paper feeds R_in(h). Rung 1.5R follows the paper. The June soft-token rollout survives only in the Q2 port, where it is kept on purpose.
 - **C3. A fixed RMS match in front of every link** (Granite-specific; the paper does not face it):
@@ -69,3 +69,27 @@ With an additive receiver, identity-mapped thoughts still occupy positions in R'
 "Off means unchanged" therefore tests the rig **with m = 0** (no thoughts, no hand-off). R decodes from its own masked prompt through the rig's code path, and that must equal the base model token for token on 50 fixed items.
 
 **Decision needed (yes):** the alternative is a gate on the appended block, which the paper does not have.
+
+## 7. Numerics on the B70 (ruled by the architect on PR 6, 2026-12-22)
+
+**Ruling:** §1 trains in **fp32 with `eager_decomposed` attention** on the B70. SDPA and bf16 are not used for training there.
+
+- `eager_decomposed` is registered by `spike/xpu_attn.py`. It is Granite's eager attention, except that its fp32 softmax is written as exp/sum. The reason is that torch 2.14.1+xpu computes the fp32 softmax backward wrong: for every row length from 257 to 384, and for many lengths up to 1025 (FEEDBACK, round 2, §10.1).
+- **Why fp32.** With the workaround, B70 bf16 gradients still grow about 10⁵ beyond CPU bf16 over the first sender steps (F-14). fp32 at (80, 3) fits only with the resident model off: peak 11.15 GiB, against 7.7 GiB free beside it. Training therefore runs inside card windows. **Those windows are Scotty's to grant;** this ruling settles only the numerics.
+- **Why not SDPA.** It hits the broken kernel. On the B70 its grad-mode forward also differs from its no-grad forward (F-2), and its block-0 result depends on what ran earlier in the process (10.3).
+- **Guards:**
+  - `tests/test_xpu_attn.py` (CPU) checks `eager_decomposed` against eager attention on a tiny Granite: prefill, a cached multi-token step, causality (the F-15 mask), and the q/k gradients.
+  - §1 must record `attn` and `dtype` in every ledger config. The spike already does in the step-time, NaN and window ledgers; nothing enforces it yet.
+
+## 8. Prompts carry a pinned date (F-13, ruled by the architect on PR 6, 2026-12-22)
+
+- **The problem.** Granite's chat template writes "Today's Date: …" from the system clock, so an unpinned prompt changes every day.
+- **The fix.** Every Rung 1.5R prompt is built through `experiments/rung1_5r_recursion/pinned_prefill.py`. Its `build_prefill_pinned` is Rung 1's fenced `test_a_v4.build_prefill`, called unchanged on a tokenizer whose chat template gets `strftime_now` for the pinned date. Prompts built in other ways go through `pin(tok)`. The template text itself is unchanged.
+- **Pinned date: 2026-12-21**, the ratification day.
+- **Recorded in every ledger config** as `prompt.pinned_date`, with `prompt.chat_template_sha256`. A change to either is an amendment.
+- **Tests** (`tests/test_pinned_prefill.py`):
+  - Given the same date, the pinned builder is token-for-token equal to `build_prefill`.
+  - Its output does not change when the system date does.
+  - The spike's own prompt builders use it.
+- **Spike runs before this ruling are unpinned.** Their numbers belong to the day they ran: Dec 21 for round 1, Dec 22 for round 2.
+

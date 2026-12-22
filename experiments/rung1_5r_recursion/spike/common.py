@@ -1,7 +1,8 @@
 """Shared spike plumbing for SYN-WO-1000: model load, device-aware greedy, items, timing, ledger.
 
 Spike-grade. The June pilots and the Rung 1 code stay untouched (SYN-WO-0100 owns them); this
-module imports `build_prefill` from Rung 1 and re-implements only the one primitive that is
+module builds every prompt with Rung 1's `build_prefill` through the F-13 date pin
+(`experiments/rung1_5r_recursion/pinned_prefill.py`) and re-implements only the one primitive that is
 CPU-bound there (`greedy_from_embeds` builds `torch.tensor([[nxt]])` on the CPU).
 """
 import datetime, hashlib, importlib.metadata as md, json, os, random, re, subprocess, sys, time
@@ -11,13 +12,13 @@ os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO))
-sys.path.insert(0, str(REPO / "experiments" / "rung1_nl_vs_latent"))
+sys.path.insert(0, str(REPO / "experiments" / "rung1_5r_recursion"))
 sys.path.insert(0, str(REPO / "experiments" / "rung1_5_trained_bridge"))
 sys.path.insert(0, str(REPO / "data"))
 
 import torch  # noqa: E402
 from transformers import AutoModelForCausalLM, AutoTokenizer  # noqa: E402
-from test_a_v4 import build_prefill  # noqa: E402  (faithful chat-templated prefill)
+import pinned_prefill  # noqa: E402  (F-13: test_a_v4.build_prefill with the date pinned)
 import gen_synth  # noqa: E402
 from clearsynapse import paths  # noqa: E402
 
@@ -45,7 +46,7 @@ def now(device):
 
 
 def prefill_ids(tok, q, mode, device):
-    ids = build_prefill(tok, q, mode)
+    ids = pinned_prefill.build_prefill_pinned(tok, q, mode)
     if ids.dim() == 1:
         ids = ids.unsqueeze(0)
     return ids.to(device)
@@ -122,9 +123,11 @@ _RUN = {}  # set once by start_run(): run id, ledger path, provenance read BEFOR
 
 
 def _code_sha256():
-    """Hash of the code a run actually loaded (spike/*.py, run_spike.sh, clearsynapse/*.py), read at start."""
+    """Hash of the code a run actually loaded (spike/*.py, run_spike.sh, rung1_5r_recursion/*.py, clearsynapse/*.py),
+    read at start."""
     h = hashlib.sha256()
-    for f in sorted([*Path(__file__).parent.glob("*.py"), Path(__file__).parent / "run_spike.sh", *(REPO / "clearsynapse").glob("*.py")]):
+    here = Path(__file__).parent
+    for f in sorted([*here.glob("*.py"), here / "run_spike.sh", *here.parent.glob("*.py"), *(REPO / "clearsynapse").glob("*.py")]):
         h.update(f.name.encode()); h.update(f.read_bytes())
     return h.hexdigest()
 
@@ -172,10 +175,25 @@ def _write(fields):
     return _RUN["path"]
 
 
+_PROMPT = {}
+
+
+def _prompt_provenance():
+    """pinned_prefill.provenance of the pinned model's tokenizer, read once per process. A ledger is still written if
+    the tokenizer cannot be read: the hash is then None and the error says why."""
+    if not _PROMPT:
+        try:
+            _PROMPT.update(pinned_prefill.provenance(AutoTokenizer.from_pretrained(paths.model_id(), revision=paths.model_revision())))
+        except Exception as e:  # noqa: BLE001 - provenance must not cost the ledger entry
+            _PROMPT.update(pinned_date=pinned_prefill.PINNED_DATE.isoformat(), chat_template_sha256=None, error=f"{type(e).__name__}: {e}"[:300])
+    return dict(_PROMPT)
+
+
 def ledger(name, config, results, status="completed", seeds=None, notes=None):
     """Final ledger entry (invariants 8, 9); replaces this run's 'started' entry. Spike runs land under results/spike/."""
     if not _RUN:
         start_run(name)
+    config = {**config, "prompt": _prompt_provenance()}  # F-13: pinned date + chat-template hash in every config
     _RUN["last"] = {"status": status, "seeds": seeds or {}, "config": config, "results": results, "notes": notes}
     return _write(_RUN["last"])
 
