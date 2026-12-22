@@ -546,9 +546,20 @@ The review passed PR 6 and gave two technical rulings, folded into the same PR. 
 
 ## Stage 0: the check run (2026-12-22)
 
-**Okay:** Scotty, 2026-12-22 07:12Z ("Check, then 12 hours", "plus the watchdog"). The okay covers this check run only. No training was done: the 12 hours wait for the watchdog, FUR-WO-1134.
+**Okay:** Scotty, 2026-12-22 07:12Z ("Check, then 12 hours", "plus the watchdog"). It covers the check run only. No training was done: the 12 hours wait for the watchdog, FUR-WO-1134. On the architect's instruction, **no further window was opened**; everything after the window ran on CPU or from the ledgers.
 
-**Verdict:** under the rule fixed before the window, every tensor fails. A CPU-only follow-up then showed that the rule's yardstick was wrong. At this cell, with these links, a one-ulp change on the CPU alone moves the loss and gradients as far as the B70 does. So the element-wise check cannot tell a correct B70 from a broken one there: the result is **inconclusive, not a demonstrated defect**, and **not a pass**. No second window was opened; a miss is a finding, not a retry.
+### Verdict and diagnosis, in short
+
+- **Under the rule fixed before the window, every tensor fails.**
+- **No difference between the two runs explains it.** The inputs, the pinned prompt, the perturbation draw and its seed, the scale and the code all match. No loss or gradient scale is applied on one path only. The thread count doesn't matter.
+- **The cause, shown on CPU:** at this cell, with these links, the latent loop is chaotic in fp32.
+  - A change of 1–24 ulps in one scalar on CPU alone, or rounding noise the size of the B70's measured fp32 matmul error, moves the loss across 7.7–10.6.
+  - It moves the inner-link gradient's magnitude from 0.16× to 10⁴× and flips its sign, while its axis stays fixed.
+  - It moves the outer-link cosines from −0.36 to 0.96.
+  - In one case of four, it overflows fp32 altogether.
+- **The B70's result (loss 9.125, R_in 21.8× with cosine +0.99995, outer cosines 0.36–0.64) lies inside that CPU cloud on every count.** One mechanism produces both features, often in the same CPU run.
+- **What this rules out, and what it doesn't:** it rules out a difference in the runs. It does not show a card fault. **It also cannot exclude one:** at this cell the check cannot discriminate.
+- **A repeat on the stated terms (same cell, the bar exactly as written) would fail whatever the card does.** Under device-sized noise the CPU fails that bar against itself, on every tensor in every run, by a factor of 16 to 10³⁸. I recommend not repeating it unchanged (see the end of this section).
 
 ### The window (`r2-stage0-20261222T075032666Z-2271882`)
 
@@ -558,53 +569,134 @@ The review passed PR 6 and gave two technical rulings, folded into the same PR. 
 | 07:50:33Z | GPU lock taken, unit stopped (`evalrun.Card`, the same read-only furnace777 export as round 2) |
 | 07:51:08.686Z | measurement done, model released |
 | 07:51:23Z | unit started again: active; lock released |
-| 07:51:44.032Z | **restore confirmed**: re-probed after a 20 s wait. Unit active, `/health` 200 ok, `/v1/models` 401. My own check from the shell at 07:51:45Z gave the same |
+| 07:51:44.032Z | **restore confirmed**: re-probed after a 20 s wait. Unit active, `/health` 200 ok, `/v1/models` 401. My check from the shell at 07:51:45Z gave the same |
 
-**The resident model was down about 50 s**, well inside the 15-minute limit.
+**The resident model was down about 50 s.**
 
-**What ran on the B70:** cell (40, 3), fp32, `eager_decomposed`, ckpt with block 16, the pinned prompt (2026-12-21, template hash `0bea7711…`), identity links plus a fixed perturbation of 10⁻³·N(0, 1) (generator seed 1). It was finite on all 245 hops; loss 9.1254, against 10.4835 on CPU; peak 10.36 GiB; 29.0 s forward and backward. The inputs were asserted identical to the CPU reference's: the scale is taken from the reference, and the links' initial state is checked tensor by tensor. Code hash `880291b`, a clean tree.
+**What ran on the B70:** cell (40, 3), fp32, `eager_decomposed`, ckpt with block 16, the pinned prompt (2026-12-21, template hash `0bea7711…`), identity links plus 10⁻³·N(0, 1) on every parameter (generator seed 1). It was finite on all 245 hops; loss 9.1254 (CPU 10.4835); peak 10.36 GiB; 29.0 s forward and backward. Code hash `880291b`, a clean tree.
 
-### The rule, fixed before the window
+### The rule (unchanged; it stays as written)
 
-It is written into the window ledger's config and into `r2_stage0.py`. For each tensor (the loss, each link gradient, and the vector of per-hop gradient maxima):
+For each tensor t (the loss, each link gradient, and the vector of per-hop gradient maxima):
 
-- **relative L2 ≤ T**, with T = max(10 × CPU spread, 10⁻⁴);
-- **cosine ≥ max(1 − T, 0.999)**.
+- relative L2 ≤ T_t, with T_t = max(10 × CPU spread_t, 10⁻⁴);
+- cosine ≥ max(1 − T_t, 0.999).
 
-**The spread** was CPU fp32 at 16 threads against 8 threads, on the same inputs (`…074352949Z`, `…074610959Z`, `…074817570Z`). It was 1.8×10⁻⁷ on the loss and 7×10⁻⁶ to 5.2×10⁻⁵ on the gradients and hop maxima, so T came out at 10⁻⁴ to 5.2×10⁻⁴ for every tensor.
+**The spread** was CPU fp32 at 16 threads against 8, same inputs (`…074352949Z`, `…074610959Z`, `…074817570Z`). That made T_t 10⁻⁴ to 5.2×10⁻⁴.
 
-**The justification:** the only fp32 B70-against-CPU agreement measured beforehand was at kernel level (the decomposed softmax, forward and backward, 1.7×10⁻⁶). No full-model fp32 forward had been measured on the B70; the full-model check in round 2 was bf16.
+**Where it is recorded.** The numeric thresholds are in the window ledger's `config.threshold`, and in `~/clearsynapse-run/stage0/threshold.json`, written at 07:48 before the window opened. **Correction:** the ledger's `rule` text field holds a slice of the docstring's phase description, not the rule. The code split on the first "RULE" in the docstring; it now splits on the right one. The rule itself is in `r2_stage0.py` at commit `31ce479`, which predates the window.
 
-### The result
+**The justification given was weaker than it looked:**
+- The only fp32 B70-against-CPU agreement measured beforehand was at kernel level: the decomposed softmax, 1.7×10⁻⁶. Round 2's (80, 3) fp32 window had run a full model, but with no CPU counterpart to compare.
+- Changing the thread count turned out to barely change each op's reduction order (spread 1.8×10⁻⁷ on the loss). **The yardstick was therefore wrong, and that error is mine.**
 
-| Tensor | B70 vs CPU: rel L2 (cosine) | T | CPU, scale × (1 + 10⁻⁶) | CPU, scale × (1 + 10⁻⁷) |
-|---|---|---|---|---|
-| loss | 0.13 | 10⁻⁴ | 0.13 | 0.26 |
-| R_in gradients (w1, w2) | 20.8 (0.99995): the same direction, about 22× the magnitude | 5.2×10⁻⁴ | 0.9 (1.00) | 4.6 (1.00) |
-| R_out S→R gradients | 1.5–1.9 (0.36–0.64) | 10⁻⁴ | 1.7 (0.42) | 1.0 (0.34) |
-| R_out R→S gradients | 1.0–1.1 (0.38–0.44) | 2.1×10⁻⁴ | 1.9 (0.40) | 1.5 (−0.02) |
-| per-hop maxima | 20.8 (0.99999) | 5.1×10⁻⁴ | 0.9 | 4.6 |
+### The result against the rule
 
-The last two columns are CPU fp32 at 16 threads, with the RMS scale moved by a relative 10⁻⁶ or 10⁻⁷ (about one fp32 ulp), against the unmoved CPU run (`…075257753Z`, `…075511039Z`). They were added after the miss, on CPU only.
+| Tensor | B70 vs CPU: rel L2 (cosine) | T |
+|---|---|---|
+| loss | 0.13 | 10⁻⁴ |
+| R_in gradients | 20.8 (0.99995): the same axis, 21.8× the norm | 5.2×10⁻⁴ |
+| R_out S→R gradients | 1.5–1.9 (0.36–0.64) | 10⁻⁴ |
+| R_out R→S gradients | 1.0–1.1 (0.38–0.44) | 2.1×10⁻⁴ |
+| per-hop maxima | 20.8 (0.99999) | 5.1×10⁻⁴ |
 
-### What the follow-up established (CPU and small kernels only; no window)
+The per-hop maxima are not an independent check. One hop (round 1, sender step 0) holds 84% of that vector's squared norm, so its numbers repeat R_in's. Hop by hop, the B70/CPU ratio runs from 0.02 to 206.
 
-1. **The B70's fp32 kernels are true fp32** (`r2-fp32-kernels-20261222T075226505Z`). Against float64 at Granite's shapes:
-   - linear and matmul: 8×10⁻⁷ on the B70, 2.5×10⁻⁷ on CPU;
-   - batched matmul, softmax forward, RMS norm and SiLU: the same as CPU, 5×10⁻⁸ to 2.7×10⁻⁷.
-   - No TF32 mode is set: the matmul precision is `highest` and the mkldnn fp32 precision is `none`.
-2. **The (40, 3) loop is chaotic in fp32 once the links are 10⁻³ away from identity.** A one-ulp change in one scalar moves the loss by 26% and the gradients by O(1), sometimes reversing their direction. That is the same size as everything the B70 showed.
-   - Changing the thread count did not reveal this, because it barely changes each op's reduction order (spread 10⁻⁷ on the loss). **The yardstick in the rule was therefore wrong, and that error is mine.**
-3. **At exact identity the same loop is much tamer, but still amplifies.** A 10⁻⁷ change moves the loss by 7×10⁻⁴ and the gradients by 5–14%, cosine at least 0.997 (`…075755919Z`). Links leave identity after the first optimizer steps, so training at m = 40, r = 3 would run in the chaotic regime.
-4. **What the B70 shows that the CPU perturbations did not:** R_in gradients and hop maxima 22× the CPU's, pointing the same way (cosine 0.99995). The CPU perturbations produced up to 5.6×. That is suggestive but not conclusive: in a chaotic regime the magnitude is itself unstable.
+### Diagnosis, step by step (CPU and ledgers only)
+
+**1. Run differences: none.** Compared between the window ledger and the CPU reference ledger (`…074352949Z`), and from the artifacts:
+
+| Item | Result |
+|---|---|
+| cell, attention, ckpt, block, item, fp32, model revision, code hash `880291b` | identical |
+| scale | identical to the last digit, 0.0013714654085478122 |
+| link perturbation and seed | the same text in both configs. The window asserted, before the window opened, that the links' state (the scale buffer included) equals the reference's bitwise, and it went past the assert |
+| pinned prompt | the same date and template hash. The token ids are not stored, but they come from the same deterministic, pinned builder |
+| thread count | 8 in the window process, 16 for the reference. It affects only CPU-side work, not the episode, which ran on the B70. On CPU, 8 against 16 threads changes the loss by 1.8×10⁻⁷ |
+| hop structure | the same 245 tags on both, 245 hook calls each |
+
+**2. No scale divided out on one path only.**
+- `rounds.episode` has no device-dependent branch. The loss is the same cross-entropy of `lm_head / logits_scaling` on both paths.
+- At the hop nearest the loss (round 3, receiver step 39), the B70/CPU gradient ratio is 0.98. The factor builds up along the chain; it is not applied at the end.
+
+**3. Old and new code agree.** The CPU reference re-run on today's code (`1669796`, `r2-stage0-20261222T081729040Z-2670818`, artifact `cpu-t16-rerun-1669796.pt`) is bitwise identical to the original from `880291b`: loss, every gradient, every hop maximum, the link state and the scale.
+
+**4. The cause: the loop is chaotic at this cell with these links.**
+
+CPU fp32 at 16 threads, same inputs, changed only as stated, each against the unchanged CPU reference:
+- **scale rows:** the RMS scale moved by a relative 10⁻⁷ to 2×10⁻⁶, which is 1–24 ulps of the fp32 buffer;
+- **noise rows:** every `nn.Linear` output (289 of them, base and links) multiplied by 1 + σ·N(0, 1), with σ = 5×10⁻⁷. That is matched to the B70's measured fp32 linear error, 8.1×10⁻⁷ against float64, where the CPU's is 2.5×10⁻⁷ (`r2-fp32-kernels-…075226505Z`).
+
+| Change | Ledger | Loss | R_in norm ratio | R_in cosine | Outer cosines |
+|---|---|---|---|---|---|
+| **B70 (the window)** | `…075032666Z-2271882` | **9.125** | **21.8×** | **+0.99995** | **0.36 to 0.64** |
+| scale × (1 +1e-06) | `…075257753Z-2397053` | 9.079 | 1.89× | +0.9993 | 0.39 to 0.69 |
+| scale × (1 +1e-07) | `…075511039Z-2475716` | 7.722 | 5.59× | +0.9993 | -0.04 to 0.60 |
+| scale × (1 -1e-07) | `…080534766Z-2616459` | 7.673 | 5.16× | -0.9979 | 0.01 to 0.50 |
+| scale × (1 +3e-07) | `…080749226Z-2620754` | 10.580 | 1.31× | -0.9992 | -0.36 to 0.10 |
+| scale × (1 -3e-07) | `…081005204Z-2633447` | 9.623 | 3.49× | -1.0000 | 0.31 to 0.86 |
+| scale × (1 -1e-06) | `…081218775Z-2659152` | 10.187 | 2.89× | -1.0000 | 0.84 to 0.96 |
+| scale × (1 +2e-06) | `…081433828Z-2663254` | 10.505 | 1.03e+04× | -1.0000 | 0.21 to 0.45 |
+| noise σ 5e-07, seed 0 | `…081946741Z-2719667` | 8.613 | non-finite: fp32 overflow, 62 hops | — | — |
+| noise σ 5e-07, seed 1 | `…082204623Z-2733181` | 10.417 | 0.16× | +0.9995 | 0.51 to 0.65 |
+| noise σ 5e-07, seed 2 | `…082420494Z-2761812` | 8.591 | 7.73e+03× | -1.0000 | -0.15 to 0.39 |
+| noise σ 5e-07, seed 3 | `…082637354Z-2785177` | 10.501 | 3.09× | +0.9998 | 0.18 to 0.71 |
+
+**Reading the table:**
+- Losses span 7.67–10.58 across the CPU runs. The B70's 9.125 is between them.
+- R_in's axis never moves, with |cosine| at least 0.998. Its sign and magnitude do: 0.16× to 10⁴×. The B70's 21.8× with the sign kept is inside that range. Both signs occur.
+- Outer cosines span −0.36 to 0.96. The B70's 0.36–0.64 is inside.
+- **Seed 0 overflowed fp32 on the CPU itself:** 62 non-finite hops, and the finite gradients at about 10³⁴. This cell, at these links, sits at the edge of fp32 overflow. The B70 run stayed finite.
+
+**Why the axis stays fixed while the magnitude varies.**
+- On CPU the hop gradient grows backward from about 10⁻⁴ near the loss to 3.9×10⁴ at the early round-1 sender steps, and those steps carry essentially all of the norm.
+- R_in's gradient is therefore set by those few hops. Its direction is fixed by where the burst sits. Its size is a product of about 200 step Jacobians, so it is exponentially sensitive.
+- So the "constant factor with unchanged direction" on the inner link and the poor direction on the outer links are **one mechanism**: seeds 1 and 3, and the scale −10⁻⁶ run, each show both at once. There are not two faults.
+
+**5. At exact identity (ε = 0) the loop is calmer, but the bar still cannot be met** (`…075755919Z`).
+- One ulp moves the loss by 7×10⁻⁴ and the gradients by 5–14%, cosine at least 0.997: 100 to 1,000 times the bar.
+- All w1 gradients there are exactly 0, because w2 = 0, so they would "pass" trivially. That is why the stage 0 spec asked for a perturbation.
+- **Correction to an earlier claim:** ε = 10⁻³ is not near identity in effect. R_in's gradient norm is about 1,500× the ε = 0 one.
+- "Training would run in the chaotic regime once the links leave identity" is an inference, not a measurement: random noise on every parameter is not an optimizer step.
+
+**6. The B70's fp32 kernels: what was and was not shown** (`r2-fp32-kernels-…075226505Z`).
+- Forward GEMMs at 512 tokens show no TF32-style reduction: about 8×10⁻⁷ against float64, roughly 3× the CPU's 2.5×10⁻⁷.
+- The precision settings are `highest` and `none`.
+- Batched matmul, softmax forward, RMS norm and SiLU match the CPU's error.
+- **Not tested:** backward kernels, single-token (GEMV) shapes, GELU/erf, the decomposed softmax itself, RoPE and cross-entropy.
+- So this probe does not certify the card. The diagnosis above does not need it to: it explains the B70's result without assuming any card fault.
+
+### On the repeat the architect offered
+
+- **Terms:** the same cell, one window under 15 minutes, the same restore probe, and the pass bar exactly as written.
+- **On those terms it cannot pass, card or no card.** Under rounding noise the size of the card's, the CPU fails that bar against itself on every tensor in every run, by a factor of 16 to 10³⁸, and once overflowed. That holds at the stated perturbation, and at exact identity it still misses by 100–1,000×.
+- **No code fix changes that.** The fault is in the check, not in the code or, as far as this evidence goes, in the card.
+- **I recommend not repeating it unchanged.** This is the stop point the architect named: the cause is not the card or its driver, and no fix within the stated terms exists.
+
+**Options for a meaningful stage 0, for the architect** (each changes the terms, so each is a ruling):
+- **(a) A distributional check:** N device-sized CPU noise runs make a cloud; the B70 passes if it falls inside the cloud on every tensor. That needs one window of about the same length, and about 2.5 minutes of CPU per cloud member.
+- **(b) A shorter cell, or exact identity, with a bar derived from CPU noise runs rather than thread spread.** At (40, 3) even identity misses this bar.
+
+**Code changes from this diagnosis** (`1669796`):
+- the rule text in the ledger, fixed;
+- the stage 0 links released from the card along with the model (they had stayed on the card through the restore; nothing was observed to go wrong);
+- the docstring's ε claim, corrected;
+- a `--tag` option, so CPU re-runs cannot overwrite the reference;
+- the noise-emulation phase.
+
+**Adversarial pass on this diff** (fresh Opus agent, CPU only):
+- It confirmed the verdict, the pre-registration (by the numeric thresholds, the file time and the commit) and the input match.
+- It raised the corrections folded in above: the rule-text slice, the limits of the kernel probe, the "as far as the B70" overclaim at n = 3 (now n = 11), identity still missing the bar, the ε claim, the links left on the card, hop maxima repeating R_in, ulp counts, and the earlier fp32 window.
+- Not fixed, all low: edge cases in `compare()` (a true 0.0 hop maximum read as non-finite; a zero-norm reference; a non-finite spread mapping to the tightest bar) and no suite tests for `card_window`, `compare`, `threshold` or `verdict`. None of them triggered in these runs.
 
 ### Findings
 
 | # | Finding | Kind | Recommendation | Decision needed |
 |---|---|---|---|---|
-| F-17 | The Rung 1.5R loop at (40, 3) is chaotic in fp32 once the links are 10⁻³ from identity: a one-ulp input change moves the loss 26% and the gradients O(1). At identity: 7×10⁻⁴ and 5–14% | risk, for training (the gradient signal) | Before any training window: measure on CPU how this sensitivity depends on m, r and the distance from identity, and decide gradient clipping or norm control from that. Treat the 12 h as gated on it as well as on the watchdog | **yes** |
-| F-18 | Stage 0 as specified (one episode, element by element, thresholds from thread spread) cannot discriminate at this cell | method | Redo stage 0 with a yardstick from input sensitivity, not thread count, at identity links (where the loop is tame) or at a shorter cell. Compare statistically over several ulp-perturbed CPU runs: B70 passes if it falls inside the CPU cloud. That needs a new short window | **yes** (the window is Scotty's) |
-| F-19 | The B70's R_in gradients came out 22× the CPU's with cosine 0.99995: a direction match with a magnitude outside the CPU perturbation cloud seen so far (at most about 5.6×) | open | Resolved by F-18's redesign; not by a retry of this check | with F-18 |
+| F-17 | The Rung 1.5R loop at (40, 3) is chaotic in fp32 with links 10⁻³ off identity. Device-sized rounding moves the loss 7.7–10.6 and the gradients 0.16×–10⁴× with sign flips, and overflowed fp32 in 1 of 4 seeds. At identity: 7×10⁻⁴ on the loss and 5–14% on the gradients | risk, for training (the gradient signal, overflow) | Before any training window, measure on CPU how this sensitivity grows with m, r and the distance from identity, and decide gradient clipping or norm control from that. The 12 h look gated on it as well as on the watchdog | **yes** |
+| F-18 | Stage 0 as specified (one episode, element by element, the bar from thread spread) cannot pass at this cell for any device | method | Do not repeat it unchanged. A distributional check (a) or a different cell and bar (b) | **yes** (the window is Scotty's) |
+| F-19 | The B70's 21.8× R_in factor is explained by F-17: it is inside the CPU's own cloud (0.16×–10⁴×, either sign) | closed | — | no |
+
 
 ## Commit ids after the rebase
 

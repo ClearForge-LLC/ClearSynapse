@@ -1,0 +1,79 @@
+{
+  "run_id": "r2-stage0-20261222T081729040Z-2670818",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "166979637e82bd34fc5daa965d319aa05eac04be",
+  "git_dirty_at_start": false,
+  "code_sha256": "99ff44624871787045f7d0d0d434bfe5ebb5df0901140319635e33d411e0d04c",
+  "argv": [
+    "r2_stage0.py",
+    "cpu",
+    "--threads",
+    "16",
+    "--tag=-rerun-1669796"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T08:17:29.040344+00:00",
+  "written_at_utc": "2026-12-22T08:19:43.703124+00:00",
+  "status": "completed",
+  "seeds": {},
+  "config": {
+    "cell": "40x3",
+    "attn": "eager_decomposed",
+    "dtype": "fp32",
+    "device": "cpu",
+    "mode": "ckpt",
+    "block": 16,
+    "threads": 16,
+    "links": "identity + 0.001 * N(0,1) (gen seed 1)",
+    "item": "s0-1",
+    "scale": 0.0013714654085478122,
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {
+    "loss": 10.483546257019043,
+    "nonfinite_hops": 0,
+    "hops_seen": 245,
+    "hook_calls": 245,
+    "seconds": 129.6,
+    "artifact": "/home/forge/clearsynapse-run/stage0/cpu-t16-rerun-1669796.pt",
+    "grad_norms": {
+      "r_in.w1.weight": 7457761.385460049,
+      "r_in.w1.bias": 7620144.485743742,
+      "r_in.w2.weight": 134505797.15499794,
+      "r_in.w2.bias": 338131183.1260483,
+      "r_out_sr.w1.weight": 0.7797036611448813,
+      "r_out_sr.w1.bias": 0.8818956237080641,
+      "r_out_sr.w2.weight": 15.046304412343549,
+      "r_out_sr.w2.bias": 39.002764583839216,
+      "r_out_sr.w3.weight": 34.23241633714707,
+      "r_out_rs.w1.weight": 0.07759101843037425,
+      "r_out_rs.w1.bias": 0.0701869595035917,
+      "r_out_rs.w2.weight": 1.350597254331838,
+      "r_out_rs.w2.bias": 3.09447095179918,
+      "r_out_rs.w3.weight": 3.4216120700819466
+    }
+  },
+  "notes": null
+}
