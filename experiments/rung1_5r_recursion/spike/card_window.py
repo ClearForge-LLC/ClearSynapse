@@ -12,17 +12,8 @@ and the card's free memory recorded (not gated). TERM, INT and HUP are ignored d
 Every event goes into the run's ledger entry as it happens, with UTC timestamps; a crash keeps them (common.guarded).
 On a restore that is not confirmed the process writes its ledger and exits 3 at once.
 
-A TRAINING window (training=True; architect, PR 6, 2026-12-22) also has three entry conditions, each refused with a
-message, for furnace777's card watchdog (FUR-WO-1134, PR 200), which ends a window that overruns or stops beating:
-  1. It passes its own max_s and heartbeat_s to Card (never evalrun's 4-hour default), and the training loop calls
-     Window.beat() at least every heartbeat_s. A late beat is recorded as an event; the watchdog acts at 3 x heartbeat_s.
-  2. The furnace777 export is one taken after PR 200 merged: its evalrun writes a lease (lease_write), has beat(), and its
-     Card takes max_s and heartbeat_s. An older copy is refused before anything is taken.
-  3. Every process below this one (children, grandchildren) either is a child this window spawned (Window.spawn:
-     PR_SET_PDEATHSIG, its own process group, and the GPU lock's fd passed down) or holds the GPU lock's fd. The watchdog
-     cannot see a process that does neither, and would start the resident model beside it. Checked at the window's
-     start and at every beat; one that fails it ends the window. Every descendant is ended before the card is released,
-     because Card.__exit__ starts the unit.
+A TRAINING window (training=True) has three entry conditions for furnace777's card watchdog (FUR-WO-1134,
+PR 200), each refused with a message: ROUND-SPEC §10.
 """
 import contextlib
 import ctypes
@@ -206,14 +197,19 @@ class Window:
                 os.kill(c, signal.SIGKILL)
         self.event("children-ended", were=live, killed_by_pid=left)
 
+    def gap(self, **kw):
+        """Record a late beat (the time since the last one over heartbeat_s) as an event; return now."""
+        now = time.time()
+        if self.last_beat is not None and now - self.last_beat > self.heartbeat_s:
+            self.late.append(round(now - self.last_beat, 1))
+            self.event("heartbeat-late", gap_s=self.late[-1], heartbeat_s=self.heartbeat_s, **kw)
+        return now
+
     def beat(self):
         """Call at least every heartbeat_s inside a training window (each optimizer step, at the least)."""
         if not self.training:
             raise RuntimeError("beat() belongs to a training window (one opened with heartbeat_s)")
-        now = time.time()
-        if self.last_beat is not None and now - self.last_beat > self.heartbeat_s:
-            self.late.append(round(now - self.last_beat, 1))
-            self.event("heartbeat-late", gap_s=self.late[-1], heartbeat_s=self.heartbeat_s)
+        now = self.gap()
         self.check_children()
         if not self.rehearse:  # no lease in a rehearsal: never touch the shared heartbeat (another window's)
             self.E.beat()
@@ -265,9 +261,7 @@ class Window:
                 finally:
                     signal.alarm(0)
                     if self.training:
-                        if self.last_beat is not None and time.time() - self.last_beat > self.heartbeat_s:  # the tail gap
-                            self.late.append(round(time.time() - self.last_beat, 1))
-                            self.event("heartbeat-late", gap_s=self.late[-1], heartbeat_s=self.heartbeat_s, at="window end")
+                        self.gap(at="window end")  # the tail
                         self.end_children()  # before the card is released: Card.__exit__ starts the unit
                         self.lockfd = None
                     release()
@@ -303,7 +297,7 @@ class Window:
         except Exception as e:  # noqa: BLE001 - the verdict must be written whatever the card's state
             free = f"unreadable: {type(e).__name__}: {e}"[:200]
         if self.training:
-            self.res["heartbeat"] = {"beats": self.beats, "late_gaps_s": self.late, "heartbeat_s": self.heartbeat_s, "max_s": self.max_s}
+            self.res["heartbeat"] = {"beats": self.beats, "late_gaps_s": self.late}
         self.res["restore"] = {"unit": unit, "health": health, "v1_models_status": models, "confirmed": ok,
                                "b70_free_gib_after": free, "seconds_to_first_ok": first_ok_s}
         self.event("restore-confirmed" if ok else "RESTORE-NOT-CONFIRMED", **self.res["restore"])

@@ -730,6 +730,192 @@ CPU fp32 at 16 threads, same inputs, changed only as stated, each compared again
 | F-19 | The B70's 21.8× R_in factor, sign kept, sits above 9 of 10 CPU jitter or ulp runs (sign kept, the CPU maximum is 5.6×; any sign, 1.03×10⁴×) | consistent with F-17; a card contribution is not excluded | Decided together with F-18: a distributional check would place it | with F-18 |
 
 
+## Stage 0 redesign and the stabilizer (CPU only, 2026-12-22)
+
+Architect notes 1–3 on PR 6. **No card window of any kind was opened, nothing was trained, and the resident model and the card were not touched.** Every job ran on CPU under `nice -n 19` in a capped scope (MemoryMax 32G, swap 0). The only connector used was S25 token minting, for the push.
+
+Ledger ids below are `s0-redesign-20261222T<id>` in `experiments/rung1_5r_recursion/results/spike/`. Tensors are in `~/clearsynapse-run/stage0/redesign/`, not in git.
+
+Which code produced what:
+- **The final evidence** ran at `c4573cc`, clean (code `65c397…`).
+- **The jitter members behind the bars** came from phase 1 at code `d31314…`. That covers the (c) step passes for seeds 0–4, the (40, 3) and (12, 1) clouds, and the records. These ledgers read "dirty" only because of F-20.
+- **What changed between the two** on the path that produced those members:
+  - `metric()` now flags a non-finite reference. No reference was non-finite: every (c) quantity got a finite bar.
+  - Memory is freed between jittered reloads.
+  - Ledger fields were added.
+  - None of these changes alters a number.
+  - `verify` ties the phase 1 records (by hash) to the final code.
+
+### Verdict, in short
+
+- **(c), the step-by-step check, works at both training cells.**
+  - The control passes. Leave-one-out finds no false alarm (0 of 5 at each cell).
+  - It catches the scale error at 10⁻³ and the bf16 softmax at every step, by factors of 75–4,700 over the bar.
+  - It misses the 10⁻⁵ scale error, which reaches 0.83–0.90 of the bar. Its resolution is about 10× one step's B70-sized rounding.
+- **(b), end to end at (12, 1):**
+  - **At ε = 10⁻³ it is uninformative.** The cell is chaotic there too: no tensor has a bar under 0.1.
+  - **At identity, only the loss has a bar.** The gradients are zero or spread 4–17× by rounding. On the loss it catches all three injections, including the 10⁻⁵ one that (c) misses: a systematic error compounds over 28 steps, and noise does not. The control passes, with 0 of 10 false alarms.
+  - It cannot see a fault that touches only the gradients.
+- **(a), the CPU-cloud check at (40, 3), is unusable.** Its envelope is 2.8×10⁸ wide with cosines down to −0.9998. It fails the control, and 5 of 9 honest members under leave-one-out. Its "catches" of the injections therefore mean nothing.
+- **Recommendation for the window Scotty is asked for:** (c) at (40, 3) and (12, 1), plus (b) at (12, 1) at identity. That is about 2 minutes of card time in all.
+- **C, the training signal:** truncation does not help.
+  - At identity, full backprop is already reproducible.
+  - Truncated gradients agree across seeds but point elsewhere: cosine about 0 with the full gradient.
+  - At 10⁻³ off identity, neither full nor truncated backprop gives a stable direction.
+- **F-21, the stabilizer smoke:** finite, but three AdamW steps at §1's learning rate reach that unstable regime. **This needs a decision before any training.**
+
+### A. The step-by-step check (c), and the bars
+
+**Method**
+- The CPU fp32 chain was recorded at (12, 1), 28 steps (`…091334492Z`), and at (40, 3), 248 steps (`…093720130Z`). For each step the recording holds the input state, the prefix K/V and the output cotangent, plus the loss step.
+- A device run then repeats every step from that same recorded input and cotangent. It is compared, one step at a time, on:
+  - the step output, h and K/V;
+  - the VJP into the link input, into the prefix K/V and into the link parameters;
+  - the loss and its VJP.
+- **Tie-back.** Summed over steps, the one-step parameter VJPs equal the chain's link gradients to within 3×10⁻⁸ relative, cosine 1.0 (`verify`, `…101851055Z` and `…101916681Z`). The recorded state is hashed into every steps ledger (`record_sha256`).
+
+**The bars** (`…102253003Z`, written at 10:23:01Z, before the first control or injection ledger at 10:23:03Z)
+- The rule: bar = max(10 × the largest relative L2 over B70-sized jitter seeds 0–4, 10⁻⁷), per step and per quantity. It is quoted into the ledger from `s0_analysis.py`.
+- Every quantity got a finite bar: 134 at (12, 1) and 1,234 at (40, 3). They run from 1.7×10⁻⁶ (the loss) to 1.3×10⁻² (a VJP).
+- The jitter seeds are `…091353146Z`–`…091603251Z` and `…093954672Z`–`…095535222Z`.
+
+**(b)'s bars**
+- Rule: 10 × the largest relative L2 over seeds 0–9. A tensor counts as "trivial" if it is zero in every run, and "uninformative" if a member is non-finite or the bar exceeds 0.1.
+- At ε = 10⁻³ (`…090842884Z`): every tensor is trivial or uninformative. The loss spread is 5.3×, the gradients 10³–10⁴×.
+- At identity (`…090546098Z` and `…101211763Z`): only the loss is informative, with a bar of 8.7×10⁻³.
+
+### B. Power: can each check fail?
+
+Control and injection ledgers: e2e `…102303683Z`, `…102411532Z` and `…102519614Z`; steps `…103355412Z`, `…103441423Z`, `…103514490Z` and `…104145379Z`. Power: `…112340813Z`. The injections are attention functions registered next to the eager decomposed path (F-15).
+
+| Device run | (c) at (12, 1) | (c) at (40, 3) | (b) at (12, 1), identity | (b) at (12, 1), 10⁻³ | (a) at (40, 3) |
+|---|---|---|---|---|---|
+| control, jitter seed 100 | pass (max 0.15 of bar) | pass (0.20) | pass (loss 6.1×10⁻⁵ vs 8.7×10⁻³) | uninformative | **FAIL** |
+| scale × (1 + 10⁻³) | FAIL, 132 of 134, worst 82× | FAIL, 1,232 of 1,234, 75× | FAIL (0.47) | uninformative | FAIL |
+| scale × (1 + 10⁻⁵) | **pass (0.90 of bar)** | **pass (0.83)** | FAIL (0.029, 3.4×) | uninformative | FAIL |
+| bf16 softmax | FAIL, 132 of 134, worst 1,153× | FAIL, 1,232 of 1,234, 4,675× | FAIL (0.44) | uninformative | FAIL |
+| false alarms, leave-one-out | 0 of 5 | 0 of 5 | 0 of 10 | uninformative ×10 | **5 of 9** |
+
+In (c), the two quantities that pass under the gross injections are the loss step's own outputs, which an attention error does not reach. The fractions of the bar for the (c) passes (0.15, 0.20, 0.90, 0.83) are computed from the step-pass files against `bars.json`; the power ledger records pass or fail.
+
+**Caveats**
+- The "device" in all of this is a CPU with a static weight jitter of σ = 5×10⁻⁷. That is the B70's measured fp32 matmul error, used as a proxy. The jitter also perturbs the tied input embeddings, which a real B70 would not.
+- Every injection is an attention error, in the forward pass and its recompute. No gradient-only fault was injected. (c)'s VJP quantities would see one, but (b) at identity would not.
+
+### C. The training signal: truncated vs full backprop
+
+Ledgers are `…104459611Z` to `…111603925Z`. Each length K was run as the reference plus jitter seeds 0–3. K counts the last K `Role.forward` steps (thoughts and hand-off blocks alike). The cosine is pairwise between seeds; "vs full" is the reference's truncated gradient against its own full one.
+
+| Cell | K | R_in: min seed cos | R_in: vs full | R_out (s→r): min seed cos | R_out (r→s): min seed cos |
+|---|---|---|---|---|---|
+| (12, 1), identity | 4 / 12 | 0.996 / 0.947 | −0.10 / −0.12 | (no gradient) | — |
+| (12, 1), identity | 13 / full | 0.947 / **0.998** | −0.12 / 1 | 0.835 / **0.835** | — |
+| (40, 3), identity | 16 / 82 / full | 0.991 / 0.997 / **1.000** | 0.04 / 0.02 / 1 | — / 0.981 / **0.993** | — / 0.932 / **0.957** |
+| (12, 1), 10⁻³ | 4 / 12 / full | −0.08 / −0.15 / −1.00 (\|cos\| ≥ 0.999) | 0.04 / −0.14 / 1 | — / — / −0.90 | — |
+| (40, 3), 10⁻³ | 4 / 16 / 41 / 82 / full | −0.12 / 0.01 / −0.15 / −0.09 / −1.00 (\|cos\| ≥ 0.98) | −0.07 / −0.09 / −0.09 / −0.10 / 1 | full: 0.55 | full: −0.002 |
+
+What the table shows:
+- **At identity, where §1 starts, full backprop is reproducible across rounding seeds.**
+- **Truncation does not give a cleaner version of the same gradient; it gives a different one.**
+  - At identity, truncated gradients are consistent across seeds but nearly orthogonal to the full gradient.
+  - At 10⁻³ off identity, truncation does not restore agreement. The cosines scatter around 0, and the norm ratios between seeds reach 10²⁵ at K = 82.
+- **At 10⁻³, the full R_in gradient keeps its axis but flips its sign between seeds** (F-17).
+- **The direction risk is therefore the distance from identity, not the backprop length.**
+- Design only: §1 is unchanged.
+
+### D. Card time for one window
+
+The B70's measured (40, 3) forward and backward time is 29.0 s. Card time here is that, scaled by the CPU time ratio of 0.173, plus 21 s of overhead. The overhead is stage 0's card-off time minus its compute: stop, model to the card, release, start.
+
+| Check | One window |
+|---|---|
+| (c) at (12, 1), one device pass of 28 steps | about 23 s, plus 47 MB of recorded state |
+| (c) at (40, 3), 248 steps | about 41 s, plus 200 MB |
+| (b) at (12, 1), identity | about 23 s |
+| (a) at (40, 3) | about 50 s (not recommended) |
+| **(c) at both cells and (b) in one window** | **about 1.5 minutes**, plus the 20 s restore re-probe |
+
+The one-step VJP on the B70 is not measured, and uploading the recorded state is not counted.
+
+### The stabilizer (ROUND-SPEC §9) and the smoke run
+
+`stabilizer.py`:
+- clips each episode's link gradient to `CLIP = 1.0` before accumulation;
+- logs every hop's gradient norm into each step record;
+- stops on the first non-finite loss, link gradient or hop gradient, with a recorded `stopped-nonfinite` and no skip.
+
+`common.ledger` refuses a `training` ledger without the per-hop log.
+
+**Smoke run** (`s1-smoke-20261222T112214032Z-538848`): (12, 1), identity links, AdamW at lr 5×10⁻⁴, 3 steps × 2 episodes.
+- Every loss, gradient, hop and parameter is finite.
+- Every episode was clipped. Before clipping, the global norm ran from 3.1×10⁴ to 4.9×10¹², and grew by step 1.
+- Each step record has 25 hop norms.
+- **After 3 steps, each trained W2 is 1.5–2.0 from identity in Frobenius norm.** Stage 0's 10⁻³ perturbation is 2.05.
+  - Adam moves every element about lr per step, whatever the clip.
+  - So §1 at this learning rate reaches the regime where C finds the gradient direction unreproducible within a few steps.
+  - The perturbation directions differ (trained against random), so this places the regime, not the outcome. That is F-21.
+
+### Training windows and the card watchdog (ROUND-SPEC §10, note 3)
+
+`card_window.Window(training=True, max_s=…, heartbeat_s=…)` refuses with a message before anything is taken, unless all of these hold:
+- It passes its own `max_s` and `heartbeat_s`: finite, above 0, `heartbeat_s` below `max_s`, and the in-process deadline before `max_s`.
+- The loop calls `beat()` at least every `heartbeat_s`. Late beats are recorded, including the tail before the window ends. A rehearsal never touches the shared heartbeat.
+- The furnace777 copy's `evalrun` is the file inside that copy, and it writes a lease, has `beat()`, and its `Card` takes the limits. Otherwise it is refused as predating PR 200.
+- Every process below the window's process is either a child it spawned (`Window.spawn`) or holds the GPU lock's fd. A child is matched by pid and start time.
+  - `Window.spawn` works only inside the card and from the main thread. It sets `PR_SET_PDEATHSIG`, gives the child its own process group, and passes it the lock's fd, so grandchildren inherit it.
+  - This is checked at entry and at every beat.
+  - Every descendant is ended (TERM, then KILL) before the card is released, because `Card.__exit__` starts the unit.
+
+Tests use fakes, plus real processes: the death signal, a grandchild inheriting the fd, a zombie being ignored, and the group's end.
+
+**No training window can open yet.** PR 200 is not merged, and the export in use (`c705ab3`) predates it; the code refuses it.
+
+### Gates
+
+- **Suite:** 117 passed, 1 skipped (the real-model smoke test, `SYN_REAL_MODEL=1`). Tests cover `compare`/`threshold`/`verdict` (including the three edge cases), `card_window` with fakes, the stabilizer on a tiny Granite, and the analysis rules (`tests/test_s0_analysis.py`).
+- **Mutation, sized to the diff:**
+  - stabilizer and compare guards: 27 of 27 killed;
+  - training-window guards: 18 of 18;
+  - the review-fix guards and the reduced code: 31 of 31.
+  - The survivors of the first rounds were closed by tests: the hop-only non-finite stop, the bar for a non-finite spread, the restore lost on the re-probe, the exact refusal messages, each old-export case, and the cosine gate in (a).
+- **Adversarial pass** (fresh Opus agent, read-only):
+  - Fixed, 3 high:
+    - `judge_c` crashed;
+    - (b) passed vacuously on all-zero tensors;
+    - `verdict()` no longer failed a non-finite tensor first.
+  - Fixed, 6 medium:
+    - a non-finite reference was not flagged;
+    - an infinite bar was serialised as a string;
+    - children outlived the window;
+    - grandchildren were invisible;
+    - (a) had no false-alarm measure (now leave-one-out for all three);
+    - truncation crashed with fewer than 2 finite runs, and was measured off identity only.
+  - Fixed, low: the rehearsal heartbeat, the tail gap, the deadline against `max_s`, `beat()` outside training, zombies, reused pids, the `evalrun` path, empty hop logs, and the hop log not reset per episode.
+  - Kept as caveats: the jitter proxy perturbs the tied embeddings; `holds_fd` matches by path.
+- **Reduction pass (diff):** −18 net lines · 5 duplicates removed · 0 dead paths removed · 0 protected kept · 6 findings below.
+  - Removed:
+    - the CLIP basis duplicated in the `stabilizer` docstring;
+    - the entry conditions duplicated in the `card_window` header;
+    - §10's list of tests;
+    - the late-beat check written twice;
+    - the heartbeat limits recorded twice.
+  - Findings, not applied because they touch code the evidence ran on (it stays byte-identical):
+    - `s0_redesign.metric` duplicates `r2_stage0.compare`'s rule;
+    - `s0_analysis.cos` duplicates `metric`'s cosine;
+    - `jitter(sigma=)` and `smoke(ledger=)` are parameters nobody sets;
+    - the "informative iff bar ≤ 0.1" rule lives in both `threshold` and `b_bars`.
+  - Deferred: `stabilizer.HopNorms` and `r2_nan_isolate.HopGrads` could be one tap; that touches the stage 0 ledger format.
+
+### Findings
+
+| # | Finding | Kind | Recommendation | Decision needed |
+|---|---|---|---|---|
+| F-20 | `common.git_dirty` excluded `experiments/*/results`, which matches no file under it, so untracked ledgers marked every run "dirty". Fixed (`results/**`), with a test | bug (provenance), fixed | The "dirty" flags on the phase 1 ledgers (code `d31314…`) are this bug; their code hash is exact | no |
+| F-21 | Three AdamW steps at §1's lr 5×10⁻⁴ move each W2 as far from identity as stage 0's 10⁻³ perturbation. There, C finds the link gradient's direction not reproducible across rounding (sign flips on R_in; R_out cosines down to −0.9). Clipping bounds size, not this | risk, for training | Before §1 trains: a much smaller learning rate or a warm-up, chosen by measuring the seed cosine along a short CPU trajectory. Or track the seed cosine during training and stop when it falls | **yes** |
+| F-22 | (a), the CPU-cloud distributional check, fails honest members 5 of 9 times at (40, 3), with an envelope 10⁸ wide | method | Drop (a). Use (c) at both cells plus (b) at (12, 1), identity | **yes** (the window is Scotty's) |
+| F-23 | (c) misses a 10⁻⁵ systematic error (0.83–0.90 of the bar), which (b) at identity catches through compounding. (b) sees only the loss | method | Run both. Neither alone covers forward-small and gradient-only faults | with F-22 |
+
+
 ## Commit ids after the rebase
 
 Round 2 was built on `f1809f3` and rebased onto main `492cbeb` (PR 4's squash) before parking. The rebase changed no file of round 2; the only tree difference is main's own WO text. The ledgers' `git_sha_at_start` names the pre-rebase commits, which are not on the remote. Their `code_sha256` is content-based and unchanged: `e5f997e…` is the code of `89b0613` (was `2d01146`). Old to new:

@@ -109,7 +109,8 @@ The reason is F-17: the latent loop is chaotic in fp32 at the training cells.
   - Why per episode and not per optimizer step: the chaos is per episode, so a single burst inside an accumulated batch would otherwise set that step's direction.
   - This is a choice within the ruling; per optimizer step is the alternative.
 - **`CLIP = 1.0`.** The CPU fp32 link-gradient norms measured at the training cells are all far above it:
-  - at identity, where §1 starts: 2.0–4.0×10⁴ at (12, 1) (`s0-redesign-20261222T090546098Z`) and 1.8–2.3×10⁵ at (40, 3) (`…091635748Z`), across B70-sized weight-jitter seeds;
+  - at identity, where §1 starts, on the stage 0 item: 2.0–4.0×10⁴ at (12, 1) (`s0-redesign-20261222T090546098Z`) and 1.8–2.3×10⁵ at (40, 3) (`…091635748Z`), across B70-sized weight-jitter seeds;
+  - at identity on other items, and after the first steps: 3.1×10⁴ to 3.0×10⁷ at identity, then up to 4.9×10¹² within three steps (`s1-smoke-20261222T112214032Z-538848`);
   - 10⁻³ off identity at (40, 3): 3×10⁵ to 10¹² (FEEDBACK, Stage 0).
   - So the clip is always active, and every episode adds a gradient of norm 1. The step size comes from AdamW's learning rate and moments, never from an episode's magnitude. The magnitude is the part one ulp of rounding changes by up to 10⁴×.
   - Under AdamW a constant scale changes nothing. What clipping removes is a burst inflating the second moment for thousands of steps.
@@ -121,7 +122,8 @@ The reason is F-17: the latent loop is chaotic in fp32 at the training cells.
   - A non-finite step is never skipped and never zeroed.
 - **Tests:**
   - `tests/test_stabilizer.py` runs on a tiny Granite through the real `rounds.episode`. It covers clipping, accumulation, the hop log, forwarding to the capture tap, all three stop reasons, and the ledger guard. Every guard was mutation-tested.
-  - The same file holds a smoke test on the real model at (12, 1): a few clipped AdamW steps must stay finite. It runs only with `SYN_REAL_MODEL=1`. Its CPU run is `spike/s1_smoke.py` (FEEDBACK, Stage 0 redesign).
+  - The same file holds a smoke test on the real model at (12, 1): a few clipped AdamW steps must stay finite. It runs only with `SYN_REAL_MODEL=1`. Its CPU run is `spike/s1_smoke.py`: 3 steps × 2 episodes at (12, 1), all finite, every episode clipped (`s1-smoke-20261222T112214032Z-538848`).
+  - **Finite is not enough.** In those 3 steps AdamW at lr 5×10⁻⁴ moved each W2 by about the norm of stage 0's 10⁻³ perturbation, the regime where the gradient direction does not survive rounding (FEEDBACK, Stage 0 redesign, F-21). The learning rate is §1's; it is not changed here.
 
 ## 10. Training windows and the card watchdog (architect, PR 6, 2026-12-22)
 
@@ -147,11 +149,6 @@ furnace777's card watchdog (FUR-WO-1134, PR 200) brings the resident model back 
    - the `evalrun` loaded must be the file inside the given copy.
    - In a rehearsal (no card, no lease), `beat()` never touches the shared heartbeat file.
 
-Tests are in `tests/test_card_window.py`:
-- with fakes: each refusal, the limits reaching `Card`, the beats, late beats (including the tail before the window ends), stray, fd-holding, spawned and reused-pid children, a child that appears mid-window, and the end of every child before the card is released;
-- on real processes:
-  - a `PR_SET_PDEATHSIG` child dies when its parent is SIGKILLed;
-  - `descendants` sees a grandchild and skips a zombie;
-  - a spawned shell's grandchild inherits the lock's fd, passes the check, and is gone once the window ends its group.
+Tests: `tests/test_card_window.py`.
 
 Every guard was mutation-tested.

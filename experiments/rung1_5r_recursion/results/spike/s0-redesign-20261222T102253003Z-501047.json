@@ -1,0 +1,357 @@
+{
+  "run_id": "s0-redesign-20261222T102253003Z-501047",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "c4573cc9ec1f98c82d93fda858559e813b57832a",
+  "git_dirty_at_start": false,
+  "code_sha256": "65c397622f84181504680c999968e256f2c3d096f9ab97c4d551ad34d66dd7a4",
+  "argv": [
+    "s0_redesign.py",
+    "bars"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T10:22:53.003218+00:00",
+  "written_at_utc": "2026-12-22T10:23:01.257385+00:00",
+  "status": "completed",
+  "seeds": {},
+  "config": {
+    "margin": 10.0,
+    "floor": 1e-07,
+    "seeds_c": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "cloud_seeds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "rule": "Written before any control or injection run exists. It sets the (b) and (c) bars and the (a) envelope from the\n       jitter runs alone, and writes them to stage0/redesign/bars.json and to a ledger entry.\n         (c) per cell, per step, per quantity (step output h and K/V; VJP into the link input, the prefix K/V and the\n             link parameters; for the loss step, the loss and its VJP): bar = max(BAR_MARGIN x the largest rel_l2 over\n             jitter seeds 0-4, FLOOR). A quantity is \"uninformative\" (no bar) when a jitter run or the reference is\n             non-finite there, or the reference is zero while a jitter run is not. The device passes iff every\n             informative quantity is finite and within its bar. No cosine bar is needed: rel_l2 bounds the whole\n             difference vector, so cos >= sqrt(1 - rel_l2^2).\n         (b) at (12, 1) end to end, per tensor of r2_stage0.compare, at eps 1e-3 (stage 0's links) and at eps 0\n             (identity, where training starts): bar = BAR_MARGIN x the largest rel_l2 over jitter seeds 0-9.\n             \"trivial\" if the reference and every member are zero (R_out_rs at r = 1), \"uninformative\" if a member is\n             non-finite or the bar exceeds 0.1. The device passes iff it is finite and every informative tensor is\n             within its bar; with no informative tensor the check is \"uninformative\", never a pass.\n         (a) at (40, 3) end to end, eps 1e-3, per tensor: the device passes iff it is finite, its rel_l2 is at most the\n             largest among the finite jitter seeds 0-9 and its cosine at least the smallest (the envelope, no margin).",
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {
+    "file": "stage0/redesign/bars.json",
+    "c": {
+      "12x1": {
+        "uninformative": 0,
+        "judged": 134,
+        "bar_range": {
+          "vjp_params": [
+            1.3962411777814737e-05,
+            0.01328474083463952
+          ],
+          "out_kv": [
+            5.119706838332505e-06,
+            0.0003571631424406103
+          ],
+          "vjp_x": [
+            1.384915003624624e-05,
+            0.01328422221505013
+          ],
+          "out_h": [
+            8.62253025439701e-06,
+            0.0009702931763996098
+          ],
+          "out_loss": [
+            1.7207941017373051e-06,
+            1.7207941017373051e-06
+          ],
+          "vjp_hs": [
+            6.233039362308602e-06,
+            6.233039362308602e-06
+          ],
+          "vjp_prefix": [
+            2.0330072237143523e-05,
+            0.005814713270165468
+          ]
+        }
+      },
+      "40x3": {
+        "uninformative": 0,
+        "judged": 1234,
+        "bar_range": {
+          "vjp_params": [
+            8.894224367037803e-06,
+            0.0018533356797347843
+          ],
+          "out_kv": [
+            5.2549299634223914e-06,
+            0.0003571631424406103
+          ],
+          "vjp_x": [
+            8.559048284508184e-06,
+            0.0018534313116623856
+          ],
+          "out_h": [
+            1.153446307210258e-05,
+            0.0009702931763996098
+          ],
+          "out_loss": [
+            1.8193735078294465e-06,
+            1.8193735078294465e-06
+          ],
+          "vjp_hs": [
+            5.827177209413045e-06,
+            5.827177209413045e-06
+          ],
+          "vjp_prefix": [
+            2.3843593113123985e-05,
+            0.0017242410148076552
+          ]
+        }
+      }
+    },
+    "b": {
+      "0.001": {
+        "loss": {
+          "kind": "uninformative",
+          "worst_jitter": 0.5325076074156245,
+          "rel_l2_max": 5.325076074156245
+        },
+        "grad:r_in.w1.weight": {
+          "kind": "uninformative",
+          "worst_jitter": 475.8358886986122,
+          "rel_l2_max": 4758.358886986122
+        },
+        "grad:r_in.w1.bias": {
+          "kind": "uninformative",
+          "worst_jitter": 475.4409640026815,
+          "rel_l2_max": 4754.4096400268145
+        },
+        "grad:r_in.w2.weight": {
+          "kind": "uninformative",
+          "worst_jitter": 475.754990483054,
+          "rel_l2_max": 4757.54990483054
+        },
+        "grad:r_in.w2.bias": {
+          "kind": "uninformative",
+          "worst_jitter": 475.5413903648063,
+          "rel_l2_max": 4755.413903648063
+        },
+        "grad:r_out_sr.w1.weight": {
+          "kind": "uninformative",
+          "worst_jitter": 880.6644713804368,
+          "rel_l2_max": 8806.644713804368
+        },
+        "grad:r_out_sr.w1.bias": {
+          "kind": "uninformative",
+          "worst_jitter": 1289.5888083335233,
+          "rel_l2_max": 12895.888083335232
+        },
+        "grad:r_out_sr.w2.weight": {
+          "kind": "uninformative",
+          "worst_jitter": 1088.444890630981,
+          "rel_l2_max": 10884.44890630981
+        },
+        "grad:r_out_sr.w2.bias": {
+          "kind": "uninformative",
+          "worst_jitter": 1362.088882693821,
+          "rel_l2_max": 13620.88882693821
+        },
+        "grad:r_out_sr.w3.weight": {
+          "kind": "uninformative",
+          "worst_jitter": 904.1867046084965,
+          "rel_l2_max": 9041.867046084964
+        },
+        "grad:r_out_rs.w1.weight": {
+          "kind": "trivial"
+        },
+        "grad:r_out_rs.w1.bias": {
+          "kind": "trivial"
+        },
+        "grad:r_out_rs.w2.weight": {
+          "kind": "trivial"
+        },
+        "grad:r_out_rs.w2.bias": {
+          "kind": "trivial"
+        },
+        "grad:r_out_rs.w3.weight": {
+          "kind": "trivial"
+        },
+        "hop_maxima": {
+          "kind": "uninformative",
+          "worst_jitter": 474.7485914849205,
+          "rel_l2_max": 4747.485914849205
+        }
+      },
+      "0": {
+        "loss": {
+          "kind": "informative",
+          "worst_jitter": 0.0008662806887003658,
+          "rel_l2_max": 0.008662806887003658
+        },
+        "grad:r_in.w1.weight": {
+          "kind": "trivial"
+        },
+        "grad:r_in.w1.bias": {
+          "kind": "trivial"
+        },
+        "grad:r_in.w2.weight": {
+          "kind": "uninformative",
+          "worst_jitter": 1.651395649745868,
+          "rel_l2_max": 16.51395649745868
+        },
+        "grad:r_in.w2.bias": {
+          "kind": "uninformative",
+          "worst_jitter": 1.6528543595804077,
+          "rel_l2_max": 16.528543595804077
+        },
+        "grad:r_out_sr.w1.weight": {
+          "kind": "trivial"
+        },
+        "grad:r_out_sr.w1.bias": {
+          "kind": "trivial"
+        },
+        "grad:r_out_sr.w2.weight": {
+          "kind": "uninformative",
+          "worst_jitter": 0.652411848263943,
+          "rel_l2_max": 6.52411848263943
+        },
+        "grad:r_out_sr.w2.bias": {
+          "kind": "uninformative",
+          "worst_jitter": 0.5992781618959014,
+          "rel_l2_max": 5.992781618959015
+        },
+        "grad:r_out_sr.w3.weight": {
+          "kind": "uninformative",
+          "worst_jitter": 0.7189231980805582,
+          "rel_l2_max": 7.189231980805582
+        },
+        "grad:r_out_rs.w1.weight": {
+          "kind": "trivial"
+        },
+        "grad:r_out_rs.w1.bias": {
+          "kind": "trivial"
+        },
+        "grad:r_out_rs.w2.weight": {
+          "kind": "trivial"
+        },
+        "grad:r_out_rs.w2.bias": {
+          "kind": "trivial"
+        },
+        "grad:r_out_rs.w3.weight": {
+          "kind": "trivial"
+        },
+        "hop_maxima": {
+          "kind": "uninformative",
+          "worst_jitter": 0.37062003363860035,
+          "rel_l2_max": 3.7062003363860034
+        }
+      }
+    },
+    "a": {
+      "finite_members": [
+        0,
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "nonfinite_members": [
+        2
+      ],
+      "envelope": {
+        "loss": {
+          "rel_l2_max": 0.2808160708900694,
+          "cosine_min": null
+        },
+        "grad:r_in.w1.weight": {
+          "rel_l2_max": 283267346.10726833,
+          "cosine_min": -0.999814426379951
+        },
+        "grad:r_in.w1.bias": {
+          "rel_l2_max": 283590279.89557165,
+          "cosine_min": -0.9998304300497651
+        },
+        "grad:r_in.w2.weight": {
+          "rel_l2_max": 283466161.4962522,
+          "cosine_min": -0.9998072827032439
+        },
+        "grad:r_in.w2.bias": {
+          "rel_l2_max": 283598456.3619108,
+          "cosine_min": -0.9998248471671218
+        },
+        "grad:r_out_sr.w1.weight": {
+          "rel_l2_max": 3765226.4307131474,
+          "cosine_min": -0.07944480613569736
+        },
+        "grad:r_out_sr.w1.bias": {
+          "rel_l2_max": 3043795.661844862,
+          "cosine_min": -0.32176513272848783
+        },
+        "grad:r_out_sr.w2.weight": {
+          "rel_l2_max": 3402344.027989851,
+          "cosine_min": -0.19666563832322795
+        },
+        "grad:r_out_sr.w2.bias": {
+          "rel_l2_max": 3065604.1647665026,
+          "cosine_min": -0.312083198108799
+        },
+        "grad:r_out_sr.w3.weight": {
+          "rel_l2_max": 3814289.6375384824,
+          "cosine_min": -0.07997484545420294
+        },
+        "grad:r_out_rs.w1.weight": {
+          "rel_l2_max": 461624.22296718985,
+          "cosine_min": -0.18461027072481068
+        },
+        "grad:r_out_rs.w1.bias": {
+          "rel_l2_max": 495247.47734739236,
+          "cosine_min": -0.35068003999812125
+        },
+        "grad:r_out_rs.w2.weight": {
+          "rel_l2_max": 457080.20589841576,
+          "cosine_min": -0.21920267531224052
+        },
+        "grad:r_out_rs.w2.bias": {
+          "rel_l2_max": 478969.99585288507,
+          "cosine_min": -0.3144422912022143
+        },
+        "grad:r_out_rs.w3.weight": {
+          "rel_l2_max": 447187.38572607323,
+          "cosine_min": -0.16442030636764454
+        },
+        "hop_maxima": {
+          "rel_l2_max": 284072319.89357096,
+          "cosine_min": 0.9860321584595021
+        }
+      }
+    }
+  },
+  "notes": null
+}

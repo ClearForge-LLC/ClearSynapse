@@ -247,7 +247,7 @@ def test_training_window_passes_its_limits_and_beats(world):
     win.run(measure, release=lambda: None)
     assert w.card_kw == {"max_s": 7200, "heartbeat_s": 600}
     assert w.calls.count(("beat",)) == 4  # one at the window's start, three from the loop
-    assert w.ledgers[-1][1]["heartbeat"] == {"beats": 4, "late_gaps_s": [], "heartbeat_s": 600, "max_s": 7200}
+    assert w.ledgers[-1][1]["heartbeat"] == {"beats": 4, "late_gaps_s": []}
     assert win.config["max_s"] == 7200 and win.config["training"] is True
 
 

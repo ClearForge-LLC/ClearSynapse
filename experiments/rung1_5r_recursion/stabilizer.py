@@ -11,14 +11,7 @@ goes through `backward()`. It does three things:
    p.grad. Per episode, not per optimizer step: the chaos is per episode (F-17), and one burst inside an accumulated
    batch of 4 would otherwise set that whole step's direction.
 
-CLIP = 1.0 is far below every link-gradient norm measured on CPU in fp32 at the training cells. At identity (where
-training starts) the global norm is 2.0e4-4.0e4 at (12, 1) and 1.8e5-2.3e5 at (40, 3) across B70-sized jitter seeds
-(ledgers s0-redesign-20261222T090546098Z, ...091635748Z); 1e-3 off identity at (40, 3) it ran from 3e5 to 1e12.
-So the clip is always active, and every episode adds a unit-norm gradient. The step size is then set by AdamW's
-learning rate and moments, never by an episode's gradient magnitude, which is the part that one-ulp rounding changes by
-up to 10^4x; the direction is what survives (FEEDBACK, Stage 0). Under AdamW this costs nothing at a steady norm,
-because Adam is invariant to a constant gradient scale. A burst can no longer inflate the second moment for
-thousands of steps. Clipping does not fix a direction that rounding flips; the redesign's measurement C is about that.
+CLIP = 1.0 is always active (every measured norm is 1e4 and up); its measured basis is in ROUND-SPEC §9.
 """
 import math
 
