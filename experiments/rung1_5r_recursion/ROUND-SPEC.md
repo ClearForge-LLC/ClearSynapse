@@ -79,7 +79,7 @@ With an additive receiver, identity-mapped thoughts still occupy positions in R'
 - **Why not SDPA.** It hits the broken kernel. On the B70 its grad-mode forward also differs from its no-grad forward (F-2), and its block-0 result depends on what ran earlier in the process (10.3).
 - **Guards:**
   - `tests/test_xpu_attn.py` (CPU) checks `eager_decomposed` against eager attention on a tiny Granite: prefill, a cached multi-token step, causality (the F-15 mask), and the q/k gradients.
-  - §1 must record `attn` and `dtype` in every ledger config. The spike already does in the step-time, NaN and window ledgers; nothing enforces it yet.
+  - §1 must record `attn` and `dtype` in every ledger config. The spike's NaN and window ledgers already do (step-time records `attn` per row); nothing enforces it yet.
 
 ## 8. Prompts carry a pinned date (F-13, ruled by the architect on PR 6, 2026-12-22)
 
