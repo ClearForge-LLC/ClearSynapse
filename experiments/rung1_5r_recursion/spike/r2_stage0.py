@@ -4,9 +4,9 @@ window of at most 15 minutes, the check only; no training.
 
 Inputs, fixed and shared by every phase: the pinned prompt (2026-12-21) for spike item s0-1 (full and masked), the RMS
 scale calibrated once on CPU fp32, and the links at identity (torch seed 0) plus a fixed perturbation, EPS * N(0, 1) on
-every parameter (generator seed 1), so that no gradient is trivially zero. EPS = 1e-3 keeps W3 near I (the noise's
-spectral norm is about 90 * EPS = 0.09), the regime training starts from; r2_kv_exact's 0.01 (about 0.9) is far from
-identity and chaotic (F-16).
+every parameter (generator seed 1), so that no gradient is trivially zero. EPS = 1e-3 puts noise of spectral norm about
+90 * EPS = 0.09 on W3; that is NOT near identity in effect: the R_in gradient norm is ~1500x the eps = 0 one, and the
+loop is chaotic there (FEEDBACK, Stage 0).
 
 Phases (each its own process; artifacts outside git under $CLEARSYNAPSE_RUN_DIR/stage0/):
   cpu --threads N   CPU fp32 reference: loss, every link gradient, per-hop gradient maxima (backward hooks).
@@ -117,7 +117,7 @@ def phase_cpu(a):
     init = {k: v.clone() for k, v in L.state_dict().items()}
     t0 = time.time(); r = run(model, L, full, masked, y, "cpu"); secs = time.time() - t0
     OUT.mkdir(parents=True, exist_ok=True)
-    f = OUT / f"cpu-t{a.threads}.pt"
+    f = OUT / f"cpu-t{a.threads}{a.tag}.pt"
     torch.save({"scale": scale, "links_init": init, **r}, f)
     C.ledger("r2-stage0-cpu", {"cell": "40x3", "attn": ATTN, "dtype": "fp32", "device": "cpu", "mode": "ckpt", "block": BLOCK,
                                "threads": a.threads, "links": f"identity + {EPS} * N(0,1) (gen seed 1)", "item": it["id"], "scale": scale},
@@ -144,11 +144,35 @@ def phase_sensitivity(a):
              {"loss": float(r["loss"]), "base_loss": float(base["loss"]), "comparison": m})
 
 
+def phase_noise(a):
+    """Added after the window missed (no window, CPU only): emulate a device whose matmuls round differently. Every
+    nn.Linear output in the frozen base and the links is multiplied by (1 + sigma * N(0, 1)), drawn from a generator
+    seeded --seed; sigma 5e-7 matches the B70's measured fp32 linear error against float64 (8.1e-7, CPU 2.5e-7:
+    r2-fp32-kernels). Same inputs as the reference otherwise (16 threads, eps 1e-3). Compared with cpu-t16.pt."""
+    torch.set_num_threads(16)
+    ref = torch.load(OUT / "cpu-t16.pt")
+    tok, model = C.load("cpu", "fp32"); model.set_attn_implementation(ATTN)
+    it, scale, full, masked, y, L = build(tok, model, ref["scale"])
+    g = torch.Generator().manual_seed(a.seed)
+
+    def jitter(mod, inp, out):
+        return out * (1 + a.sigma * torch.randn(out.shape, generator=g, dtype=out.dtype))
+    hooks = [mod.register_forward_hook(jitter) for mod in [*model.modules(), *L.modules()] if isinstance(mod, torch.nn.Linear)]
+    r = run(model, L, full, masked, y, "cpu")
+    for h in hooks:
+        h.remove()
+    torch.save(r, OUT / f"noise-s{a.sigma:g}-seed{a.seed}.pt")
+    m = compare(r, ref)
+    C.ledger("r2-stage0-noise", {"cell": "40x3", "attn": ATTN, "dtype": "fp32", "device": "cpu", "threads": 16, "sigma": a.sigma, "seed": a.seed,
+                                 "links": f"identity + {EPS} * N(0,1) (gen seed 1)", "reference": "cpu-t16.pt", "hooks": len(hooks)},
+             {"loss": float(r["loss"]), "comparison": m})
+
+
 def phase_spread(a):
     ref, other = torch.load(OUT / "cpu-t16.pt"), torch.load(OUT / "cpu-t8.pt")
     m = compare(other, ref); thr = threshold(m)
     (OUT / "threshold.json").write_text(json.dumps({"spread": m, "threshold": thr}, indent=1))
-    C.ledger("r2-stage0-spread", {"reference": "cpu-t16.pt", "other": "cpu-t8.pt", "rule": __doc__.split("RULE")[1].strip()[:900]},
+    C.ledger("r2-stage0-spread", {"reference": "cpu-t16.pt", "other": "cpu-t8.pt", "rule": __doc__.split("\nRULE")[1].strip()[:900]},
              {"spread": m, "threshold": thr})
 
 
@@ -158,7 +182,7 @@ def phase_window(a):
     ref = torch.load(OUT / "cpu-t16.pt")
     config = dict(cell="40x3", attn=ATTN, dtype="bf16" if a.rehearse else "fp32", device="xpu", mode="ckpt", block=BLOCK,
                   links=f"identity + {EPS} * N(0,1) (gen seed 1)", reference="cpu-t16.pt (CPU fp32, 16 threads)",
-                  threshold=thr_file["threshold"], rule=__doc__.split("RULE")[1].strip()[:900],
+                  threshold=thr_file["threshold"], rule=__doc__.split("\nRULE")[1].strip()[:900],
                   okay="Scotty, 2026-12-22 07:12Z: stage 0 check run only, one window of at most 15 minutes")
     W = Window("r2-stage0-window", config, a.furnace, a.deadline_min, a.rehearse)
     tok, model = C.load("cpu", "bf16" if a.rehearse else "fp32"); model.set_attn_implementation(ATTN)
@@ -182,18 +206,20 @@ def phase_window(a):
         m = compare(got, ref)
         W.res.update(comparison=m, verdict=verdict(m, thr_file["threshold"]))
 
-    W.run(measure, release=lambda: model.to("cpu"), finish=finish)
+    W.run(measure, release=lambda: (model.to("cpu"), L.to("cpu")), finish=finish)  # L was moved in place by run()
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["cpu", "spread", "window", "sensitivity"])
+    ap.add_argument("phase", choices=["cpu", "spread", "window", "sensitivity", "noise"])
     ap.add_argument("--threads", type=int, default=16); ap.add_argument("--scale-rel", type=float, default=1e-6); ap.add_argument("--eps", type=float, default=EPS)
+    ap.add_argument("--sigma", type=float, default=5e-7); ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--tag", default="", help="cpu phase: suffix for the artifact, so a re-run never overwrites the reference")
     ap.add_argument("--furnace", default=os.path.expanduser("~/clearsynapse-run/furnace777-c705ab3"))
     ap.add_argument("--deadline-min", type=float, default=10)
     ap.add_argument("--rehearse", action="store_true", help="no window: bf16 beside the resident model, the same code otherwise")
     a = ap.parse_args()
-    {"cpu": phase_cpu, "spread": phase_spread, "window": phase_window, "sensitivity": phase_sensitivity}[a.phase](a)
+    {"cpu": phase_cpu, "spread": phase_spread, "window": phase_window, "sensitivity": phase_sensitivity, "noise": phase_noise}[a.phase](a)
 
 
 if __name__ == "__main__":
