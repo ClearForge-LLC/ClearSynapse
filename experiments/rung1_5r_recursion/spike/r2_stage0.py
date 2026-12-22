@@ -41,7 +41,7 @@ CELL, BLOCK, ATTN, EPS = (40, 3), 16, "eager_decomposed", 1e-3
 OUT = paths.run_dir() / "stage0"
 
 
-def build(tok, model, scale=None):
+def build(tok, model, scale=None, eps=EPS):
     items = C.synth_items(0, 8); it = items[1]
     if scale is None:
         scale, _, _ = calib_scale(tok, model, items, "cpu")
@@ -51,7 +51,7 @@ def build(tok, model, scale=None):
     g = torch.Generator().manual_seed(1)
     with torch.no_grad():
         for p in L.parameters():
-            p.add_(EPS * torch.randn(p.shape, generator=g))
+            p.add_(eps * torch.randn(p.shape, generator=g))
     return it, scale, full, masked, y, L
 
 
@@ -131,11 +131,15 @@ def phase_sensitivity(a):
     torch.set_num_threads(16)
     ref = torch.load(OUT / "cpu-t16.pt")
     tok, model = C.load("cpu", "fp32"); model.set_attn_implementation(ATTN)
-    it, scale, full, masked, y, L = build(tok, model, ref["scale"] * (1 + a.scale_rel))
+    base = ref
+    if a.eps != EPS:  # another link perturbation: its own unmoved base run, same scale
+        base = run(model, build(tok, model, ref["scale"], a.eps)[5], *build(tok, model, ref["scale"], a.eps)[2:5], "cpu")
+    it, scale, full, masked, y, L = build(tok, model, ref["scale"] * (1 + a.scale_rel), a.eps)
     r = run(model, L, full, masked, y, "cpu")
-    m = compare(r, ref)
+    m = compare(r, base)
     C.ledger("r2-stage0-sensitivity", {"cell": "40x3", "attn": ATTN, "dtype": "fp32", "device": "cpu", "threads": 16, "scale_rel": a.scale_rel,
-                                       "reference": "cpu-t16.pt"}, {"loss": float(r["loss"]), "comparison": m})
+                                       "links": f"identity + {a.eps} * N(0,1) (gen seed 1)", "reference": "cpu-t16.pt" if a.eps == EPS else "own base run"},
+             {"loss": float(r["loss"]), "base_loss": float(base["loss"]), "comparison": m})
 
 
 def phase_spread(a):
@@ -182,7 +186,7 @@ def phase_window(a):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("phase", choices=["cpu", "spread", "window", "sensitivity"])
-    ap.add_argument("--threads", type=int, default=16); ap.add_argument("--scale-rel", type=float, default=1e-6)
+    ap.add_argument("--threads", type=int, default=16); ap.add_argument("--scale-rel", type=float, default=1e-6); ap.add_argument("--eps", type=float, default=EPS)
     ap.add_argument("--furnace", default=os.path.expanduser("~/clearsynapse-run/furnace777-c705ab3"))
     ap.add_argument("--deadline-min", type=float, default=10)
     ap.add_argument("--rehearse", action="store_true", help="no window: bf16 beside the resident model, the same code otherwise")
