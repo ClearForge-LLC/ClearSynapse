@@ -1506,6 +1506,51 @@ The ledger holds the losses. I computed the cosines afterwards from the run's sa
 
 **No B run starts** until the architect has reviewed the B plan (variants, measurements, stop rules). That plan goes here after the baseline.
 
+### Option A: the `astop` verdict is STOP (code 162147d, ledgers ad414d9)
+
+`astop` run `f21-20261222T205625409Z-1244160`. Replicates j0, j1, j2 (seeds 0, 1, 2): trajectories `…200636882Z-1192040`, `…202038967Z-1205535` and `…203503450Z-1227653`; probes `…204850802Z-1239543`, `…205111355Z-1241327` and `…205330959Z-1243224`; growth `…205552605Z-1244005`.
+
+| Rule | Stop? | Numbers |
+|---|---|---|
+| 1, held-out disagreement | **yes** | step-20 held-out means 5.143, 2.599 and 4.434 (each from about 8.2 at step 0); SD 1.313, against the jitter-only spread of 1.240 |
+| 2, seed cosine at step 10 | **yes** | j2: R_in median −0.971 (4 of 6 pairs negative, \|cos\| min 0.948); r_out_sr median −0.626. j0 and j1 pass: R_in 0.991 and 0.999999, r_out_sr 0.9997 and 0.999999 |
+| 3, non-finite | no | all completed and finite |
+| 4, decode on the 32 | **yes** | trained and start both 0 of 32 in every replicate; on the 4, also 0 and 0 everywhere |
+| 5, links ignore their thought | **yes** | j1: first hop 3.83×10⁻⁵, last hop 2.26×10⁻⁷, ratio 169.5 (more than 100). j0 and j2 *amplify* instead: last hop 0.849 and 1.27 against a first hop of about 10⁻⁴ |
+
+- **Report only:** the largest group of identical texts among the 32 decoded, trained against start. j0: 9 against 7. j1: 15 against 5, with only 5 distinct texts. j2: 4 against 7.
+- The texts are garbage throughout: newlines, comma runs, foreign-script repeats, dash runs.
+- **Seed 2's step-10 gradients point the opposite way across the jitter seeds.** That is the sign dependence found on the line in F-21, now at a trained state.
+- **Nothing further runs on A.**
+
+### The plain baseline, first result (`f21-20261222T205734887Z-1244695`, code 15299ce): 1 of 32, a false hit
+
+| | 32 decode items | 4 held-out items |
+|---|---|---|
+| plain, full question (`cot`) | **1** | 0 |
+| plain, masked question (`cot`) | 0 | 0 |
+| the episode's start links, each replicate | 0, 0, 0 | 0, 0, 0 |
+| the episode's trained links, each replicate | 0, 0, 0 | 0, 0, 0 |
+
+- Full question: "To find out how many shells Le", "1. Lily initially has 1", "1. Ed starts with 32".
+- Masked question: "To solve this problem, we need to", three times.
+- **The one hit is false.** Item s3-6, "Ava initially had 18 cookies", restates the question's starting count, which happens to equal the gold.
+
+**Decision 1 fires: below 24 of 32. The format check, done once, from the stored texts and the prefill code, with no new run:**
+- **Template:** the episode's `cot` prompt says "Think step by step, then state the final numeric answer." The model starts by restating or reasoning, so the answer cannot arrive within 8 tokens.
+- **Pinned prefill:** correct. It is the same `C.prefill_ids(tok, q, "cot")` as the episode's `ids()`.
+- **The budget of 8:** enough for the answer itself. The golds take at most 3 tokens (the largest is 64).
+- **The scorer:** `first_int` takes the first number in the text, which under `cot` is a number restated from the question.
+
+**The one fix, written before the rerun: `plain --mode direct`.**
+- It uses the fenced prefill's own answer-only template ("Reply with only the final number, no explanation."), with the same pinned date, the same 8 tokens and the same `first_int`.
+- It is a single change. Keeping `cot` would take two: a long budget *and* the last-number scorer.
+- It departs from the architect's "same template". The rerun is no longer the episode's template, so if B is judged against it, the B plan must say which template the episode uses.
+- `--mode` defaults to `cot`, so the first result stays reproducible. Test: the mode reaches the prefill. Mutant (hard-coded `cot`): killed.
+- **If the rerun is still below 24 of 32,** build the new frozen set, as decision 1 says. No second fix.
+
+**For the B plan:** the episode's training target is `" " + gold`, placed right after the `cot` prefill, which asks for reasoning first. The episode was trained toward an answer the prompt does not ask for, so the template is a variable B has to name.
+
 ## Commit ids after the rebase
 
 Round 2 was built on `f1809f3` and rebased onto main `492cbeb` (PR 4's squash) before parking. The rebase changed no file of round 2; the only tree difference is main's own WO text. The ledgers' `git_sha_at_start` names the pre-rebase commits, which are not on the remote. Their `code_sha256` is content-based and unchanged: `e5f997e…` is the code of `89b0613` (was `2d01146`). Old to new:

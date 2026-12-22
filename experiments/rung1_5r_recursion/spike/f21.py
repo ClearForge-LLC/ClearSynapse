@@ -33,7 +33,8 @@ Phases
   plain   (architect, measurement for B) the frozen model alone, no latent episode: greedy decode (DECODE_MAX new
           tokens, eos, common.first_int == gold) of option A's 32 decode items and the 4 held-out items, from the pinned
           prefill ("cot", the episode's template) of the full question, and of the masked question (mask_q: how the
-          episode's receiver starts). The clean model, no jitter.
+          episode's receiver starts). The clean model, no jitter. --mode direct: the fenced prefill's answer-only
+          template, the one fix allowed by the architect's decision 1 (FEEDBACK).
   astop   --traj RUN_ID,... --probe RUN_ID,... --growth RUN_ID,...
           (no model) Option A's stop rules (FEEDBACK, F-21 section 6; architect ruling), evaluated on the replicates'
           ledgers named by run id and written into this run's ledger. Fixed before any replicate ran: see stop_rules.
@@ -490,13 +491,13 @@ def phase_radius(a):
 
 
 # ---- plain: the frozen model alone (measurement for option B) -------------------------------------------------------------
-def plain_decode(model, tok, items, masked):
+def plain_decode(model, tok, items, masked, mode="cot"):
     """Greedy decode by the frozen model from the pinned prefill of the question (masked: common.mask_q's, the
     episode receiver's start), no latent episode; scored as decode_items scores."""
     out = []
     for it in items:
         q = C.mask_q(it["q"]) if masked else it["q"]
-        start = model.get_input_embeddings()(C.prefill_ids(tok, q, "cot", "cpu"))
+        start = model.get_input_embeddings()(C.prefill_ids(tok, q, mode, "cpu"))
         dec, _ = C.greedy(model, start, DECODE_MAX, tok.eos_token_id)
         text = tok.decode(dec)
         out.append({"id": it["id"], "gold": it["gold"], "text": text, "correct": C.first_int(text) == it["gold"]})
@@ -505,11 +506,11 @@ def plain_decode(model, tok, items, masked):
 
 def phase_plain(a):
     tok, model = load(); evals = C.synth_items(2, 4); dset = decode_set(C.synth_items(1, 20), evals)
-    res = {f"{name}_{kind}": plain_decode(model, tok, items, kind == "masked")
+    res = {f"{name}_{kind}": plain_decode(model, tok, items, kind == "masked", a.mode)
            for name, items in (("decode32", dset), ("decode", evals)) for kind in ("full", "masked")}
     for k, v in res.items():
         print(k, sum(x["correct"] for x in v), identical_texts(v), flush=True)
-    C.ledger("f21-plain", {"model": "frozen, clean (no jitter)", "prefill": "pinned, mode cot (the episode's)", "max_new": DECODE_MAX,
+    C.ledger("f21-plain", {"model": "frozen, clean (no jitter)", "prefill": f"pinned, mode {a.mode}", "mode": a.mode, "max_new": DECODE_MAX,
                            "eos": "tokenizer eos", "scorer": "common.first_int == gold", "decode_items": [it["id"] for it in dset],
                            "eval_items": [it["id"] for it in evals], "masked": "common.mask_q (the episode receiver's start)",
                            "device": "cpu", "threads": 16},
@@ -655,6 +656,7 @@ def main():
     ap.add_argument("--sigmas", default="5e-7,6e-8,1e-12")
     ap.add_argument("--jitter-seed", type=int); ap.add_argument("--states"); ap.add_argument("--state")
     ap.add_argument("--traj"); ap.add_argument("--probe"); ap.add_argument("--growth")
+    ap.add_argument("--mode", choices=["cot", "direct"], default="cot")  # plain: the pinned prefill's template (cot: the episode's)
     a = ap.parse_args(); OUTF.mkdir(parents=True, exist_ok=True)
     {"traj": phase_traj, "probe": phase_probe, "useful": phase_useful, "growth": phase_growth, "fp64": phase_fp64, "radius": phase_radius,
      "astop": phase_astop, "plain": phase_plain}[a.phase](a)

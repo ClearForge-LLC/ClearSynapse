@@ -285,4 +285,6 @@ def test_plain_decode_is_the_frozen_model_alone_from_the_full_or_masked_prefill(
     full = f21.plain_decode(model, Tok(), items, masked=False)
     masked = f21.plain_decode(model, Tok(), items, masked=True)
     assert asked == [(items[0]["q"], "cot"), ("Leo has some shells and gives away some.", "cot")]
+    f21.plain_decode(model, Tok(), items, masked=False, mode="direct")
+    assert asked[-1] == (items[0]["q"], "direct")
     assert full[0]["correct"] is True and full[0]["text"] == "13 left" and masked[0]["text"] == "no"

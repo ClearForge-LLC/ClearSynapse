@@ -1,0 +1,569 @@
+{
+  "run_id": "f21-20261222T205734887Z-1244695",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "15299ce3c8c18b81b2c9354bfa62e06d7d3bfdb2",
+  "git_dirty_at_start": false,
+  "code_sha256": "c6004f05f56028a4091bebe5cd726bf5fecc829f9792cf28e10633bf176d6075",
+  "argv": [
+    "f21.py",
+    "plain"
+  ],
+  "env": {
+    "CLEARSYNAPSE_DEVICE": "cpu",
+    "ZE_AFFINITY_MASK": "99",
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "not queried: this run did not use the card"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T20:57:34.887706+00:00",
+  "written_at_utc": "2026-12-22T20:59:32.532699+00:00",
+  "status": "completed",
+  "seeds": {},
+  "config": {
+    "model": "frozen, clean (no jitter)",
+    "prefill": "pinned, mode cot (the episode's)",
+    "max_new": 8,
+    "eos": "tokenizer eos",
+    "scorer": "common.first_int == gold",
+    "decode_items": [
+      "s3-0",
+      "s3-1",
+      "s3-2",
+      "s3-3",
+      "s3-4",
+      "s3-5",
+      "s3-6",
+      "s3-7",
+      "s3-8",
+      "s3-9",
+      "s3-10",
+      "s3-11",
+      "s3-12",
+      "s3-13",
+      "s3-14",
+      "s3-15",
+      "s3-16",
+      "s3-17",
+      "s3-18",
+      "s3-19",
+      "s3-20",
+      "s3-21",
+      "s3-22",
+      "s3-23",
+      "s3-24",
+      "s3-25",
+      "s3-26",
+      "s3-27",
+      "s3-28",
+      "s3-29",
+      "s3-30",
+      "s3-31"
+    ],
+    "eval_items": [
+      "s2-0",
+      "s2-1",
+      "s2-2",
+      "s2-3"
+    ],
+    "masked": "common.mask_q (the episode receiver's start)",
+    "device": "cpu",
+    "threads": 16,
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {
+    "decode32_full": {
+      "correct": 1,
+      "n": 32,
+      "identical_texts": {
+        "largest_identical_group": 3,
+        "distinct": 28,
+        "n": 32
+      },
+      "items": [
+        {
+          "id": "s3-0",
+          "gold": "13",
+          "text": "To find out how many shells Le",
+          "correct": false
+        },
+        {
+          "id": "s3-1",
+          "gold": "27",
+          "text": "1. Lily initially has 1",
+          "correct": false
+        },
+        {
+          "id": "s3-2",
+          "gold": "24",
+          "text": "1. Ed starts with 32",
+          "correct": false
+        },
+        {
+          "id": "s3-3",
+          "gold": "26",
+          "text": "Ed started with 17 blocks.",
+          "correct": false
+        },
+        {
+          "id": "s3-4",
+          "gold": "15",
+          "text": "1. Leo initially had 5",
+          "correct": false
+        },
+        {
+          "id": "s3-5",
+          "gold": "13",
+          "text": "Mia initially has 11 shell",
+          "correct": false
+        },
+        {
+          "id": "s3-6",
+          "gold": "18",
+          "text": "Ava initially had 18 cookies",
+          "correct": true
+        },
+        {
+          "id": "s3-7",
+          "gold": "9",
+          "text": "Mia initially has 3 books.",
+          "correct": false
+        },
+        {
+          "id": "s3-8",
+          "gold": "48",
+          "text": "To find the total number of cards,",
+          "correct": false
+        },
+        {
+          "id": "s3-9",
+          "gold": "21",
+          "text": "Ben started with 23 blocks.",
+          "correct": false
+        },
+        {
+          "id": "s3-10",
+          "gold": "32",
+          "text": "To find out how many pens L",
+          "correct": false
+        },
+        {
+          "id": "s3-11",
+          "gold": "26",
+          "text": "To find out how many stickers Sar",
+          "correct": false
+        },
+        {
+          "id": "s3-12",
+          "gold": "28",
+          "text": "To find out how many shells Ed",
+          "correct": false
+        },
+        {
+          "id": "s3-13",
+          "gold": "21",
+          "text": "To find out how many stickers A",
+          "correct": false
+        },
+        {
+          "id": "s3-14",
+          "gold": "24",
+          "text": "To find the total number of apples",
+          "correct": false
+        },
+        {
+          "id": "s3-15",
+          "gold": "64",
+          "text": "To find the total number of marb",
+          "correct": false
+        },
+        {
+          "id": "s3-16",
+          "gold": "34",
+          "text": "To find out how many marbles",
+          "correct": false
+        },
+        {
+          "id": "s3-17",
+          "gold": "10",
+          "text": "To find the total number of blocks,",
+          "correct": false
+        },
+        {
+          "id": "s3-18",
+          "gold": "24",
+          "text": "Ava initially has 5 marb",
+          "correct": false
+        },
+        {
+          "id": "s3-19",
+          "gold": "20",
+          "text": "1. Sarah initially had 1",
+          "correct": false
+        },
+        {
+          "id": "s3-20",
+          "gold": "49",
+          "text": "To find the total number of marb",
+          "correct": false
+        },
+        {
+          "id": "s3-21",
+          "gold": "22",
+          "text": "Sure, let's break down the",
+          "correct": false
+        },
+        {
+          "id": "s3-22",
+          "gold": "28",
+          "text": "Lily initially has 18 blocks",
+          "correct": false
+        },
+        {
+          "id": "s3-23",
+          "gold": "48",
+          "text": "To find the total number of cards,",
+          "correct": false
+        },
+        {
+          "id": "s3-24",
+          "gold": "16",
+          "text": "To find the total number of stickers",
+          "correct": false
+        },
+        {
+          "id": "s3-25",
+          "gold": "34",
+          "text": "To find out how many books Lily",
+          "correct": false
+        },
+        {
+          "id": "s3-26",
+          "gold": "63",
+          "text": "To find the total number of marb",
+          "correct": false
+        },
+        {
+          "id": "s3-27",
+          "gold": "18",
+          "text": "To find the total number of shells",
+          "correct": false
+        },
+        {
+          "id": "s3-28",
+          "gold": "23",
+          "text": "Lily initially has 13 m",
+          "correct": false
+        },
+        {
+          "id": "s3-29",
+          "gold": "28",
+          "text": "To find the total number of stickers",
+          "correct": false
+        },
+        {
+          "id": "s3-30",
+          "gold": "36",
+          "text": "To find the total number of books,",
+          "correct": false
+        },
+        {
+          "id": "s3-31",
+          "gold": "26",
+          "text": "Ben initially has 20 apples",
+          "correct": false
+        }
+      ]
+    },
+    "decode32_masked": {
+      "correct": 0,
+      "n": 32,
+      "identical_texts": {
+        "largest_identical_group": 12,
+        "distinct": 11,
+        "n": 32
+      },
+      "items": [
+        {
+          "id": "s3-0",
+          "gold": "13",
+          "text": "To solve this problem, we need to",
+          "correct": false
+        },
+        {
+          "id": "s3-1",
+          "gold": "27",
+          "text": "To solve this problem, we need to",
+          "correct": false
+        },
+        {
+          "id": "s3-2",
+          "gold": "24",
+          "text": "To solve this problem, we need to",
+          "correct": false
+        },
+        {
+          "id": "s3-3",
+          "gold": "26",
+          "text": "To determine the number of blocks Ed has",
+          "correct": false
+        },
+        {
+          "id": "s3-4",
+          "gold": "15",
+          "text": "To determine the number of coins Leo",
+          "correct": false
+        },
+        {
+          "id": "s3-5",
+          "gold": "13",
+          "text": "To determine the total number of shells",
+          "correct": false
+        },
+        {
+          "id": "s3-6",
+          "gold": "18",
+          "text": "To determine the number of cookies Ava",
+          "correct": false
+        },
+        {
+          "id": "s3-7",
+          "gold": "9",
+          "text": "To solve this problem, we need to",
+          "correct": false
+        },
+        {
+          "id": "s3-8",
+          "gold": "48",
+          "text": "To provide a precise answer, I would",
+          "correct": false
+        },
+        {
+          "id": "s3-9",
+          "gold": "21",
+          "text": "To determine the number of blocks Ben has",
+          "correct": false
+        },
+        {
+          "id": "s3-10",
+          "gold": "32",
+          "text": "To solve this problem, we need to",
+          "correct": false
+        },
+        {
+          "id": "s3-11",
+          "gold": "26",
+          "text": "To solve this problem, we need to",
+          "correct": false
+        },
+        {
+          "id": "s3-12",
+          "gold": "28",
+          "text": "To determine the total number of shells",
+          "correct": false
+        },
+        {
+          "id": "s3-13",
+          "gold": "21",
+          "text": "To determine the total number of stickers",
+          "correct": false
+        },
+        {
+          "id": "s3-14",
+          "gold": "24",
+          "text": "To provide a precise answer, I would",
+          "correct": false
+        },
+        {
+          "id": "s3-15",
+          "gold": "64",
+          "text": "To provide a precise answer, I would",
+          "correct": false
+        },
+        {
+          "id": "s3-16",
+          "gold": "34",
+          "text": "To solve this problem, we need to",
+          "correct": false
+        },
+        {
+          "id": "s3-17",
+          "gold": "10",
+          "text": "To determine the total number of blocks,",
+          "correct": false
+        },
+        {
+          "id": "s3-18",
+          "gold": "24",
+          "text": "To solve this problem, we need to",
+          "correct": false
+        },
+        {
+          "id": "s3-19",
+          "gold": "20",
+          "text": "To determine the number of cards Sarah",
+          "correct": false
+        },
+        {
+          "id": "s3-20",
+          "gold": "49",
+          "text": "To provide a precise answer, I would",
+          "correct": false
+        },
+        {
+          "id": "s3-21",
+          "gold": "22",
+          "text": "To determine the number of pens M",
+          "correct": false
+        },
+        {
+          "id": "s3-22",
+          "gold": "28",
+          "text": "To solve this problem, we need to",
+          "correct": false
+        },
+        {
+          "id": "s3-23",
+          "gold": "48",
+          "text": "To provide a precise answer, I would",
+          "correct": false
+        },
+        {
+          "id": "s3-24",
+          "gold": "16",
+          "text": "To provide a precise answer, I would",
+          "correct": false
+        },
+        {
+          "id": "s3-25",
+          "gold": "34",
+          "text": "To solve this problem, we need to",
+          "correct": false
+        },
+        {
+          "id": "s3-26",
+          "gold": "63",
+          "text": "To provide a precise answer, I would",
+          "correct": false
+        },
+        {
+          "id": "s3-27",
+          "gold": "18",
+          "text": "To provide a precise answer, I would",
+          "correct": false
+        },
+        {
+          "id": "s3-28",
+          "gold": "23",
+          "text": "To solve this problem, we need to",
+          "correct": false
+        },
+        {
+          "id": "s3-29",
+          "gold": "28",
+          "text": "To provide a precise answer, I would",
+          "correct": false
+        },
+        {
+          "id": "s3-30",
+          "gold": "36",
+          "text": "To provide a precise answer, I would",
+          "correct": false
+        },
+        {
+          "id": "s3-31",
+          "gold": "26",
+          "text": "To solve this problem, we need to",
+          "correct": false
+        }
+      ]
+    },
+    "decode_full": {
+      "correct": 0,
+      "n": 4,
+      "identical_texts": {
+        "largest_identical_group": 1,
+        "distinct": 4,
+        "n": 4
+      },
+      "items": [
+        {
+          "id": "s2-0",
+          "gold": "20",
+          "text": "Sarah initially has 13 app",
+          "correct": false
+        },
+        {
+          "id": "s2-1",
+          "gold": "28",
+          "text": "Ava starts with 29 stick",
+          "correct": false
+        },
+        {
+          "id": "s2-2",
+          "gold": "24",
+          "text": "1. Lily initially had 2",
+          "correct": false
+        },
+        {
+          "id": "s2-3",
+          "gold": "26",
+          "text": "Sam initially had 21 blocks.",
+          "correct": false
+        }
+      ]
+    },
+    "decode_masked": {
+      "correct": 0,
+      "n": 4,
+      "identical_texts": {
+        "largest_identical_group": 2,
+        "distinct": 3,
+        "n": 4
+      },
+      "items": [
+        {
+          "id": "s2-0",
+          "gold": "20",
+          "text": "To solve this problem, we need to",
+          "correct": false
+        },
+        {
+          "id": "s2-1",
+          "gold": "28",
+          "text": "To solve this problem, we need to",
+          "correct": false
+        },
+        {
+          "id": "s2-2",
+          "gold": "24",
+          "text": "To determine the number of coins Lily",
+          "correct": false
+        },
+        {
+          "id": "s2-3",
+          "gold": "26",
+          "text": "To determine the number of blocks Sam has",
+          "correct": false
+        }
+      ]
+    }
+  },
+  "notes": null
+}
