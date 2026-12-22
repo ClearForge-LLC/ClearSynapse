@@ -108,6 +108,15 @@ def test_hard_stop_on_nonfinite_gradient_with_finite_loss():
     assert all(p.grad is None for p in L.parameters())
 
 
+def test_hard_stop_on_nonfinite_hop_with_finite_link_grads():
+    model, L = tiny(), links(); hops = S.HopNorms()
+    hops.log.append({"hop": "inner-step:r1:s0:sender", "norm": math.inf, "finite": False})
+    with pytest.raises(S.NonFiniteStop) as e:
+        S.backward(ep(model, L, hops)["loss"], L, hops)
+    assert e.value.record["hops"] == ["inner-step:r1:s0:sender"] and e.value.record["params"] == []
+    assert all(p.grad is None for p in L.parameters())
+
+
 @pytest.fixture
 def ledger_dir(tmp_path, monkeypatch):
     monkeypatch.setattr(C, "RESULTS", tmp_path)

@@ -51,9 +51,9 @@ def test_zero_norm_reference():
 
 
 def test_nonfinite_spread_gives_no_bar():
-    t = threshold({"a": {"rel_l2": None}, "b": {"rel_l2": math.inf}, "c": {"rel_l2": 1e-6}, "_x": True})
-    assert t["a"]["informative"] is False and t["a"]["rel_l2_max"] is None
-    assert t["b"]["informative"] is False
+    t = threshold({"a": {"rel_l2": None}, "b": {"rel_l2": math.inf}, "n": {"rel_l2": math.nan}, "c": {"rel_l2": 1e-6}, "_x": True})
+    for k in "abn":
+        assert t[k]["informative"] is False and t[k]["rel_l2_max"] is None and t[k]["why"] == "spread not finite"
     assert t["c"] == {"rel_l2_max": 1e-4, "cosine_min": 0.9999, "informative": True}  # the 1e-4 floor
     assert "_x" not in t
     m = compare(res(), res())

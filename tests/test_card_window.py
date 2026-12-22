@@ -23,7 +23,7 @@ class World:
         self.unit, self.timer_next, self.stop_ok, self.models = unit, timer_next, stop_ok, models
         self.health_ok = list(health_ok)  # one verdict per restore probe round; the last one repeats
         self.calls, self.ledgers, self.signals, self.alarms, self.sleeps, self.clock = [], [], {}, [], [], 0.0
-        self.in_card = False
+        self.in_card = self.after = False
 
     # evalrun
     def unit_state(self):
@@ -39,7 +39,7 @@ class World:
                 return self
 
             def __exit__(self, *exc):
-                world.calls.append(("card-exit",)); world.in_card = False
+                world.calls.append(("card-exit",)); world.in_card = False; world.after = True
                 rec["window"]["started"] = True
                 return False
         return _Card()
@@ -50,6 +50,8 @@ class World:
             return None, "ConnectionRefusedError"
         if url.endswith("/v1/models"):
             return self.models, ""
+        if not self.after:  # the preflight probe
+            return 200, '{"status": "ok"}'
         ok = self.health_ok[0] if len(self.health_ok) == 1 else self.health_ok.pop(0)
         return (200, '{"status": "ok"}') if ok else (503, "loading")
 
@@ -175,6 +177,7 @@ def test_restore_lost_on_the_reprobe_exits_3(world):
     with pytest.raises(Exit3):
         go(window(), w)
     assert w.ledgers[-1][0] == "restore-not-confirmed"
+    assert w.ledgers[-1][1]["restore"]["seconds_to_first_ok"] == 10.0  # it was ok once, then lost on the re-probe
 
 
 def test_restore_needs_the_authenticated_endpoint(world):
