@@ -102,9 +102,13 @@ def test_a_driver_that_failed_is_not_completed(box):
     assert rc == 0 and box.ledgers[-1][0] == "driver-exit-2"
 
 
-def test_a_driver_that_left_the_unit_down_gets_it_started(box):
-    rc = SV.supervise([PY, "-c", "pass"], box.E, cap_s=30, lock_wait_s=5, health_wait_s=5, settle_s=0)
+def test_a_driver_that_died_gets_the_unit_started_and_the_timer_resumed_and_knows_its_supervisor(box):
+    box.timer, box.window_pauses_timer = "active", True  # the window paused the timer, then its process died
+    envf = box.tmp / "env"
+    drv = [PY, "-c", f"import os; open({str(envf)!r}, 'w').write(os.environ.get({SV.SUPERVISOR_ENV!r}, ''))"]
+    rc = SV.supervise(drv, box.E, cap_s=30, lock_wait_s=5, health_wait_s=5, settle_s=0)
     assert rc == 0 and "unit-started" in events(box) and box.ledgers[-1][0] == "completed"
+    assert "bench-timer-resumed" in events(box) and envf.read_text() == str(SV.os.getpid())
 
 
 def test_no_start_while_another_process_holds_the_lock(box):

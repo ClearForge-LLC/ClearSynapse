@@ -7,7 +7,8 @@ by itself if the unit is not active:
   - waits for the GPU lock to be free and holds it, as evalrun's Card does for its start;
   - starts the unit if it is inactive, writing evalrun's start stamp first, as Card does (its start-limit spacing);
     a failed unit is not started (evalrun refuses one too): that is the operator's;
-  - after a cap only (the driver's own exit resumes it otherwise), resumes the bench timer if it was active before;
+  - after a cap, or after it had to start the unit itself (a driver that died left both down), resumes the bench timer
+    if it was active before; otherwise the driver's own exit resumed it, or the operator stopped it;
   - confirms the service as the window's own restore does (card_window.service_probe, then again 20 s later).
 The supervisor runs no device code and holds no GPU memory, so a hung kernel in the driver cannot hang it. It never
 starts the unit while another process holds the GPU lock: it records that and exits 3. It ignores TERM and HUP (a
@@ -29,7 +30,7 @@ import time
 
 import card_window as CW
 import common as C
-from s0_window import CAP_S
+from s0_window import CAP_S, SUPERVISOR_ENV
 
 
 def group_alive(pgid):
@@ -48,7 +49,7 @@ def supervise(argv, E, cap_s=CAP_S, grace_s=10, lock_wait_s=120, health_wait_s=3
     def event(what, **kw):
         ev.append({"utc": CW.utc(), "event": what, **kw}); print("[supervise]", ev[-1], flush=True)
     timer_before = CW.user_systemctl("is-active", CW.TIMER).stdout.strip()
-    t0 = time.time(); p = subprocess.Popen(argv, start_new_session=True)
+    t0 = time.time(); p = subprocess.Popen(argv, start_new_session=True, env={**os.environ, SUPERVISOR_ENV: str(os.getpid())})
     event("driver-started", pid=p.pid, cap_s=cap_s, timer_before=timer_before)
     capped = False
     try:
@@ -71,7 +72,7 @@ def supervise(argv, E, cap_s=CAP_S, grace_s=10, lock_wait_s=120, health_wait_s=3
     t1 = time.time()
     while (p.poll() is None or group_alive(p.pid)) and time.time() - t1 < gone_wait_s:
         time.sleep(0.2)
-    res, status = {"capped": capped, "driver_exit": p.returncode}, None
+    res, status, started = {"capped": capped, "driver_exit": p.returncode}, None, False
     if p.poll() is None or group_alive(p.pid):
         event("DRIVER-UNKILLABLE", waited_s=round(time.time() - t1, 1)); status = "driver-unkillable"
     elif capped or E.unit_state() != "active":
@@ -92,14 +93,14 @@ def supervise(argv, E, cap_s=CAP_S, grace_s=10, lock_wait_s=120, health_wait_s=3
                 elif E.unit_state() != "active":
                     with open(E.STAMP, "w") as f:  # a start is spent once its job is queued: the stamp first, under the lock
                         f.write("%f" % time.time())
-                    ok = subprocess.run([E.SYSTEMCTL, "start", E.UNIT]).returncode == 0
+                    ok = subprocess.run([E.SYSTEMCTL, "start", E.UNIT]).returncode == 0; started = True
                     st, t2 = E.unit_state(), time.time()
                     while st == "activating" and time.time() - t2 < E.ACTIVATING_S:
                         time.sleep(2); st = E.unit_state()
                     event("unit-started" if ok and st == "active" else "UNIT-START-FAILED", state=st)
                 else:
                     event("unit-already-active")
-    if capped and status != "driver-unkillable" and timer_before == "active" and CW.user_systemctl("is-active", CW.TIMER).stdout.strip() != "active":
+    if (capped or started) and status != "driver-unkillable" and timer_before == "active" and CW.user_systemctl("is-active", CW.TIMER).stdout.strip() != "active":
         q = CW.user_systemctl("start", CW.TIMER)
         event("bench-timer-resumed" if q.returncode == 0 else "bench-timer-resume-FAILED", stderr=q.stderr.strip()[:200])
     ok = False

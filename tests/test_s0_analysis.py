@@ -5,6 +5,7 @@ import math
 import sys
 from pathlib import Path
 
+import pytest
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments" / "rung1_5r_recursion" / "spike"))
@@ -101,3 +102,11 @@ def test_module_injections_change_the_output_and_leave_no_trace():
             assert torch.allclose(norm(x), type(norm).forward(norm, x) * (1 + 1e-3))
         with injected(model, "ref"), injected(model, "seed:3"), injected(model, "inject:scale1e-3"):
             assert torch.equal(model(ids).logits, ref)  # not a module injection: nothing patched
+
+
+def test_an_injection_refuses_to_nest():
+    model = _tiny()
+    with injected(model, "inject:rmsw1e-3"):
+        with pytest.raises(AssertionError, match="already patched"):
+            with injected(model, "inject:modcopy"):
+                pass

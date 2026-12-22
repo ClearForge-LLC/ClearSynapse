@@ -27,9 +27,11 @@ Phases
   judge   --out DIR: the verdicts of a window's (or a dry run's) saved parts (after the window, never inside it).
 """
 import argparse
+import contextlib
 import copy
 import datetime
 import json
+import os
 import time
 
 import torch
@@ -37,7 +39,7 @@ import torch
 import common as C
 import s0_analysis as A
 from r2_stage0 import ATTN, build, compare, run
-from s0_redesign import CELLS, OUT, loss_step, metric, one_step, setup, sha_file
+from s0_redesign import CELLS, MODULE_INJECT, OUT, injected, loss_step, metric, one_step, setup, sha_file
 
 CAP_S, DRIVER_STOP_S = 600, 300  # the hard cap (architect); the driver's own stop: 300 s left for release, start, probes
 PARTS = [("c", "12x1"), ("b", "12x1"), ("c", "40x3")]
@@ -48,6 +50,13 @@ PINNED = {  # what the power run (s0-redesign-...112340813Z) used: its steps led
     "steps-40x3.pt": "e68d560515dfd0361229ddc2ee844166df2d7a0d35bfdc78ecea188e99ca359f",
     "e2e-12x1-eps0-ref.pt": "1beeb05e1b018d5960f66d84dc2f2d61b4452e617a184e41c57b75aa09a9b764",  # (b)'s CPU reference
 }
+
+
+PINNED_REFS = {  # the manifests of the reference shards (s0-window-20261222T122739619Z), each naming its record's hash
+    "12x1": "3ee072e122344168e74ecb6309f1e7a352926c50d77cf4c61e8ff7fbab951988",
+    "40x3": "765d3dbcef1f391e50a59956d36753dc17d0f2ae22eaa7e32c812d4bd58814fe",
+}
+SUPERVISOR_ENV = "S0_SUPERVISOR_PID"  # set by s0_supervise for its driver: a window runs only under the hard cap
 
 
 def part_name(kind, cell):
@@ -66,9 +75,12 @@ def refs_dir(cell):
 
 
 def check_refs(cell):
-    """The reference shards of a cell: made from the pinned record, every shard as the manifest says. Returns the
-    manifest's SHA-256 (recorded in the window's config)."""
-    d = refs_dir(cell); man = json.loads((d / "manifest.json").read_text())
+    """The reference shards of a cell: the pinned manifest, made from the pinned record, every shard as it says.
+    Returns the manifest's SHA-256 (recorded in the window's config)."""
+    d = refs_dir(cell)
+    if sha_file(d / "manifest.json") != PINNED_REFS[cell]:
+        raise SystemExit(f"{d.name}/manifest.json is not the pinned one: refused")
+    man = json.loads((d / "manifest.json").read_text())
     if man["record_sha256"] != PINNED[f"steps-{cell}.pt"]:
         raise SystemExit(f"{d.name} was not made from the pinned record: refused")
     for name, want in man["shards"].items():
@@ -221,11 +233,14 @@ def stamp():
 
 
 def phase_dry(a):
-    t0 = time.time(); prep = prepare(); out = OUT / f"dry-{stamp()}"; log = {}
-    device_parts(prep, "cpu", t0 + (a.dry_stop_s or float("inf")), out, log)
+    """The parts on the CPU with no window. Against itself the difference is zero by construction; with --inject, a
+    planted error (s0_redesign.MODULE_INJECT) runs through the same pipeline and judge, which shows the driver's power."""
+    t0 = time.time(); prep = prepare(); out = OUT / f"dry-{stamp()}{'-' + a.inject if a.inject else ''}"; log = {}
+    with injected(prep["model"], f"inject:{a.inject}") if a.inject else contextlib.nullcontext():
+        device_parts(prep, "cpu", t0 + (a.dry_stop_s or float("inf")), out, log)
     res = judge(out)
     C.ledger("s0-window-dry", {"device": "cpu", "out": str(out), "pinned": PINNED, "refs_manifests": prep["manifests"],
-                               "dry_stop_s": a.dry_stop_s}, {"parts": log, "judgement": res})
+                               "dry_stop_s": a.dry_stop_s, "inject": a.inject}, {"parts": log, "judgement": res})
     print(json.dumps(C._clean({k: v.get("verdict", "summary") for k, v in res.items()}), indent=1))
 
 
@@ -257,9 +272,12 @@ def main():
     ap.add_argument("phase", choices=["refs", "window", "dry", "judge"])
     ap.add_argument("--furnace"); ap.add_argument("--okay", default="", help="the operator's okay for this window, quoted with its time")
     ap.add_argument("--out"); ap.add_argument("--dry-stop-s", type=float, help="dry run only: stop the parts after this many seconds")
+    ap.add_argument("--inject", choices=sorted(MODULE_INJECT), help="dry run only: a planted error through the whole pipeline")
     a = ap.parse_args()
     if a.phase == "window" and not (a.furnace and a.okay):
         raise SystemExit("a window needs --furnace and --okay: refused")
+    if a.phase == "window" and os.environ.get(SUPERVISOR_ENV) != str(os.getppid()):
+        raise SystemExit("a window runs only as s0_supervise.py's driver (the hard cap): refused")
     {"refs": phase_refs, "window": phase_window, "dry": phase_dry, "judge": phase_judge}[a.phase](a)
 
 

@@ -23,6 +23,17 @@ def test_a_window_needs_its_okay(monkeypatch):
         SW.main()
 
 
+def test_a_window_runs_only_under_the_supervisor(monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["s0_window.py", "window", "--furnace", "/nonexistent", "--okay", "x"])
+    for env in (None, "1"):  # unset, or set but not this process's parent
+        if env is None:
+            monkeypatch.delenv(SW.SUPERVISOR_ENV, raising=False)
+        else:
+            monkeypatch.setenv(SW.SUPERVISOR_ENV, env)
+        with pytest.raises(SystemExit, match="s0_supervise"):
+            SW.main()
+
+
 @pytest.fixture
 def out(tmp_path, monkeypatch):
     """A synthetic stage0/redesign directory: bars, record, reference shards and manifest, (b)'s reference, all pinned."""
@@ -42,6 +53,7 @@ def out(tmp_path, monkeypatch):
         torch.save(o, d / f"{k:04d}.pt")
     (d / "manifest.json").write_text(json.dumps({"record_sha256": SW.PINNED["steps-12x1.pt"],
                                                  "shards": {f"{k:04d}.pt": SW.sha_file(d / f"{k:04d}.pt") for k in range(len(REF))}}))
+    monkeypatch.setattr(SW, "PINNED_REFS", {"12x1": SW.sha_file(d / "manifest.json")})
     return types.SimpleNamespace(dir=tmp_path, ref=ref, refs=d)
 
 
@@ -65,11 +77,15 @@ def test_a_changed_pinned_file_is_refused(out):
 
 def test_reference_shards_are_checked_against_their_manifest(out):
     SW.check_refs("12x1")
+    SW.PINNED_REFS["12x1"] = "0" * 64
+    with pytest.raises(SystemExit, match="not the pinned one"):
+        SW.check_refs("12x1")
+    SW.PINNED_REFS["12x1"] = SW.sha_file(out.refs / "manifest.json")
     torch.save({"h": T(9.0)}, out.refs / "0001.pt")
     with pytest.raises(SystemExit, match="differs from its manifest"):
         SW.check_refs("12x1")
     man = json.loads((out.refs / "manifest.json").read_text()); man["record_sha256"] = "0" * 64
-    (out.refs / "manifest.json").write_text(json.dumps(man))
+    (out.refs / "manifest.json").write_text(json.dumps(man)); SW.PINNED_REFS["12x1"] = SW.sha_file(out.refs / "manifest.json")
     with pytest.raises(SystemExit, match="not made from the pinned record"):
         SW.check_refs("12x1")
 
