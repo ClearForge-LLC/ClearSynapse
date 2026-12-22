@@ -933,7 +933,14 @@ Ledger ids are `s0-redesign-20261222T<id>` and `s0-window-20261222T<id>` in `exp
 
 Which code produced what:
 - **The planted errors** ran at `5a050c0`, clean: `…120043835Z` (b), `…120139739Z` and `…120233674Z` (c), judged in `…121002102Z`. Since then the injection code changed by one line, an assertion that refuses nested patching.
-- **The references and the dry runs** ran at `672dfe2`, clean: refs `…122739619Z`, dry `…122948139Z`, dry with an early stop `…123547978Z`. Since then HEAD only dropped an unused import from `s0_window.py` and from a test.
+- **The references and the dry runs** ran at `672dfe2`, clean: refs `…122739619Z`, dry `…122948139Z`, dry with an early stop `…123547978Z`.
+- **The planted error through the window's own pipeline** ran at `6efebc4`, clean: `…125107075Z`.
+- **Between `672dfe2` and `6efebc4`** the window's parts, steps and judge did not change. What changed:
+  - the reference manifests' pin;
+  - the refusal of an unsupervised window;
+  - the dry run's `--inject`;
+  - the supervisor's timer rule;
+  - two unused imports.
 - **One ledger is void:** `s0-window-…121005345Z` (status "crashed"). That was the first driver's `refs`, which I stopped when the review below found its outputs too large to hold. It wrote nothing.
 
 ### Verdict, in short
@@ -944,7 +951,13 @@ Which code produced what:
   - (c) at (40, 3).
 
   Each runs twice back to back. Both passes are judged with the existing c and b judges against the frozen bars.
-  - **Dry run on the CPU** (`…122948139Z`): every pass passes, with relative difference exactly 0 against the CPU reference at both cells. The (b) loss difference is 0, and pass 2 against pass 1 is exactly 0 everywhere.
+  - **Dry run on the CPU** (`…122948139Z`): every pass passes, with relative difference exactly 0 against the CPU reference at both cells. The (b) loss difference is 0, and pass 2 against pass 1 is exactly 0 everywhere. **That zero is true by construction:** the references and the parts come from the same code on the same CPU. It shows the plumbing runs, not that the driver can fail.
+  - **The driver can fail, and it ties to the frozen bars** (`…125107075Z`). The dry run with the bf16 MLP planted, through the window's own pipeline and judge, gives:
+    - (c): 132 of 134 failing at (12, 1) and 1,232 of 1,234 at (40, 3), worst 539.417× at both;
+    - (b): FAIL, loss 0.07944951…;
+    - the same numbers to every printed digit as `s0_redesign`'s own steps and judge (`…121002102Z`).
+
+    So the new reference shards reproduce the reference the bars were calibrated on.
   - **Dry run with a stop at 120 s** (`…123547978Z`): (c) at (12, 1) and (b) finish and pass. (c) at (40, 3) stops after 73 of 249 steps, is saved unfinished, and reads **"not run"**.
 - **The cap works on a hung driver.** `spike/s0_supervise.py` is a separate process. At 600 s it:
   1. ends the driver's process group (TERM, then KILL);
@@ -967,9 +980,21 @@ Which code produced what:
 
 ### What the driver does (note 6, items 1–3)
 
+**Order of a window.** The window runs only as the supervisor's driver; `s0_window.py window` refuses unless its parent is `s0_supervise.py`. The judge comes afterwards, as its own step:
+
+```
+python s0_supervise.py --furnace DIR -- python s0_window.py window --furnace DIR --okay "…"
+python s0_window.py judge --out window-<stamp>
+```
+
+**A deviation from notes 5B and 6.1:** each **step** is run twice back to back, not each whole **pass**.
+- The second pass of a step starts from the same uploaded input right after the first, and the two are compared there.
+- Two whole passes would need the first pass's outputs kept until the second ends: about 17 GB at (40, 3).
+- The repeat measures the same thing, the card's own noise on identical inputs, a few milliseconds apart instead of about 20 s apart. Slow drift across a pass, such as from heat, is not seen.
+
 **Before the card is taken**, all on the CPU:
 - **Pins.** `bars.json`, both recorded-state files (`steps-12x1.pt` `f1c62235…`, `steps-40x3.pt` `e68d5605…`) and (b)'s CPU reference (`e2e-12x1-eps0-ref.pt` `1beeb05e…`) must have the SHA-256 the power run used, or the driver refuses. The two steps hashes are the ones the power run's steps ledgers record. Neither `bars.json` nor the (b) reference is hashed in any earlier ledger. Their pins are the files' bytes as they stand, written at 10:23:01Z by the bars run and at 09:06:00Z by `…090546098Z`, and not rewritten since.
-- **References.** The CPU reference one-step outputs are precomputed (`refs`) as one shard per step, with a manifest that holds every shard's SHA-256 and the record's. The window refuses unless every shard matches its manifest and the manifest names the pinned record. The shards are 1.3 GB at (12, 1) and 16.9 GB at (40, 3).
+- **References.** The CPU reference one-step outputs are precomputed (`refs`) as one shard per step, with a manifest that holds every shard's SHA-256 and the record's. The window refuses unless every shard matches its manifest, the manifest names the pinned record, and the manifest's own SHA-256 is pinned in the driver (`3ee072e1…` and `765d3dbc…`, from `…122739619Z`). The shards are 1.3 GB at (12, 1) and 16.9 GB at (40, 3).
 - **Everything else.** The model is loaded, along with the links, the records and (b)'s inputs.
 
 **On the card:**
@@ -1021,8 +1046,8 @@ Each case is tested:
 
 ### Gates
 
-- **Suite:** 139 passed, 1 skipped.
-- **Mutation, sized to the diff:** 27 of 27 killed on the window, supervisor and injection guards. The first round, at `5a050c0`, left 3 survivors in the supervisor: the lock-wait limit, the start of a unit already active, and the timer resume condition. A second round left 3 more: an unfinished part of full length, an unfinished (b) part, and the zombie filter. Each was closed by a test.
+- **Suite:** 141 passed, 1 skipped.
+- **Mutation, sized to the diff:** 32 of 32 killed on the window, supervisor and injection guards. That includes the manifest pin, the refusal of an unsupervised window, the timer after a dead driver and the refusal to nest. `phase_judge`'s `max(default=None)` has no test. The first round, at `5a050c0`, left 3 survivors in the supervisor: the lock-wait limit, the start of a unit already active, and the timer resume condition. A second round left 3 more: an unfinished part of full length, an unfinished (b) part, and the zombie filter. Each was closed by a test.
 - **Adversarial pass** (a fresh Opus agent, read-only, against `5a050c0`).
   - Fixed, high:
     - **(b) pass 2 reused pass 1's links,** so its gradients added onto pass 1's. Pass 2 would have failed and the card's repeat would have read about 0.5. Each pass now gets a fresh copy, with a test.
@@ -1043,7 +1068,13 @@ Each case is tested:
     - nested patching would drop the outer patch;
     - `phase_judge`'s `max()` failed on an empty sequence.
   - Kept, and stated above: the `bars.json` and (b) reference pins are traceable to file times, not to a ledger hash.
-- **Reduction pass (diff):** −2 net lines · 1 duplicate removed (the service probe, now shared by the window's restore and the supervisor) · 2 dead imports removed · 0 protected kept · 0 findings.
+- **Advisor review of `144567d`**, all taken:
+  - the dry run's zero is by construction, so a planted error now goes through the window pipeline;
+  - the timer was left paused after a driver that died (now resumed when the supervisor had to start the unit);
+  - the reference manifests were checked only against themselves (now pinned);
+  - the cap could be skipped (now a window refuses to run outside the supervisor);
+  - the per-step repeat is a deviation (stated above).
+- **Reduction pass (diff), on the commits before `6efebc4`:** −2 net lines · 1 duplicate removed (the service probe, now shared by the window's restore and the supervisor) · 2 dead imports removed · 0 protected kept · 0 findings.
 
 ### Findings
 
