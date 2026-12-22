@@ -30,7 +30,77 @@
     "python": "3.14.4"
   },
   "started_at_utc": "2026-12-22T01:45:45.895767+00:00",
-  "written_at_utc": "2026-12-22T01:45:46.004974+00:00",
-  "status": "started",
-  "notes": "if this is still 'started', the process died without reaching its final write"
+  "written_at_utc": "2026-12-22T01:47:02.167525+00:00",
+  "status": "completed",
+  "seeds": {
+    "items": 0,
+    "torch": 0
+  },
+  "config": {
+    "plan": "bwd,opt,empty,bwd",
+    "cell": "40x3",
+    "links": "identity (fresh per bwd)",
+    "mode": "ckpt",
+    "dtype": "bf16",
+    "item": "s0-1",
+    "scale": 0.0013705843900374422
+  },
+  "results": {
+    "steps": [
+      {
+        "action": "bwd",
+        "loss": 9.365448951721191,
+        "anomaly": null,
+        "grads_finite": false,
+        "r_in.w2_norm": "nan",
+        "nonfinite_params": [
+          "r_in.w1.bias",
+          "r_in.w1.weight",
+          "r_in.w2.bias",
+          "r_in.w2.weight",
+          "r_out_rs.w1.bias",
+          "r_out_rs.w1.weight",
+          "r_out_rs.w2.bias",
+          "r_out_rs.w2.weight",
+          "r_out_rs.w3.weight",
+          "r_out_sr.w1.bias",
+          "r_out_sr.w1.weight",
+          "r_out_sr.w2.bias",
+          "r_out_sr.w2.weight",
+          "r_out_sr.w3.weight"
+        ],
+        "hop_grads_seen": 245,
+        "first_nonfinite_hop": {
+          "index_in_backward_order": 116,
+          "hop": "inner-step:r2:s5:receiver"
+        }
+      },
+      {
+        "action": "opt",
+        "note": "AdamW step on the last Links (grads nan_to_num'd), optimizer then dropped"
+      },
+      {
+        "action": "empty"
+      },
+      {
+        "action": "bwd",
+        "loss": 9.365448951721191,
+        "anomaly": null,
+        "grads_finite": false,
+        "r_in.w2_norm": "nan",
+        "nonfinite_params": [
+          "r_in.w1.bias",
+          "r_in.w1.weight",
+          "r_in.w2.bias",
+          "r_in.w2.weight"
+        ],
+        "hop_grads_seen": 245,
+        "first_nonfinite_hop": {
+          "index_in_backward_order": 215,
+          "hop": "inner-step:r1:s29:sender"
+        }
+      }
+    ]
+  },
+  "notes": null
 }

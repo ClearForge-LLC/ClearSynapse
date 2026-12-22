@@ -1,0 +1,93 @@
+{
+  "run_id": "q3d-grad-repeat-20261222T015329619Z-3468830",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "",
+  "git_dirty_at_start": false,
+  "code_sha256": "d63132e94591f986d3c5cffc70ca850fac080b9a328df3283b314404b652fe69",
+  "argv": [
+    "q3d_grad_repeat.py",
+    "--cells",
+    "12x1",
+    "--repeats",
+    "1"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "CLEARSYNAPSE_RUN_DIR": "/home/forge/clearsynapse-run",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T01:53:29.619958+00:00",
+  "written_at_utc": "2026-12-22T01:53:35.031323+00:00",
+  "status": "completed",
+  "seeds": {
+    "items": 0,
+    "torch": 0
+  },
+  "config": {
+    "device": "xpu",
+    "dtype": "bf16",
+    "cells": "12x1",
+    "repeats": 1,
+    "links": "identity",
+    "mode": "ckpt",
+    "item": "s0-1",
+    "scale": 0.0013705843900374422
+  },
+  "results": {
+    "rows": [
+      {
+        "m": 12,
+        "rounds": 1,
+        "repeat": 0,
+        "loss": 9.808838844299316,
+        "grads": {
+          "r_in.w1.weight": {
+            "norm": 0.0,
+            "nan": 0,
+            "inf": 0,
+            "max_abs_finite": 0.0
+          },
+          "r_in.w2.weight": {
+            "norm": 4537384.562308851,
+            "nan": 0,
+            "inf": 0,
+            "max_abs_finite": 150842.984375
+          },
+          "r_out_sr.w1.weight": {
+            "norm": 0.0,
+            "nan": 0,
+            "inf": 0,
+            "max_abs_finite": 0.0
+          },
+          "r_out_sr.w2.weight": {
+            "norm": 72.8184043854296,
+            "nan": 0,
+            "inf": 0,
+            "max_abs_finite": 2.06659197807312
+          },
+          "r_out_sr.w3.weight": {
+            "norm": 187.91951828937457,
+            "nan": 0,
+            "inf": 0,
+            "max_abs_finite": 16.951494216918945
+          }
+        }
+      }
+    ]
+  },
+  "notes": null
+}

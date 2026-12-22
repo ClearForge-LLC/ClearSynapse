@@ -26,16 +26,25 @@ class HopGrads:
     def tap(self, t, *, hop_kind, round, step, sender_role, **kw):
         if t.requires_grad:
             tag = f"{hop_kind}:r{round}:s{step}:{sender_role}"
-            t.register_hook(lambda g, tag=tag: self.order.append((tag, bool(torch.isfinite(g).all()))))
+            t.register_hook(lambda g, tag=tag: self.order.append((tag, bool(torch.isfinite(g).all()), self._stats(g))))
+
+    @staticmethod
+    def _stats(g):
+        f = torch.isfinite(g)
+        return {"max_abs_finite": float(g[f].abs().max()) if f.any() else None, "inf": int(torch.isinf(g).sum()), "nan": int(torch.isnan(g).sum())}
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--plan", required=True); ap.add_argument("--cell", default="40x3"); ap.add_argument("--name", default="")
+    ap.add_argument("--device", default="xpu"); ap.add_argument("--dtype", default="bf16")
     a = ap.parse_args()
-    dev = "xpu"; free, total = torch.xpu.mem_get_info()
-    tok, model = C.load(dev, "bf16")
-    torch.xpu.set_per_process_memory_fraction((free - int(MARGIN_GIB * 2**30)) / total)
+    dev = a.device
+    if dev == "xpu":
+        free, total = torch.xpu.mem_get_info()  # before the model loads, as round 1
+    tok, model = C.load(dev, a.dtype)
+    if dev == "xpu":
+        torch.xpu.set_per_process_memory_fraction((free - int(MARGIN_GIB * 2**30)) / total)
     items = C.synth_items(0, 8); it = items[1]
     scale, _, _ = calib_scale(tok, model, items, dev)
     full = C.prefill_ids(tok, it["q"], "cot", dev); masked = C.prefill_ids(tok, C.mask_q(it["q"]), "cot", dev)
@@ -59,7 +68,8 @@ def main():
             rec["grads_finite"] = all(bool(torch.isfinite(t).all()) for t in g.values()) if g else None
             rec["r_in.w2_norm"] = float(g["r_in.w2.weight"].double().norm()) if "r_in.w2.weight" in g else None
             rec["nonfinite_params"] = sorted(n for n, t in g.items() if not torch.isfinite(t).all())
-            bad = [i for i, (_, ok) in enumerate(hg.order) if not ok]
+            bad = [i for i, (_, ok, _) in enumerate(hg.order) if not ok]
+            rec["hop_grad_stats"] = [{"i": i, "hop": h, **st} for i, (h, _, st) in enumerate(hg.order)]
             rec["hop_grads_seen"] = len(hg.order)
             rec["first_nonfinite_hop"] = {"index_in_backward_order": bad[0], "hop": hg.order[bad[0]][0]} if bad else None
             del out
@@ -83,7 +93,7 @@ def main():
         print(rec, flush=True)
         steps.append(rec)
     C.ledger("r2-nan-isolate" + (f"-{a.name}" if a.name else ""), {"plan": a.plan, "cell": a.cell, "links": "identity (fresh per bwd)",
-             "mode": "ckpt", "dtype": "bf16", "item": it["id"], "scale": scale}, {"steps": steps}, seeds={"items": 0, "torch": 0})
+             "mode": "ckpt", "dtype": a.dtype, "device": dev, "item": it["id"], "scale": scale}, {"steps": steps}, seeds={"items": 0, "torch": 0})
 
 
 if __name__ == "__main__":
