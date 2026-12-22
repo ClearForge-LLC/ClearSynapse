@@ -2,7 +2,7 @@
 
 **Builder:** Claude Code (Opus 5.5) on Furnace as `forge`, 2026-12-21. **Branch:** `feat/syn-wo-1000-rung15r` off `89a7055`.
 **Cadence:** spike only (§0). §1 has not been started; it waits for ratification (§9).
-**Round 2 (§10, 2026-12-22):** see the section "Spike round 2" at the end. It supersedes round 1's F-1 cause and its compute estimate. Branch `feat/syn-wo-1000-round2`, stacked on `feat/syn-wo-1000-rung15r`.
+**Round 2 (§10, 2026-12-22):** see the section "Spike round 2" at the end. It supersedes round 1's F-1 cause and its compute estimate. Branch `feat/syn-wo-1000-round2`, on main `492cbeb`.
 **Where the evidence is:**
 - every run's ledger entry: `experiments/rung1_5r_recursion/results/spike/`;
 - code: `experiments/rung1_5r_recursion/spike/`, `clearsynapse/`, `tests/`;
@@ -278,7 +278,7 @@ Severity: H high, M medium, L low. "Fixed" means fixed on this branch with a tes
 
 # Spike round 2 (§10) — FEEDBACK
 
-**Builder:** Claude Code (Opus 5.5) on Furnace as `forge`, 2026-12-22. **Branch:** `feat/syn-wo-1000-round2`, stacked on `feat/syn-wo-1000-rung15r` (`f1809f3`); WO text read from main `15e62d1`. No training. Every run named below has its ledger entry in `experiments/rung1_5r_recursion/results/spike/` under the id given.
+**Builder:** Claude Code (Opus 5.5) on Furnace as `forge`, 2026-12-22. **Branch:** `feat/syn-wo-1000-round2`, rebased onto main `492cbeb` after PR 4 merged (it was built on `f1809f3`); WO text read from main `15e62d1`. No training. Every run named below has its ledger entry in `experiments/rung1_5r_recursion/results/spike/` under the id given.
 
 ## Headline
 
@@ -418,11 +418,11 @@ This belongs upstream (intel-extension / PyTorch XPU). It is not reported from h
 
 - **Tests:** `pytest -q tests`: 40 passed (CPU).
 - **Mutation (sized to the diff):** the one new guard in `clearsynapse/`, the top-k count check in `CaptureWriter._flush`, was disabled. `test_topk_wrong_count_fails_the_writer` failed, so the mutant was caught. The crash-path fix in `common.guarded` (below) was checked by a scripted crash in the scratchpad, not by a suite test: the spike's `common.py` has no suite.
-- **Adversarial pass:** a fresh Opus agent reviewed `f1809f3..d5c9e07` (CPU only, read-only). It found 3 high, 5 medium and 6 low. None of them touched the window that ran: that run took the happy path, and its code hash matches commit `9fe1716`. Status of each:
+- **Adversarial pass:** a fresh Opus agent reviewed `f1809f3..5858ef8` (CPU only, read-only). It found 3 high, 5 medium and 6 low. None of them touched the window that ran: that run took the happy path, and its code hash matches commit `02f18c1`. Status of each:
 
 | # | Finding | Status |
 |---|---|---|
-| H1 | On any failure, `common.guarded` rewrote the ledger as `crashed` with empty results, erasing the window's take-down and restore events | **fixed** (`2d01146`): a crash keeps the last config, results and status written; checked with a scripted crash |
+| H1 | On any failure, `common.guarded` rewrote the ledger as `crashed` with empty results, erasing the window's take-down and restore events | **fixed** (`89b0613`): a crash keeps the last config, results and status written; checked with a scripted crash |
 | H2 | On a failed restore, a raise from `mem_get_info` or `cap.close()` could pre-empt the `RESTORE-NOT-CONFIRMED` entry and exit 3 | **fixed**: the verdict and its ledger entry come first, free memory is read under `try`, and `os._exit(3)` follows at once, before capture is closed. Only the confirmed path has run (two rehearsals and the window); the not-confirmed path and exit 3 are unexercised |
 | H3 | SIGALRM cannot cut a running backward or a hung kernel short; a SIGKILL of the driver leaves the unit stopped | **documented** in the driver's docstring, not fixed. Fixing it needs a watchdog outside the process, which belongs with furnace777's Card, not this spike. For §1's windows: recommendation below |
 | M1 | Card's TERM/INT/HUP handlers could `sys.exit()` out of the restore check | **fixed** for the restore check: ignored there (at most 320 s). Still live during the timer resume and the error handler, before the ignore is installed. Not exercised by a test |
@@ -443,13 +443,13 @@ This belongs upstream (intel-extension / PyTorch XPU). It is not reported from h
 
 ## Provenance
 
-Every ledger records `code_sha256`, a hash over all the spike's code. While I iterated, any edit to any spike file changed that hash. So 31 of the 49 ledgers written on Dec 22 before the close-out ran code that matches no commit, though most of those edits were to other scripts. The window run itself matches `9fe1716`.
+Every ledger records `code_sha256`, a hash over all the spike's code. While I iterated, any edit to any spike file changed that hash. So 31 of the 49 ledgers written on Dec 22 before the close-out ran code that matches no commit, though most of those edits were to other scripts. The window run itself matches `02f18c1`.
 
-To give every number this section cites a known version, I re-ran the cited evidence on committed code (`2d01146`) after the adversarial pass. The re-run ledgers are listed in "Re-run on committed code" below, and the tables cite them where the numbers moved.
+To give every number this section cites a known version, I re-ran the cited evidence on committed code (`89b0613`) after the adversarial pass. The re-run ledgers are listed in "Re-run on committed code" below, and the tables cite them where the numbers moved.
 
 The fp32 window was not re-run: the okay covered one measurement.
 
-**Re-run on committed code** (`2d01146`, code hash `e5f997e`; B70 runs one at a time beside the resident model, 03:03–03:24Z):
+**Re-run on committed code** (`89b0613`, code hash `e5f997e`; B70 runs one at a time beside the resident model, 03:03–03:24Z):
 
 | Evidence | Original | Re-run | Same? |
 |---|---|---|---|
@@ -476,3 +476,15 @@ The fp32 window was not re-run: the okay covered one measurement.
 | F-14 | Residual: with the workaround, B70 bf16 gradients still grow ×10⁵ beyond CPU bf16 over round 1's first sender steps (short contexts). Not isolated | 10.1 | risk | Train in fp32 (stage 0 checks it); do not train in bf16 on the B70 | with F-1 |
 | F-15 | A custom attention name gets no mask at all unless registered with `AttentionMaskInterface` too (transformers' `_preprocess_mask_arguments`). Caught by the forward check and fixed. The ledgers themselves carry no mark; the runs made with the maskless version are `r2-nan-isolate-…020733606Z` and the `eager_decomposed` rows of `r2-step-time-…020926281Z`, and nothing in this section rests on them | `r2-attn-forward-…021847993Z` (wrong) vs `…021929978Z` | note | Keep the forward check as a test in §1 | no |
 
+## Commit ids after the rebase
+
+Round 2 was built on `f1809f3` and rebased onto main `492cbeb` (PR 4's squash) before parking. The rebase changed no file of round 2; the only tree difference is main's own WO text. The ledgers' `git_sha_at_start` names the pre-rebase commits, which are not on the remote. Their `code_sha256` is content-based and unchanged: `e5f997e…` is the code of `89b0613` (was `2d01146`). Old to new:
+
+| Before | After | | Before | After |
+|---|---|---|---|---|
+| `9b9ac40` | `fee2501` | | `d5c9e07` | `5858ef8` |
+| `58233e7` | `e5d99a7` | | `15f29f1` | `bf1c5f1` |
+| `a3bd2b2` | `85dcc27` | | `2d01146` | `89b0613` |
+| `6aaeb37` | `9782886` | | `683033a` | `11a8da6` |
+| `98f8c1a` | `9eaca6a` | | `2394ead` | `b630ea2` |
+| `9fe1716` | `02f18c1` | | | |
