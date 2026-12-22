@@ -39,6 +39,7 @@ Phases (each one process, one ledger entry, artifacts under ~/clearsynapse-run/s
          estimates (D).
 """
 import argparse
+import contextlib
 import gc
 import hashlib
 import json
@@ -49,7 +50,7 @@ import torch
 import torch.nn.functional as F
 from transformers import AttentionInterface
 from transformers.masking_utils import AttentionMaskInterface, eager_mask
-from transformers.models.granite.modeling_granite import repeat_kv
+from transformers.models.granite.modeling_granite import GraniteRMSNorm, repeat_kv
 
 import common as C
 import rounds
@@ -83,6 +84,48 @@ def _attn(scale_mult=1.0, sm_dtype=None):
 INJECT = {"copy": _attn(), "scale1e-3": _attn(1 + 1e-3), "scale1e-5": _attn(1 + 1e-5), "bf16softmax": _attn(sm_dtype=torch.bfloat16)}
 for _n, _f in INJECT.items():
     AttentionInterface.register(f"inj_{_n}", _f); AttentionMaskInterface.register(f"inj_{_n}", eager_mask)
+
+
+@contextlib.contextmanager
+def _patched(mods, wrap):
+    """Instance-level forward override of each module in mods, removed exactly on exit. No weight is touched, so a
+    reference pass between two injected passes on the same model runs the unpatched model."""
+    for m in mods:
+        m.forward = wrap(m, type(m).forward.__get__(m))
+    try:
+        yield
+    finally:
+        for m in mods:
+            del m.forward
+
+
+def _bf16(t):
+    return t.to(torch.bfloat16).to(t.dtype)
+
+
+def _norms(model):
+    return [m for m in model.modules() if isinstance(m, GraniteRMSNorm)]
+
+
+MODULE_INJECT = {  # errors outside attention (architect, 2026-12-22): committed before any is run, never tuned after
+    # every layer's MLP down projection as a bf16 GEMM (inputs, weight and output rounded to bf16; fp32 accumulation)
+    "mlpbf16": lambda model: _patched([l.mlp.down_proj for l in model.model.layers],
+                                      lambda m, f: lambda x: _bf16(F.linear(_bf16(x), _bf16(m.weight), None if m.bias is None else _bf16(m.bias)))),
+    "rmsw1e-3": lambda model: _patched(_norms(model), lambda m, f: lambda x: f(x) * (1 + 1e-3)),  # every RMSNorm weight x (1 + 1e-3)
+    "modcopy": lambda model: _patched(_norms(model), lambda m, f: lambda x: f(x)),  # control: the same patch path, identity
+}
+
+
+def injected(model, v):
+    """The context for variant v: a module injection's patch, or nothing (reference, jitter seeds and attention
+    injections, which are chosen with set_attn_implementation)."""
+    name = v[7:] if v.startswith("inject:") else None
+    return MODULE_INJECT[name](model) if name in MODULE_INJECT else contextlib.nullcontext()
+
+
+def attn_for(v):
+    name = v[7:] if v.startswith("inject:") else None
+    return f"inj_{name}" if name in INJECT else ATTN
 
 
 # ---- jitter -----------------------------------------------------------------------------------------------------------
@@ -244,11 +287,12 @@ def phase_e2e(a):
         model.set_attn_implementation(ATTN)
         if v.startswith("seed:"):
             jitter(model, L, int(v[5:])); dirty = True
-        elif v.startswith("inject:"):
-            model.set_attn_implementation(f"inj_{v[7:]}")
+        else:
+            model.set_attn_implementation(attn_for(v))
         t0 = time.time()
         with Instrument(model, L, cutoff=cutoff) as ins:
-            r = run(model, L, full, masked, y, "cpu", cell=cell)
+            with injected(model, v):
+                r = run(model, L, full, masked, y, "cpu", cell=cell)
         assert ins.i == n_steps(*cell), (ins.i, n_steps(*cell))
         r["secs"] = round(time.time() - t0, 1)
         tag = f"e2e-{a.cell}-eps{a.eps:g}-{v.replace(':', '')}" + ("" if a.trunc is None else f"-k{a.trunc}")
@@ -298,8 +342,9 @@ def phase_steps(a):
             if v.startswith("seed:"):
                 m, l = model_j, Lj
             else:
-                m, l = model, L; m.set_attn_implementation(f"inj_{v[7:]}")
-            out = one_step(m, l, st, pre[k]) if st else loss_step(m, rec["lm"], rec["y"])
+                m, l = model, L; m.set_attn_implementation(attn_for(v))
+            with injected(m, v):
+                out = one_step(m, l, st, pre[k]) if st else loss_step(m, rec["lm"], rec["y"])
             res[v].append({"i": k, "role": st["role"] if st else "loss", "link": st["link"] if st else None,
                            "m": {key: metric(out[key], ref[key]) for key in ref}})
         if k % 20 == 0:
@@ -340,12 +385,13 @@ def phase_verify(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["e2e", "record", "steps", "verify", "bars", "power"])
+    ap.add_argument("phase", choices=["e2e", "record", "steps", "verify", "bars", "power", "judge"])
     ap.add_argument("--cell", choices=list(CELLS)); ap.add_argument("--eps", type=float, default=1e-3)
     ap.add_argument("--variants", default="ref"); ap.add_argument("--trunc", type=int, default=None)
     a = ap.parse_args()
     import s0_analysis
-    {"e2e": phase_e2e, "record": phase_record, "steps": phase_steps, "verify": phase_verify, "bars": s0_analysis.phase_bars, "power": s0_analysis.phase_power}[a.phase](a)
+    {"e2e": phase_e2e, "record": phase_record, "steps": phase_steps, "verify": phase_verify, "bars": s0_analysis.phase_bars, "power": s0_analysis.phase_power,
+     "judge": s0_analysis.phase_judge}[a.phase](a)
 
 
 if __name__ == "__main__":

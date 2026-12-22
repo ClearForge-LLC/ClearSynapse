@@ -208,6 +208,27 @@ def step_ledgers():
             and r["config"].get("variants", "").startswith("seed:") and "," not in r["config"]["variants"]]
 
 
+def phase_judge(a):
+    """Further device variants against the frozen bars (bars.json is read, never rewritten; its hash is recorded): (c)
+    at both cells and (b) at (12, 1) identity. Per variant also the direct effect: each quantity's rel at the first
+    step that differs from the reference (how large the planted error is before anything compounds)."""
+    import hashlib
+    raw = (OUT / "bars.json").read_bytes(); bars = json.loads(raw); out = {}
+    ref0 = e2e("12x1", "ref", 0.0)
+    for v in a.variants.split(","):
+        out[v] = {"b_12x1_eps0": b_judge(bars["b"]["0"], e2e("12x1", v, 0.0), ref0)}
+        for cell in CELLS:
+            sp = steppass(cell, v); c = c_judge(bars["c"][cell], sp)
+            first = next((s for s in sp if any(x["rel"] for x in s["m"].values())), None)
+            c["first_differing_step"] = None if first is None else {"i": first["i"], "role": first["role"], "rel": {k: x["rel"] for k, x in first["m"].items()}}
+            c["max_rel_over_bar"] = max(x["rel"] / r["bar"][k] for r, s in zip(bars["c"][cell], sp) for k, x in s["m"].items()
+                                        if r["bar"][k] and fin(x["rel"]))
+            out[v][f"c_{cell}"] = c
+    C.ledger("s0-redesign-judge", {"bars_file": "stage0/redesign/bars.json", "bars_sha256": hashlib.sha256(raw).hexdigest(),
+                                   "variants": a.variants, "note": "bars frozen: judged against bars.json as written at 10:23:01Z"}, out)
+    print(json.dumps(C._clean({v: {k: x.get("verdict", x.get("pass")) for k, x in o.items()} for v, o in out.items()}), indent=1))
+
+
 def phase_power(a):
     bars = json.loads((OUT / "bars.json").read_text())
     ref12 = {e: e2e("12x1", "ref", e) for e in (1e-3, 0.0)}; ref40 = e2e("40x3", "ref")

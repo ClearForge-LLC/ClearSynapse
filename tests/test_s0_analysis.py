@@ -9,7 +9,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments" / "rung1_5r_recursion" / "spike"))
 import s0_analysis as A  # noqa: E402
-from s0_redesign import metric  # noqa: E402
+from s0_redesign import MODULE_INJECT, injected, metric  # noqa: E402
 
 T = lambda *v: torch.tensor(v, dtype=torch.float64)  # noqa: E731
 
@@ -73,3 +73,31 @@ def test_a_envelope():
     assert A.compare(tilt, ref)["grad:w"]["rel_l2"] <= env["grad:w"]["rel_l2_max"]
     assert A.a_judge(env, tilt, ref) == {"verdict": "FAIL", "failing": ["grad:w"]}
     assert A.a_judge(env, run(loss=math.inf), ref)["verdict"] == "FAIL (non-finite)"
+
+
+def _tiny():
+    from transformers import GraniteConfig, GraniteForCausalLM
+    torch.manual_seed(0)
+    cfg = GraniteConfig(vocab_size=64, hidden_size=32, intermediate_size=64, num_hidden_layers=2, num_attention_heads=4,
+                        num_key_value_heads=2, max_position_embeddings=64)
+    return GraniteForCausalLM(cfg).eval()
+
+
+def test_module_injections_change_the_output_and_leave_no_trace():
+    model = _tiny(); ids = torch.tensor([[1, 5, 9, 13, 2]])
+    with torch.no_grad():
+        ref = model(ids).logits.clone()
+        for name in MODULE_INJECT:
+            with injected(model, f"inject:{name}"):
+                got = model(ids).logits
+            if name == "modcopy":
+                assert torch.equal(got, ref)  # the control: same patch path, bitwise equal
+            else:
+                assert not torch.equal(got, ref), name
+            assert torch.equal(model(ids).logits, ref), f"{name} left a trace"
+        with injected(model, "inject:rmsw1e-3"):
+            norm = model.model.norm
+            x = torch.randn(3, 32)
+            assert torch.allclose(norm(x), type(norm).forward(norm, x) * (1 + 1e-3))
+        with injected(model, "ref"), injected(model, "seed:3"), injected(model, "inject:scale1e-3"):
+            assert torch.equal(model(ids).logits, ref)  # not a module injection: nothing patched

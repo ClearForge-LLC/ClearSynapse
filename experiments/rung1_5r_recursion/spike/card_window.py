@@ -106,6 +106,13 @@ def holds_fd(pid, path):
     return False
 
 
+def service_probe(E):
+    """(unit state, /health (code, body), /v1/models code, ok): ok is active, health 200 {"status": "ok"}, and the
+    authenticated endpoint answering 401 (a completion needs the API key, which forge must not read)."""
+    u, h, mo = E.unit_state(), http_code("http://127.0.0.1:880/health"), http_code("http://127.0.0.1:880/v1/models")[0]
+    return u, h, mo, (u == "active" and h[0] == 200 and '"ok"' in h[1] and mo == 401)
+
+
 def lease_capable(E):
     """Whether this furnace777 copy's evalrun is FUR-WO-1134's (PR 200): it writes a lease and takes a heartbeat."""
     try:
@@ -279,9 +286,7 @@ class Window:
         for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):  # Card's handlers would sys.exit() out of the check
             signal.signal(sig, signal.SIG_IGN)
 
-        def probe():
-            u, h, mo = E.unit_state(), http_code("http://127.0.0.1:880/health"), http_code("http://127.0.0.1:880/v1/models")[0]
-            return u, h, mo, (u == "active" and h[0] == 200 and '"ok"' in h[1] and mo == 401)
+        probe = lambda: service_probe(E)  # noqa: E731
         t0 = time.time()
         while True:
             unit, health, models, ok = probe()
