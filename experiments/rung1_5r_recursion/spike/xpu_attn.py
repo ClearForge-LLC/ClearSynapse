@@ -5,6 +5,7 @@ backward never calls the softmax-backward kernel (r2-softmax-fix: rel err 1.7e-6
 Use: model.set_attn_implementation("eager_decomposed") after importing this module."""
 import torch
 from transformers import AttentionInterface
+from transformers.masking_utils import AttentionMaskInterface, eager_mask
 from transformers.models.granite.modeling_granite import repeat_kv
 
 
@@ -27,3 +28,6 @@ def eager_decomposed(module, query, key, value, attention_mask, scaling, dropout
 
 
 AttentionInterface.register("eager_decomposed", eager_decomposed)
+# the mask builder is chosen by the same name; an unregistered name gets NO mask at all (masking_utils
+# _preprocess_mask_arguments), i.e. no causal mask on a prefill. Same additive mask as "eager".
+AttentionMaskInterface.register("eager_decomposed", eager_mask)

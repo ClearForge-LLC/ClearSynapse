@@ -1,0 +1,130 @@
+{
+  "run_id": "r2-step-time-20261222T022133650Z-3485841",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "98f8c1a4583b50148d09c4d36013066af9363813",
+  "git_dirty_at_start": true,
+  "code_sha256": "147ebab53630a559ad7051111e14f094cf88bdcecd49f086683d08f232fdfa2f",
+  "argv": [
+    "r2_step_time.py",
+    "--configs",
+    "eager_decomposed:16"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T02:21:33.650307+00:00",
+  "written_at_utc": "2026-12-22T02:24:46.436839+00:00",
+  "status": "completed",
+  "seeds": {
+    "items": 0,
+    "torch": 0
+  },
+  "config": {
+    "device": "xpu",
+    "dtype": "bf16",
+    "mode": "ckpt",
+    "links": "identity, fresh per run",
+    "item": "s0-1",
+    "cells": "12x1,40x1,80x1,40x2,80x2,40x3,80x3",
+    "configs": "eager_decomposed:16",
+    "scale": 0.0013705843900374422,
+    "b70_free_gib_at_start": 8.27
+  },
+  "results": {
+    "rows": [
+      {
+        "m": 12,
+        "rounds": 1,
+        "block": 16,
+        "attn": "eager_decomposed",
+        "fwd_s": 1.83,
+        "bwd_s": 3.04,
+        "peak_alloc_gib": 4.99,
+        "loss": 8.393311500549316,
+        "hops": 25
+      },
+      {
+        "m": 40,
+        "rounds": 1,
+        "block": 16,
+        "attn": "eager_decomposed",
+        "fwd_s": 3.59,
+        "bwd_s": 8.52,
+        "peak_alloc_gib": 5.11,
+        "loss": 10.29616641998291,
+        "hops": 81
+      },
+      {
+        "m": 80,
+        "rounds": 1,
+        "block": 16,
+        "attn": "eager_decomposed",
+        "fwd_s": 6.92,
+        "bwd_s": 16.73,
+        "peak_alloc_gib": 5.34,
+        "loss": 9.238642692565918,
+        "hops": 161
+      },
+      {
+        "m": 40,
+        "rounds": 2,
+        "block": 16,
+        "attn": "eager_decomposed",
+        "fwd_s": 6.83,
+        "bwd_s": 16.6,
+        "peak_alloc_gib": 5.22,
+        "loss": 9.824409484863281,
+        "hops": 163
+      },
+      {
+        "m": 80,
+        "rounds": 2,
+        "block": 16,
+        "attn": "eager_decomposed",
+        "fwd_s": 11.11,
+        "bwd_s": 25.32,
+        "peak_alloc_gib": 5.57,
+        "loss": 8.355134010314941,
+        "hops": 323
+      },
+      {
+        "m": 40,
+        "rounds": 3,
+        "block": 16,
+        "attn": "eager_decomposed",
+        "fwd_s": 8.04,
+        "bwd_s": 18.8,
+        "peak_alloc_gib": 5.32,
+        "loss": 8.853089332580566,
+        "hops": 245
+      },
+      {
+        "m": 80,
+        "rounds": 3,
+        "block": 16,
+        "attn": "eager_decomposed",
+        "fwd_s": 16.87,
+        "bwd_s": 38.93,
+        "peak_alloc_gib": 5.81,
+        "loss": 7.948295593261719,
+        "hops": 485
+      }
+    ]
+  },
+  "notes": null
+}

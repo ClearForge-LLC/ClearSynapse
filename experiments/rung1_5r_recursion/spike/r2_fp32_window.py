@@ -14,6 +14,7 @@ the authenticated /v1/models answering (401: a completion needs the API key, whi
 service's VRAM back. Every event goes into this run's ledger entry as it happens, with UTC timestamps.
 """
 import argparse
+import contextlib
 import json
 import os
 import signal
@@ -25,6 +26,7 @@ import urllib.request
 import datetime
 import torch
 import common as C
+import xpu_attn  # noqa: F401 - registers "eager_decomposed" (the B70's fp32 softmax backward is broken)
 from clearsynapse import paths
 from clearsynapse.capture import CaptureWriter, verify
 from rounds import Links, episode
@@ -73,14 +75,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--furnace", required=True, help="read-only export of furnace777 (for evalrun.Card)")
     ap.add_argument("--block", type=int, default=16); ap.add_argument("--deadline-min", type=float, default=12)
-    ap.add_argument("--cell", default="80x3")
-    a = ap.parse_args(); m, r = map(int, a.cell.split("x"))
+    ap.add_argument("--cell", default="80x3"); ap.add_argument("--attn", default="eager_decomposed")
+    ap.add_argument("--rehearse", action="store_true", help="no window: bf16 beside the resident model, the same code otherwise")
+    a = ap.parse_args(); m, r = map(int, a.cell.split("x")); dtype = "bf16" if a.rehearse else "fp32"
     sys.path.insert(0, os.path.join(a.furnace, "scripts", "user", "inference-eval.d"))
     import evalrun as E
-    CONFIG.update(cell=a.cell, mode="ckpt", block=a.block, dtype="fp32", device="xpu", links="identity", capture="on (training hops, F-9)",
+    CONFIG.update(cell=a.cell, attn=a.attn, mode="ckpt", block=a.block, dtype=dtype, rehearsal=a.rehearse, device="xpu", links="identity", capture="on (training hops, F-9)",
                   deadline_min=a.deadline_min, furnace_export=a.furnace, card="evalrun.Card (furnace777 c705ab3)", okay="Scotty, 2026-12-22 01:38Z, step 2 only")
     # ---- before the window: everything slow --------------------------------------------------------------------------
-    tok, model = C.load("cpu", "fp32")
+    tok, model = C.load("cpu", dtype)
+    model.set_attn_implementation(a.attn)
     items = C.synth_items(0, 8); it = items[1]
     scale, _, _ = calib_scale(tok, model, items, "cpu")
     full = C.prefill_ids(tok, it["q"], "cot", "cpu"); masked = C.prefill_ids(tok, C.mask_q(it["q"]), "cot", "cpu")
@@ -95,7 +99,9 @@ def main():
     if pre["unit"] != "active":
         raise SystemExit("the unit is not active before the window: nothing taken")
     nxt = timer_next_s(); paused = False
-    if nxt is not None and nxt < (a.deadline_min + 10) * 60:
+    if a.rehearse:
+        event("rehearsal-no-window", next_bench_firing_in_s=None if nxt is None else round(nxt))
+    elif nxt is not None and nxt < (a.deadline_min + 10) * 60:
         p = user_systemctl("stop", TIMER); paused = p.returncode == 0
         event("bench-timer-paused" if paused else "bench-timer-pause-FAILED", next_firing_in_s=round(nxt), stderr=p.stderr.strip()[:200])
         if not paused:
@@ -107,10 +113,12 @@ def main():
         raise TimeoutError(f"measurement overran the {a.deadline_min} min deadline")
     rec, err = {}, None
     try:
-        with E.Card(stop_service=True, rec=rec):
-            event("lock-taken-and-service-stopped", card=dict(rec.get("window", {})), unit=E.unit_state())
+        with (contextlib.nullcontext() if a.rehearse else E.Card(stop_service=True, rec=rec)):
+            event("card-window-entered", card=dict(rec.get("window", {})), unit=E.unit_state())
             signal.signal(signal.SIGALRM, overrun); signal.alarm(int(a.deadline_min * 60))
             try:
+                if a.rehearse:  # sharing the card: stay inside the free memory, as every beside-the-resident run
+                    f, tot = torch.xpu.mem_get_info(); torch.xpu.set_per_process_memory_fraction((f - int(0.75 * 2**30)) / tot)
                 t0 = time.time(); model.to("xpu"); torch.xpu.synchronize(); to_s = time.time() - t0
                 torch.xpu.reset_peak_memory_stats(); free0 = torch.xpu.mem_get_info()[0]
                 torch.manual_seed(0); L = Links(model.config.hidden_size, scale).to("xpu")
@@ -122,14 +130,15 @@ def main():
                     "peak_alloc_gib": round(torch.xpu.max_memory_allocated() / 2**30, 2), "reserved_gib": round(torch.xpu.memory_reserved() / 2**30, 2),
                     "driver_free_drop_gib": round((free0 - torch.xpu.mem_get_info()[0]) / 2**30, 2), "total_gib": round(torch.xpu.mem_get_info()[1] / 2**30, 2),
                     "model_to_xpu_s": round(to_s, 1), "fwd_s": round(t2 - t1, 1), "bwd_s": round(t3 - t2, 1), "loss": float(out["loss"].detach()),
-                    "r_in.w2_grad_norm": float(g.double().norm()), "grads_finite": all(bool(torch.isfinite(p.grad).all()) for p in L.parameters() if p.grad is not None),
+                    "r_in.w2_grad_norm": float(g.double().norm()),
+                    "link_weight_grad_norms": {n: float(p.grad.double().norm()) for n, p in L.named_parameters() if p.grad is not None and n.endswith("weight")}, "grads_finite": all(bool(torch.isfinite(p.grad).all()) for p in L.parameters() if p.grad is not None),
                     "hops": out["hops"], "receiver_len": out["receiver_len"], "sender_len": out["sender_len"]})
             finally:
                 signal.alarm(0)
                 model.to("cpu"); L = out = g = None
                 torch.xpu.synchronize(); torch.xpu.empty_cache()
             event("measurement-done-releasing", **RES.get("measurement", {}))
-        event("service-started-and-lock-released", card=dict(rec.get("window", {})))
+        event("card-window-exited", card=dict(rec.get("window", {})))
     except BaseException as e:  # noqa: BLE001 - the restore below is confirmed whatever happened; re-raised after it
         err = e
         event("window-ended-with-error", error=f"{type(e).__name__}: {e}"[:400], card=dict(rec.get("window", {})))
