@@ -1,0 +1,151 @@
+{
+  "run_id": "q5-capture-20261222T023451864Z-3487753",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "9fe1716ae61840bfae1c375cc160b4f355a846e3",
+  "git_dirty_at_start": true,
+  "code_sha256": "60f4a0f8058d2d622aa81047a538241b073cea0aeecaf883787ebd875341fcfa",
+  "argv": [
+    "q5_capture.py",
+    "--links",
+    "identity",
+    "--skip-off-check"
+  ],
+  "env": {
+    "OMP_NUM_THREADS": "8",
+    "HF_HUB_OFFLINE": "1",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T02:34:51.864920+00:00",
+  "written_at_utc": "2026-12-22T02:37:02.871938+00:00",
+  "status": "completed",
+  "seeds": {
+    "items": 0,
+    "torch": 0
+  },
+  "config": {
+    "N": 4,
+    "m": 80,
+    "rounds": 3,
+    "mode": "naive (no grad)",
+    "device": "xpu",
+    "dtype": "bf16",
+    "links": "identity",
+    "order": "off,on,off,on",
+    "topk_shadow": "writer thread, CPU fp32 lm_head copy",
+    "scale": 0.0013705843900374422
+  },
+  "results": {
+    "passes": [
+      {
+        "pass": 0,
+        "capture": false,
+        "loop_s_per_item": [
+          8.498,
+          7.8,
+          7.794,
+          7.831
+        ],
+        "loop_s_total": 31.922
+      },
+      {
+        "pass": 1,
+        "capture": true,
+        "loop_s_per_item": [
+          8.094,
+          8.129,
+          8.127,
+          8.143
+        ],
+        "loop_s_total": 32.493
+      },
+      {
+        "pass": 2,
+        "capture": false,
+        "loop_s_per_item": [
+          7.916,
+          7.91,
+          7.883,
+          7.835
+        ],
+        "loop_s_total": 31.544
+      },
+      {
+        "pass": 3,
+        "capture": true,
+        "loop_s_per_item": [
+          8.16,
+          8.153,
+          8.139,
+          8.147
+        ],
+        "loop_s_total": 32.6
+      }
+    ],
+    "verify": [
+      {
+        "run_id": "q5-capture-m80-r3-p1-20261222T023525Z",
+        "ok": true,
+        "records_verified": 1940,
+        "sealed": true,
+        "seal_sha256": "c01beea5a273c0c0ac8dccbb7ae42f39595f288d51ab1a2790ae982c54d03fa0",
+        "problems": [],
+        "writer": {
+          "records": 1940,
+          "bytes": 21115552,
+          "busy_s": 2.8966668840730563
+        },
+        "close_drain_s": 0.04
+      },
+      {
+        "run_id": "q5-capture-m80-r3-p3-20261222T023629Z",
+        "ok": true,
+        "records_verified": 1940,
+        "sealed": true,
+        "seal_sha256": "1958e9a92d53638bcc95152084b7826adea32cd973fa6da9e3124d69cf984061",
+        "problems": [],
+        "writer": {
+          "records": 1940,
+          "bytes": 21115552,
+          "busy_s": 2.9179017825517803
+        },
+        "close_drain_s": 0.04
+      }
+    ],
+    "off_means_unchanged_m0_identity": null,
+    "off_vs_off_spread_pct": 1.2,
+    "on_vs_off_overhead_pct": 2.56,
+    "bitwise_equal": {
+      "off0_vs_on1": true,
+      "off2_vs_on3": true,
+      "off0_vs_off2": true
+    },
+    "hops_per_item": 485,
+    "decodes": [
+      "il--------------------------------------------------------------------------------------------------------------------------------lyhishishishish",
+      " A A A A A A A A",
+      " E F F F F F F F",
+      " A\n A A A A A A"
+    ],
+    "gold": [
+      "28",
+      "63",
+      "16",
+      "24"
+    ]
+  },
+  "notes": null
+}

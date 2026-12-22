@@ -1,0 +1,186 @@
+{
+  "run_id": "r2-fp32-window-20261222T022556603Z-3486609",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "9fe1716ae61840bfae1c375cc160b4f355a846e3",
+  "git_dirty_at_start": false,
+  "code_sha256": "60f4a0f8058d2d622aa81047a538241b073cea0aeecaf883787ebd875341fcfa",
+  "argv": [
+    "r2_fp32_window.py",
+    "--furnace",
+    "/home/forge/clearsynapse-run/furnace777-c705ab3",
+    "--cell",
+    "80x3",
+    "--deadline-min",
+    "12"
+  ],
+  "env": {
+    "OMP_NUM_THREADS": "8",
+    "HF_HUB_OFFLINE": "1",
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T02:25:56.603945+00:00",
+  "written_at_utc": "2026-12-22T02:27:37.385979+00:00",
+  "status": "completed",
+  "seeds": {},
+  "config": {
+    "cell": "80x3",
+    "attn": "eager_decomposed",
+    "mode": "ckpt",
+    "block": 16,
+    "dtype": "fp32",
+    "rehearsal": false,
+    "device": "xpu",
+    "links": "identity",
+    "capture": "on (training hops, F-9)",
+    "deadline_min": 12.0,
+    "furnace_export": "/home/forge/clearsynapse-run/furnace777-c705ab3",
+    "card": "evalrun.Card (furnace777 c705ab3)",
+    "okay": "Scotty, 2026-12-22 01:38Z, step 2 only",
+    "item": "s0-1",
+    "scale": 0.0013716336558119181,
+    "capture_run": "r2-fp32-window-m80-r3-20261222T022602Z"
+  },
+  "results": {
+    "events": [
+      {
+        "utc": "2026-12-22T02:26:02.230Z",
+        "event": "preflight",
+        "unit": "active",
+        "health": [
+          200,
+          "{\"status\": \"ok\"}"
+        ],
+        "b70_free_gib": 8.72
+      },
+      {
+        "utc": "2026-12-22T02:26:02.247Z",
+        "event": "bench-timer-not-paused",
+        "reason": "its next firing is after the window can end",
+        "next_firing_in_s": 7783
+      },
+      {
+        "utc": "2026-12-22T02:26:02.403Z",
+        "event": "card-window-entered",
+        "card": {
+          "service_before": "active",
+          "lock_taken": "2026-12-22T02:26:02Z",
+          "spacing_gap_s": 300.0,
+          "spacing_wait_s": 0.0,
+          "stopped": true
+        },
+        "unit": "inactive"
+      },
+      {
+        "utc": "2026-12-22T02:27:02.909Z",
+        "event": "measurement-done-releasing",
+        "peak_alloc_gib": 11.15,
+        "reserved_gib": 11.32,
+        "driver_free_drop_gib": 2.27,
+        "total_gib": 30.3,
+        "model_to_xpu_s": 1.2,
+        "fwd_s": 18.0,
+        "bwd_s": 36.7,
+        "loss": 10.398568153381348,
+        "r_in.w2_grad_norm": 332666.1796166831,
+        "link_weight_grad_norms": {
+          "r_in.w1.weight": 0.0,
+          "r_in.w2.weight": 332666.1796166831,
+          "r_out_sr.w1.weight": 0.0,
+          "r_out_sr.w2.weight": 13.298710647342485,
+          "r_out_sr.w3.weight": 29.73927549773018,
+          "r_out_rs.w1.weight": 0.0,
+          "r_out_rs.w2.weight": 0.8206478211513231,
+          "r_out_rs.w3.weight": 2.1570175000621266
+        },
+        "grads_finite": true,
+        "hops": 485,
+        "receiver_len": 573,
+        "sender_len": 493
+      },
+      {
+        "utc": "2026-12-22T02:27:17.267Z",
+        "event": "card-window-exited",
+        "card": {
+          "service_before": "active",
+          "lock_taken": "2026-12-22T02:26:02Z",
+          "spacing_gap_s": 300.0,
+          "spacing_wait_s": 0.0,
+          "stopped": true,
+          "service_after": "active",
+          "released": "2026-12-22T02:27:17Z"
+        }
+      },
+      {
+        "utc": "2026-12-22T02:27:37.292Z",
+        "event": "restore-confirmed",
+        "unit": "active",
+        "health": [
+          200,
+          "{\"status\": \"ok\"}"
+        ],
+        "v1_models_status": 401,
+        "confirmed": true,
+        "b70_free_gib_after": 7.23,
+        "seconds_to_confirm": 0.0
+      }
+    ],
+    "measurement": {
+      "peak_alloc_gib": 11.15,
+      "reserved_gib": 11.32,
+      "driver_free_drop_gib": 2.27,
+      "total_gib": 30.3,
+      "model_to_xpu_s": 1.2,
+      "fwd_s": 18.0,
+      "bwd_s": 36.7,
+      "loss": 10.398568153381348,
+      "r_in.w2_grad_norm": 332666.1796166831,
+      "link_weight_grad_norms": {
+        "r_in.w1.weight": 0.0,
+        "r_in.w2.weight": 332666.1796166831,
+        "r_out_sr.w1.weight": 0.0,
+        "r_out_sr.w2.weight": 13.298710647342485,
+        "r_out_sr.w3.weight": 29.73927549773018,
+        "r_out_rs.w1.weight": 0.0,
+        "r_out_rs.w2.weight": 0.8206478211513231,
+        "r_out_rs.w3.weight": 2.1570175000621266
+      },
+      "grads_finite": true,
+      "hops": 485,
+      "receiver_len": 573,
+      "sender_len": 493
+    },
+    "restore": {
+      "unit": "active",
+      "health": [
+        200,
+        "{\"status\": \"ok\"}"
+      ],
+      "v1_models_status": 401,
+      "confirmed": true,
+      "b70_free_gib_after": 7.23,
+      "seconds_to_confirm": 0.0
+    },
+    "capture_verify": {
+      "ok": true,
+      "records_verified": 485,
+      "sealed": true,
+      "problems": [],
+      "seal_sha256": "20e746782c6a4701da57e00b21c90f76d6f11356c0c061d1486eb08c0d4932a4"
+    }
+  },
+  "notes": null
+}
