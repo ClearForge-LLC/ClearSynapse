@@ -10,9 +10,7 @@ from pathlib import Path
 import pytest
 
 SPIKE = Path(__file__).resolve().parents[1] / "experiments" / "rung1_5r_recursion" / "spike"
-CHILD = r'''
-import json, os, sys, tempfile
-sys.path.insert(0, sys.argv[1])
+POISON = r'''
 import torch
 def reached(name):
     def f(*a, **k):
@@ -21,6 +19,11 @@ def reached(name):
 torch.xpu._device_count_zes = reached("Level Zero discovery")
 torch._C._xpu_getDeviceCount = reached("device count")
 torch._C._xpu_init = reached("runtime init")
+'''
+CHILD = r'''
+import json, os, sys, tempfile
+sys.path.insert(0, sys.argv[1])
+''' + POISON + r'''
 import common as C
 import s0_redesign  # imports transformers.masking_utils, which asks torch.xpu.is_available() at import
 C.RESULTS = __import__("pathlib").Path(tempfile.mkdtemp())
@@ -63,3 +66,15 @@ def test_unset_keeps_todays_behaviour(monkeypatch):
     if os.environ.get("CLEARSYNAPSE_DEVICE") == "cpu":
         pytest.skip("this test process runs CPU-only itself")
     assert not C.CPU_ONLY and torch.xpu._lazy_init is not C._no_card and torch.xpu.is_available.__module__ == "torch.xpu"
+
+
+def test_any_test_file_alone_collects_cpu_only():
+    """tests/conftest.py imports common first: test files that import transformers before common (or never import it)
+    collect on their own under CLEARSYNAPSE_DEVICE=cpu without reaching the card or tripping the import-order guard."""
+    root = Path(__file__).resolve().parents[1]
+    files = [f"tests/{n}.py" for n in ("test_stabilizer", "test_xpu_attn", "test_pinned_prefill", "test_stage0_compare")]
+    code = POISON + "import pytest, sys\nsys.exit(pytest.main(sys.argv[1:]))\n"
+    env = os.environ | {"CLEARSYNAPSE_DEVICE": "cpu", "HF_HUB_OFFLINE": "1"}
+    r = subprocess.run([sys.executable, "-c", code, "-q", "--co", "-p", "no:cacheprovider", *files], cwd=root,
+                       capture_output=True, text=True, env=env, timeout=300)
+    assert r.returncode == 0 and "POISON" not in r.stdout + r.stderr, r.stdout[-1500:] + r.stderr[-1500:]

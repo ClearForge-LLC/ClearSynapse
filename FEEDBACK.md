@@ -1156,6 +1156,14 @@ Architect's GO for one window, after Scotty's okay at 14:59:55 UTC ("Run the 3-m
   - Run from the root, pytest also collects the fenced `experiments/rung1_nl_vs_latent/test_a_v4.py`, which imports transformers before anything imports `common`. So transformers' import-time `torch.xpu.is_available()` ran unstubbed, in each process for a second or two.
   - Whether a `/dev/dri` handle opened was not measured.
   - The suite is `pytest tests` (as in every count in this file). From the root the guard stops the run, as designed.
+- **A fourth one, and the gap behind all four (about 20:05Z).** Running `tests/test_stabilizer.py` and `tests/test_stage0_compare.py` on their own, with the variable set, also stopped on the guard.
+  - `test_stabilizer.py` imports transformers before `common`.
+  - `test_xpu_attn.py` and `test_pinned_prefill.py` import transformers and never import `common`. On their own they would ask the card silently.
+  - `pytest tests` hid this, because `test_card_window` imports `common` first.
+  - **Fix:** `tests/conftest.py` imports `common` first whenever `CLEARSYNAPSE_DEVICE=cpu` is set, so any test file collects CPU-only.
+  - **Test:** `test_cpu_only.py::test_any_test_file_alone_collects_cpu_only`. In a child process with the card's discovery poisoned, it collects those four files with the variable set.
+  - **Mutant** (the conftest switched off): killed. The child reached Level Zero discovery.
+  - With the variable: `pytest tests` gives 154 passed, 2 skipped. `tests/test_stabilizer.py` alone gives 10 passed, 1 skipped, and `tests/test_stage0_compare.py` alone gives 10 passed.
   - Separately, the F-21 checking agent read saved tensors with `CLEARSYNAPSE_DEVICE=cpu` set, but it imported only torch, not `common`, so the stub was not installed. Whether a plain `import torch` touches the card was not tested. That is the agent's own account.
 
 ## F-21: the reproducibility radius, candidate schedules, and whether the gradient is useful (CPU only, 2026-12-22)
@@ -1368,8 +1376,8 @@ The ledger holds the losses. I computed the cosines afterwards from the run's sa
 - **Reduction pass (diff, prose): nothing to remove · 0 duplicates removed · 0 dead paths · 1 duplicate kept, reported below.**
   - The list of F-21 runs on the old record code is both here (section 7) and in the F-26 note above.
   - That note is the record the architect asked for, so I left both. Whether to cut one is the architect's call.
-- **Mutation:** none. No guard was added or changed; this is FEEDBACK and ledgers only.
-- **Tests:** `pytest tests` with `CLEARSYNAPSE_DEVICE=cpu`: 153 passed, 2 skipped. No code changed since `e778434`. I did not rerun the unset count (154 passed, 1 skipped), because its "unset" test asks for the card.
+- **Mutation:** the write-up itself adds no guard. The conftest guard added afterwards was mutation-checked once (killed).
+- **Tests:** `pytest tests` with `CLEARSYNAPSE_DEVICE=cpu`: 154 passed, 2 skipped, with the conftest fix and its test (F-26 note above). I did not rerun the unset count, because its "unset" test asks for the card.
 
 ## Commit ids after the rebase
 
