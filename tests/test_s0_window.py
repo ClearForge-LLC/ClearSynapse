@@ -169,3 +169,31 @@ def test_repeat_summary_against_the_cpu_jitter():
 def test_the_parts_and_the_stop():
     assert [SW.part_name(*p) for p in SW.PARTS] == ["c-12x1", "b-12x1", "c-40x3"]
     assert 0 < SW.DRIVER_STOP_S < SW.CAP_S
+
+
+def test_the_drivers_stop_counts_from_the_card_not_from_prepare(monkeypatch):
+    """prepare() (pins, about 18 GB of shards hashed, the model load) runs before the card and off the driver's clock:
+    the stop is DRIVER_STOP_S after measure() starts, prepare_s is in the window's ledger, and the alarm comes after the
+    own stop, inside the supervisor's cap."""
+    clock = {"t": 1000.0}
+    monkeypatch.setattr(SW.time, "time", lambda: clock["t"])
+
+    def slow_prepare():
+        clock["t"] += 250.0  # a slow prepare: under the old clock it would leave 50 s for the parts
+        return {"manifests": {}, "model": torch.nn.Linear(1, 1), "L": torch.nn.Linear(1, 1)}
+    seen = {}
+
+    class FakeWindow:
+        def __init__(self, name, config, furnace, deadline_min, rehearse):
+            seen.update(config=config, deadline_s=deadline_min * 60); self.res = {}
+
+        def run(self, measure, release):
+            clock["t"] += 40.0  # preflight and the card's taking
+            seen["card_at"] = clock["t"]; measure(); release()
+    monkeypatch.setattr(SW, "prepare", slow_prepare)
+    monkeypatch.setattr(SW, "device_parts", lambda prep, dev, stop_at, out, log: seen.update(stop_at=stop_at, dev=dev))
+    monkeypatch.setitem(sys.modules, "card_window", types.SimpleNamespace(Window=FakeWindow))
+    SW.phase_window(types.SimpleNamespace(furnace="/f", okay="ok"))
+    assert seen["stop_at"] == seen["card_at"] + SW.DRIVER_STOP_S and seen["dev"] == "xpu"
+    assert seen["config"]["prepare_s"] == 250.0 and seen["config"]["driver_stop_s"] == SW.DRIVER_STOP_S
+    assert SW.DRIVER_STOP_S < seen["deadline_s"] == SW.DRIVER_STOP_S + SW.ALARM_MARGIN_S < SW.CAP_S

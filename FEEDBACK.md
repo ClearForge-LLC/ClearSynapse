@@ -1013,7 +1013,7 @@ python s0_window.py judge --out window-<stamp>
 
 The supervisor runs the driver in its own process group and holds no GPU memory, so a hung kernel cannot hang it. Every wait in it is bounded, and it ignores TERM and HUP: a closed terminal must not leave the driver uncapped.
 
-The driver also stops itself between steps at 300 s. That leaves the rest of the 600 s for its own release, the unit's start (evalrun allows up to 180 s in "activating") and the probes, so the supervisor's KILL is for a driver that cannot stop.
+The driver also stops itself between steps 300 s after it has taken the card. The rest of the 600 s, which the supervisor counts from the driver's start, pays for `prepare()` before the card, the release, the unit's start (evalrun allows up to 180 s in "activating") and the probes. So the supervisor's KILL is for a driver that cannot stop. The clock changed after the coordinator's review of `e81388a`: see "The driver's stop clock" below.
 
 The supervisor's ledger (`s0-supervise`) records every event. Its status is one of:
 - completed (driver exited 0), `driver-exit-N`, or capped-restored;
@@ -1043,6 +1043,38 @@ Each case is tested:
 | **Total** | **about 144 s (2.4 min), up to about 2.6 min with cold shards** | plus the 20 s restore re-probe; well inside the driver's own 300 s stop |
 
 **The grading is half the window.** It could run on the card instead, in fp32: fp32 resolves these relative differences, and it would take a few seconds. But then the device under test would grade itself. **My pick: keep the grading on the CPU, in float64.** The cost is about 70 s of card-off time; the gain is that a card fault cannot hide in its own check. A second way to cut it, overlapping each step's CPU grading with the next step's card compute, would hide up to about 45 s but adds threading to the driver. I have not built it (F-25).
+
+### The driver's stop clock (coordinator review of `e81388a`)
+
+**The finding:** the driver's own 300 s stop counted from before `prepare()`. That meant the pin checks, hashing the 18 GB of reference shards, the model load and the (b) inputs all came out of the card's 300 s. A slow `prepare()` could have stopped (c) at (40, 3) early, and it would read "not run".
+
+**Measured, `prepare()` in a fresh process on the CPU.** The cold runs came after evicting the page cache with `posix_fadvise(DONTNEED)` on all 296 files it reads: the shards, the step records, the pinned files, `cpu-t16.pt` and the model's blobs, 22.6 GiB in all. fincore showed 0.00 GiB of it still resident. During all four runs an F-21 AdamW trajectory (16 threads, nice 19) was running beside it and competing for the CPU, so these are upper-side numbers.
+
+| Run | `prepare()` | Pin checks | Shard hashing | Model load | (b) inputs | Records and the rest | Python and torch import, before it |
+|---|---|---|---|---|---|---|---|
+| cold 1 | 21.8 s | 0.44 | 18.05 | 1.76 | 0.40 | 1.11 | 2.8 |
+| cold 2 | 23.1 s | 0.44 | 17.60 | 2.73 | 0.47 | 1.89 | 2.9 |
+| warm 1 | 19.2 s | 0.46 | 14.02 | 2.06 | 0.84 | 1.80 | 3.4 |
+| warm 2 | 19.2 s | 0.41 | 14.34 | 1.93 | 0.50 | 2.04 | 3.2 |
+
+Hashing dominates, and it is mostly CPU: the disk reads the shards at about 1 GB/s. A side effect is that hashing leaves the shards in the page cache for the in-window reads.
+
+The device-part times from the CPU dry run (`…122948139Z`) were c-12x1 23 s, b 27 s and c-40x3 226 s. On the card the expected total is about 144 s (table D).
+
+**Against the caps,** counted from the driver's start, which is the supervisor's 600 s:
+
+| Path | Prepare and import | Card | Release, unit start, probes | Total |
+|---|---|---|---|---|
+| Expected | 26 s | about 144 s | about 21 s overhead and the 20 s re-probe | **about 210 s** |
+| Driver's own stop, worst | 26 s | 300 s, plus at most one step (about 1 s) | up to 180 s for the start, 20 s of probes, and the stop and release (part of the 21 s overhead) | **about 530–550 s** |
+| Alarm, a step that does not return | 26 s | 330 s | the same | **about 560–575 s**, 25–40 s inside 600 |
+| Hung kernel | | | | supervisor KILL at 600 s, as before |
+
+**The change.** The driver's own stop now counts from `measure()`, i.e. once the card is taken: `stop_at = time.time() + DRIVER_STOP_S`. The supervisor's 600 s cap is unchanged and still counts from the driver's start. The window ledger's config now records `prepare_s`.
+
+**One thing beyond the instruction:** `card_window.Window`'s in-process alarm used to be armed for `DRIVER_STOP_S` at the card's entry. With the stop now counted from the same moment, the alarm would fire first. A step running at 300 s would then raise TimeoutError instead of finishing and having its part saved. So the alarm is now `DRIVER_STOP_S + ALARM_MARGIN_S` (30 s). A step is about 1 s, so the own stop always comes first, and the alarm is kept only for a step that does not return. This adds 30 s to the worst alarm path; the table above includes it.
+
+New test: `test_the_drivers_stop_counts_from_the_card_not_from_prepare`. It runs a fake 250 s prepare and a fake card; the stop must be 300 s after the card is taken, `prepare_s` must be in the config, and the alarm must fall after the own stop and inside the cap. Mutants against it: the old clock, the alarm back at the stop, `prepare_s` not logged, and the margin past the cap. All 4 killed.
 
 ### Gates
 

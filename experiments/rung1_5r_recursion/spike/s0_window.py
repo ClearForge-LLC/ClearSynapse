@@ -16,9 +16,13 @@ is done before the card: the model load, the inputs, the references. On the card
 per cell, about 250 MB in all), the one-step passes with every prefix rebuilt on the card from the uploaded outputs,
 and per step the reference shard read from disk and the metrics (on the CPU: the B70 has no native float64).
 
-Stops: between steps the driver stops itself at DRIVER_STOP_S from its start, which leaves the rest of CAP_S for the
-release, the unit's start (up to evalrun's 180 s) and the restore probes; s0_supervise.py, a separate process, is the
-hard cap at CAP_S for a driver that cannot stop itself (a hung kernel). The judge runs after, as its own step.
+Stops: between steps the driver stops itself at DRIVER_STOP_S from the moment it has the card (prepare() runs before,
+off that clock: about 20 s, 23 s from a cold page cache, measured 2026-12-22), which leaves the rest of CAP_S for
+prepare, the release, the unit's start (up to evalrun's 180 s) and the restore probes; s0_supervise.py, a separate
+process, is the hard cap at CAP_S from the driver's start, for a driver that cannot stop itself (a hung kernel). The
+in-process alarm (card_window.Window's deadline) is set ALARM_MARGIN_S after the driver's own stop, so a step that is
+running at the stop finishes and its part is saved; the alarm is for a step that does not. The judge runs after, as
+its own step.
 
 Phases
   refs    CPU, before any window: the CPU fp32 one-step outputs of every recorded step at both cells.
@@ -41,7 +45,8 @@ import s0_analysis as A
 from r2_stage0 import ATTN, build, compare, run
 from s0_redesign import CELLS, MODULE_INJECT, OUT, injected, loss_step, metric, one_step, setup, sha_file
 
-CAP_S, DRIVER_STOP_S = 600, 300  # the hard cap (architect); the driver's own stop: 300 s left for release, start, probes
+CAP_S, DRIVER_STOP_S = 600, 300  # the hard cap from the driver's start (architect); the driver's own stop, from the card
+ALARM_MARGIN_S = 30  # the alarm after the own stop: far longer than a step (a (40, 3) step, both passes and grading, is 0.9 s in the CPU dry run)
 PARTS = [("c", "12x1"), ("b", "12x1"), ("c", "40x3")]
 PINNED = {  # what the power run (s0-redesign-...112340813Z) used: its steps ledgers' record_sha256; bars.json as written by
     # the bars ledger (...102253003Z, file mtime 10:23:01.248Z); (b)'s CPU reference as written by ...090546098Z (09:06:00Z)
@@ -250,14 +255,16 @@ def phase_judge(a):
 
 def phase_window(a):
     from card_window import Window
-    t0 = time.time(); prep = prepare(); name = f"window-{stamp()}"; out = OUT / name; log = {}
-    config = {"parts": [part_name(*p) for p in PARTS], "cap_s": CAP_S, "driver_stop_s": DRIVER_STOP_S, "device": "xpu",
-              "dtype": "fp32", "attn": ATTN, "pinned": PINNED, "refs_manifests": prep["manifests"], "out": str(out), "okay": a.okay}
-    W = Window("s0-redesign-window", config, a.furnace, DRIVER_STOP_S / 60, False)
+    t0 = time.time(); prep = prepare(); prepare_s = round(time.time() - t0, 1); name = f"window-{stamp()}"; out = OUT / name; log = {}
+    config = {"parts": [part_name(*p) for p in PARTS], "cap_s": CAP_S, "driver_stop_s": DRIVER_STOP_S, "alarm_margin_s": ALARM_MARGIN_S,
+              "prepare_s": prepare_s, "device": "xpu", "dtype": "fp32", "attn": ATTN, "pinned": PINNED,
+              "refs_manifests": prep["manifests"], "out": str(out), "okay": a.okay}
+    W = Window("s0-redesign-window", config, a.furnace, (DRIVER_STOP_S + ALARM_MARGIN_S) / 60, False)
 
-    def measure():
+    def measure():  # the driver's own stop counts from here: the card is taken
+        stop_at = time.time() + DRIVER_STOP_S
         try:
-            device_parts(prep, "xpu", t0 + DRIVER_STOP_S, out, log)
+            device_parts(prep, "xpu", stop_at, out, log)
         finally:
             W.res["measurement"] = log
 
