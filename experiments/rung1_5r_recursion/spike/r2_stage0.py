@@ -1,0 +1,180 @@
+"""SYN-WO-1000 stage 0 (window request, FEEDBACK §10.5): does the fp32 + eager_decomposed backward on the B70 match a CPU
+fp32 reference of the same inputs, element by element, at cell (40, 3)? Scotty's okay, 2026-12-22 07:12Z: one card
+window of at most 15 minutes, the check only; no training.
+
+Inputs, fixed and shared by every phase: the pinned prompt (2026-12-21) for spike item s0-1 (full and masked), the RMS
+scale calibrated once on CPU fp32, and the links at identity (torch seed 0) plus a fixed perturbation, EPS * N(0, 1) on
+every parameter (generator seed 1), so that no gradient is trivially zero. EPS = 1e-3 keeps W3 near I (the noise's
+spectral norm is about 90 * EPS = 0.09), the regime training starts from; r2_kv_exact's 0.01 (about 0.9) is far from
+identity and chaotic (F-16).
+
+Phases (each its own process; artifacts outside git under $CLEARSYNAPSE_RUN_DIR/stage0/):
+  cpu --threads N   CPU fp32 reference: loss, every link gradient, per-hop gradient maxima (backward hooks).
+  spread            the same inputs at two thread counts: how far pure reduction order moves each tensor through
+                    245 latent steps. Sets the pass threshold (RULE below), written to the window ledger's config
+                    BEFORE the window opens.
+  window            the B70 part only, in one card window (card_window.py): fp32, eager_decomposed, ckpt, block 16.
+                    After the confirmed restore: compared with the 16-thread CPU reference.
+
+RULE (fixed before any B70 number exists), per tensor t (the loss, each link gradient, the per-hop maxima vector):
+  rel_l2 = ||b70 - cpu|| / ||cpu||   must be <= T_t = max(10 * spread_rel_l2_t, 1e-4)
+  cosine(b70, cpu)                   must be >= C_t = max(1 - T_t, 0.999)
+  1e-4 is about 60x the fp32 kernel-level B70-vs-CPU error measured for the decomposed softmax, forward and backward
+  (1.7e-6, r2-softmax-fix); 10x the CPU thread spread allows the B70's different reduction order to be up to an order
+  of magnitude noisier than two CPU orders. If any T_t > 0.1 the check cannot tell the bug (4-36x, inf) from noise
+  there, and that tensor is reported 'uninformative', not passed. A miss is a finding, not a retry.
+"""
+import argparse
+import json
+import os
+import time
+
+import torch
+import common as C
+import xpu_attn  # noqa: F401 - registers "eager_decomposed"
+from clearsynapse import paths
+from rounds import Links, episode
+from q3_memory import calib_scale
+from r2_nan_isolate import HopGrads
+
+CELL, BLOCK, ATTN, EPS = (40, 3), 16, "eager_decomposed", 1e-3
+OUT = paths.run_dir() / "stage0"
+
+
+def build(tok, model, scale=None):
+    items = C.synth_items(0, 8); it = items[1]
+    if scale is None:
+        scale, _, _ = calib_scale(tok, model, items, "cpu")
+    full = C.prefill_ids(tok, it["q"], "cot", "cpu"); masked = C.prefill_ids(tok, C.mask_q(it["q"]), "cot", "cpu")
+    y = tok(" " + it["gold"], return_tensors="pt", add_special_tokens=False).input_ids
+    torch.manual_seed(0); L = Links(model.config.hidden_size, scale)
+    g = torch.Generator().manual_seed(1)
+    with torch.no_grad():
+        for p in L.parameters():
+            p.add_(EPS * torch.randn(p.shape, generator=g))
+    return it, scale, full, masked, y, L
+
+
+def run(model, L, full, masked, y, dev):
+    """One episode + backward on dev. Returns loss, grads (CPU fp32), per-hop maxima {tag: max|g|}, non-finite hops."""
+    L = L.to(dev); tap = HopGrads()
+    out = episode(model, L, full.to(dev), masked.to(dev), *CELL, mode="ckpt", cap=tap, y_ids=y.to(dev), block=BLOCK)
+    out["loss"].backward()
+    hops = {tag: st["max_abs_finite"] for tag, fin, st in tap.order}
+    return {"loss": torch.tensor([float(out["loss"].detach())], dtype=torch.float64),
+            "grads": {n: p.grad.detach().to("cpu", torch.float64) for n, p in L.named_parameters()},
+            "hops": hops, "nonfinite_hops": [tag for tag, fin, _ in tap.order if not fin], "n_hops": out["hops"], "hook_calls": len(tap.order)}
+
+
+def compare(b, a):
+    """Per tensor rel_l2 and cosine of b against reference a (the loss, each gradient, the per-hop maxima vector)."""
+    tags = sorted(a["hops"])
+    pairs = {"loss": (b["loss"], a["loss"]), **{f"grad:{n}": (b["grads"][n], a["grads"][n]) for n in a["grads"]},
+             "hop_maxima": (torch.tensor([b["hops"].get(t) or float("nan") for t in tags], dtype=torch.float64),
+                            torch.tensor([a["hops"][t] or float("nan") for t in tags], dtype=torch.float64))}
+    m = {}
+    for k, (x, r) in pairs.items():
+        x, r = x.flatten(), r.flatten()
+        finite = bool(torch.isfinite(x).all())
+        if not finite:
+            m[k] = {"finite": False, "rel_l2": None, "cosine": None}; continue
+        d = float((x - r).norm() / r.norm()) if float(r.norm()) > 0 else float((x - r).norm())
+        cos = float(torch.nn.functional.cosine_similarity(x, r, dim=0)) if float(r.norm()) > 0 and float(x.norm()) > 0 else None
+        m[k] = {"finite": True, "rel_l2": d, "cosine": cos, "ref_norm": float(r.norm())}
+    m["_hop_tags_match"] = sorted(b["hops"]) == tags
+    return m
+
+
+def threshold(spread):
+    t = {}
+    for k, v in spread.items():
+        if k.startswith("_"):
+            continue
+        T = max(10 * (v["rel_l2"] or 0.0), 1e-4)
+        t[k] = {"rel_l2_max": T, "cosine_min": max(1 - T, 0.999), "informative": T <= 0.1}
+    return t
+
+
+def verdict(m, thr):
+    rows = {}
+    for k, th in thr.items():
+        v = m[k]
+        if not v["finite"]:
+            rows[k] = "FAIL (non-finite)"
+        elif not th["informative"]:
+            rows[k] = "uninformative"
+        else:
+            ok = v["rel_l2"] <= th["rel_l2_max"] and (v["cosine"] is None or v["cosine"] >= th["cosine_min"])
+            rows[k] = "pass" if ok else "FAIL"
+    return rows
+
+
+def phase_cpu(a):
+    torch.set_num_threads(a.threads)
+    tok, model = C.load("cpu", "fp32"); model.set_attn_implementation(ATTN)
+    it, scale, full, masked, y, L = build(tok, model)
+    init = {k: v.clone() for k, v in L.state_dict().items()}
+    t0 = time.time(); r = run(model, L, full, masked, y, "cpu"); secs = time.time() - t0
+    OUT.mkdir(parents=True, exist_ok=True)
+    f = OUT / f"cpu-t{a.threads}.pt"
+    torch.save({"scale": scale, "links_init": init, **r}, f)
+    C.ledger("r2-stage0-cpu", {"cell": "40x3", "attn": ATTN, "dtype": "fp32", "device": "cpu", "mode": "ckpt", "block": BLOCK,
+                               "threads": a.threads, "links": f"identity + {EPS} * N(0,1) (gen seed 1)", "item": it["id"], "scale": scale},
+             {"loss": float(r["loss"]), "nonfinite_hops": len(r["nonfinite_hops"]), "hops_seen": len(r["hops"]), "hook_calls": r["hook_calls"], "seconds": round(secs, 1),
+              "artifact": str(f), "grad_norms": {n: float(g.norm()) for n, g in r["grads"].items()}})
+
+
+def phase_spread(a):
+    ref, other = torch.load(OUT / "cpu-t16.pt"), torch.load(OUT / "cpu-t8.pt")
+    m = compare(other, ref); thr = threshold(m)
+    (OUT / "threshold.json").write_text(json.dumps({"spread": m, "threshold": thr}, indent=1))
+    C.ledger("r2-stage0-spread", {"reference": "cpu-t16.pt", "other": "cpu-t8.pt", "rule": __doc__.split("RULE")[1].strip()[:900]},
+             {"spread": m, "threshold": thr})
+
+
+def phase_window(a):
+    from card_window import Window
+    thr_file = json.loads((OUT / "threshold.json").read_text())
+    ref = torch.load(OUT / "cpu-t16.pt")
+    config = dict(cell="40x3", attn=ATTN, dtype="bf16" if a.rehearse else "fp32", device="xpu", mode="ckpt", block=BLOCK,
+                  links=f"identity + {EPS} * N(0,1) (gen seed 1)", reference="cpu-t16.pt (CPU fp32, 16 threads)",
+                  threshold=thr_file["threshold"], rule=__doc__.split("RULE")[1].strip()[:900],
+                  okay="Scotty, 2026-12-22 07:12Z: stage 0 check run only, one window of at most 15 minutes")
+    W = Window("r2-stage0-window", config, a.furnace, a.deadline_min, a.rehearse)
+    tok, model = C.load("cpu", "bf16" if a.rehearse else "fp32"); model.set_attn_implementation(ATTN)
+    it, scale, full, masked, y, L = build(tok, model, ref["scale"])
+    assert all(torch.equal(L.state_dict()[k], v) for k, v in ref["links_init"].items()), "links differ from the reference's"
+    config.update(item=it["id"], scale=scale)
+    got = {}
+
+    def measure():
+        t0 = time.time(); model.to("xpu"); torch.xpu.synchronize(); to_s = time.time() - t0
+        torch.xpu.reset_peak_memory_stats()
+        t1 = C.now("xpu"); got.update(run(model, L, full, masked, y, "xpu")); t2 = C.now("xpu")
+        W.res.update(measurement={"model_to_xpu_s": round(to_s, 1), "fwd_bwd_s": round(t2 - t1, 1), "loss": float(got["loss"]),
+                                  "peak_alloc_gib": round(torch.xpu.max_memory_allocated() / 2**30, 2),
+                                  "nonfinite_hops": len(got["nonfinite_hops"]), "hops_seen": len(got["hops"])})
+
+    def finish():
+        if not got:
+            return
+        torch.save(got, OUT / ("xpu-rehearsal.pt" if a.rehearse else "xpu.pt"))
+        m = compare(got, ref)
+        W.res.update(comparison=m, verdict=verdict(m, thr_file["threshold"]))
+
+    W.run(measure, release=lambda: model.to("cpu"), finish=finish)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("phase", choices=["cpu", "spread", "window"])
+    ap.add_argument("--threads", type=int, default=16)
+    ap.add_argument("--furnace", default=os.path.expanduser("~/clearsynapse-run/furnace777-c705ab3"))
+    ap.add_argument("--deadline-min", type=float, default=10)
+    ap.add_argument("--rehearse", action="store_true", help="no window: bf16 beside the resident model, the same code otherwise")
+    a = ap.parse_args()
+    {"cpu": phase_cpu, "spread": phase_spread, "window": phase_window}[a.phase](a)
+
+
+if __name__ == "__main__":
+    C.guarded("r2-stage0", main)
