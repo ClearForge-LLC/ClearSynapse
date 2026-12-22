@@ -19,6 +19,7 @@ sys.path.insert(0, str(REPO / "data"))
 import torch  # noqa: E402
 from transformers import AutoModelForCausalLM, AutoTokenizer  # noqa: E402
 import pinned_prefill  # noqa: E402  (F-13: test_a_v4.build_prefill with the date pinned)
+import stabilizer  # noqa: E402  (ROUND-SPEC §9)
 import gen_synth  # noqa: E402
 from clearsynapse import paths  # noqa: E402
 
@@ -197,6 +198,8 @@ def ledger(name, config, results, status="completed", seeds=None, notes=None):
     if not _RUN:
         start_run(name)
     config = {**config, "prompt": _prompt_provenance()}  # F-13: pinned date + chat-template hash in every config
+    if config.get("kind") == "training":  # ROUND-SPEC §9: every training ledger carries the stabilizer's step records
+        stabilizer.check_training_results(results)
     _RUN["last"] = {"status": status, "seeds": seeds or {}, "config": config, "results": results, "notes": notes}
     return _write(_RUN["last"])
 

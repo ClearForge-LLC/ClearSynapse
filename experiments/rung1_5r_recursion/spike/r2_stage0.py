@@ -26,6 +26,7 @@ RULE (fixed before any B70 number exists), per tensor t (the loss, each link gra
 """
 import argparse
 import json
+import math
 import os
 import time
 
@@ -55,43 +56,57 @@ def build(tok, model, scale=None, eps=EPS):
     return it, scale, full, masked, y, L
 
 
-def run(model, L, full, masked, y, dev):
+def run(model, L, full, masked, y, dev, cell=CELL):
     """One episode + backward on dev. Returns loss, grads (CPU fp32), per-hop maxima {tag: max|g|}, non-finite hops."""
     L = L.to(dev); tap = HopGrads()
-    out = episode(model, L, full.to(dev), masked.to(dev), *CELL, mode="ckpt", cap=tap, y_ids=y.to(dev), block=BLOCK)
+    out = episode(model, L, full.to(dev), masked.to(dev), *cell, mode="ckpt", cap=tap, y_ids=y.to(dev), block=BLOCK)
     out["loss"].backward()
     hops = {tag: st["max_abs_finite"] for tag, fin, st in tap.order}
     return {"loss": torch.tensor([float(out["loss"].detach())], dtype=torch.float64),
-            "grads": {n: p.grad.detach().to("cpu", torch.float64) for n, p in L.named_parameters()},
+            "grads": {n: (p.grad if p.grad is not None else torch.zeros_like(p)).detach().to("cpu", torch.float64)  # r = 1: R_out_rs unused
+                      for n, p in L.named_parameters()},
             "hops": hops, "nonfinite_hops": [tag for tag, fin, _ in tap.order if not fin], "n_hops": out["hops"], "hook_calls": len(tap.order)}
 
 
+def _hop(h, t):
+    v = h.get(t)  # a true 0.0 maximum stays 0.0; a missing tag or no finite element (None) is NaN
+    return float("nan") if v is None else v
+
+
 def compare(b, a):
-    """Per tensor rel_l2 and cosine of b against reference a (the loss, each gradient, the per-hop maxima vector)."""
+    """Per tensor rel_l2 and cosine of b against reference a (the loss, each gradient, the per-hop maxima vector).
+    A zero-norm reference gives rel_l2 0 when b is zero too (flagged zero_reference) and inf otherwise. The cosine is
+    None for a single number or a zero vector."""
     tags = sorted(a["hops"])
     pairs = {"loss": (b["loss"], a["loss"]), **{f"grad:{n}": (b["grads"][n], a["grads"][n]) for n in a["grads"]},
-             "hop_maxima": (torch.tensor([b["hops"].get(t) or float("nan") for t in tags], dtype=torch.float64),
-                            torch.tensor([a["hops"][t] or float("nan") for t in tags], dtype=torch.float64))}
+             "hop_maxima": (torch.tensor([_hop(b["hops"], t) for t in tags], dtype=torch.float64),
+                            torch.tensor([_hop(a["hops"], t) for t in tags], dtype=torch.float64))}
     m = {}
     for k, (x, r) in pairs.items():
-        x, r = x.flatten(), r.flatten()
-        finite = bool(torch.isfinite(x).all())
-        if not finite:
+        x, r = x.flatten().double(), r.flatten().double()
+        if not bool(torch.isfinite(x).all()):
             m[k] = {"finite": False, "rel_l2": None, "cosine": None}; continue
-        d = float((x - r).norm() / r.norm()) if float(r.norm()) > 0 else float((x - r).norm())
-        cos = float(torch.nn.functional.cosine_similarity(x, r, dim=0)) if float(r.norm()) > 0 and float(x.norm()) > 0 else None
-        m[k] = {"finite": True, "rel_l2": d, "cosine": cos, "ref_norm": float(r.norm()),
-                "norm_ratio": float(x.norm() / r.norm()) if float(r.norm()) > 0 else None}
+        if not bool(torch.isfinite(r).all()):
+            m[k] = {"finite": True, "reference_finite": False, "rel_l2": None, "cosine": None}; continue
+        nx, nr = float(x.norm()), float(r.norm())
+        d = float((x - r).norm()) / nr if nr > 0 else (0.0 if nx == 0 else float("inf"))
+        cos = float(torch.dot(x, r) / (nx * nr)) if nr > 0 and nx > 0 and x.numel() > 1 else None
+        m[k] = {"finite": True, "rel_l2": d, "cosine": cos, "ref_norm": nr, "norm_ratio": nx / nr if nr > 0 else None,
+                **({"zero_reference": True} if nr == 0 else {})}
     m["_hop_tags_match"] = sorted(b["hops"]) == tags
     return m
 
 
 def threshold(spread):
+    """T = max(10 x the CPU spread, 1e-4). A tensor whose spread is not finite gets no bar ("uninformative")."""
     t = {}
     for k, v in spread.items():
         if k.startswith("_"):
             continue
-        T = max(10 * (v["rel_l2"] or 0.0), 1e-4)
+        s = v.get("rel_l2")
+        if s is None or not math.isfinite(s):
+            t[k] = {"rel_l2_max": None, "cosine_min": None, "informative": False, "why": "spread not finite"}; continue
+        T = max(10 * s, 1e-4)
         t[k] = {"rel_l2_max": T, "cosine_min": max(1 - T, 0.999), "informative": T <= 0.1}
     return t
 
@@ -100,10 +115,16 @@ def verdict(m, thr):
     rows = {}
     for k, th in thr.items():
         v = m[k]
-        if not v["finite"]:
-            rows[k] = "FAIL (non-finite)"
-        elif not th["informative"]:
+        if not th["informative"]:
             rows[k] = "uninformative"
+        elif k == "hop_maxima" and not m.get("_hop_tags_match", True):
+            rows[k] = "FAIL (hop tags differ)"
+        elif not v["finite"]:
+            rows[k] = "FAIL (non-finite)"
+        elif v.get("reference_finite") is False:
+            rows[k] = "uninformative (reference non-finite)"
+        elif v.get("zero_reference") and v["rel_l2"] == 0:
+            rows[k] = "trivial (both zero)"
         else:
             ok = v["rel_l2"] <= th["rel_l2_max"] and (v["cosine"] is None or v["cosine"] >= th["cosine_min"])
             rows[k] = "pass" if ok else "FAIL"
