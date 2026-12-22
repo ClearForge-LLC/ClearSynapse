@@ -48,11 +48,11 @@ import time
 
 import torch
 import torch.nn.functional as F
-from transformers import AttentionInterface
-from transformers.masking_utils import AttentionMaskInterface, eager_mask
-from transformers.models.granite.modeling_granite import GraniteRMSNorm, repeat_kv
 
-import common as C
+import common as C  # first: under CLEARSYNAPSE_DEVICE=cpu it must stub torch.xpu before transformers asks for the card
+from transformers import AttentionInterface  # noqa: E402,I001
+from transformers.masking_utils import AttentionMaskInterface, eager_mask  # noqa: E402
+from transformers.models.granite.modeling_granite import GraniteRMSNorm, repeat_kv  # noqa: E402
 import rounds
 import xpu_attn
 from clearsynapse import paths

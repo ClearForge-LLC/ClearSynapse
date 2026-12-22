@@ -17,6 +17,25 @@ sys.path.insert(0, str(REPO / "experiments" / "rung1_5_trained_bridge"))
 sys.path.insert(0, str(REPO / "data"))
 
 import torch  # noqa: E402
+
+# CLEARSYNAPSE_DEVICE=cpu (architect ruling on F-26): a CPU-only run never opens the card. Before transformers is
+# imported (its masking_utils asks torch.xpu.is_available() at import), the card is reported absent, and anything
+# that would start the XPU runtime (.to("xpu"), torch.xpu.synchronize, get_device_properties, ...: all go through
+# torch.xpu._lazy_init) raises instead of opening /dev/dri. Unset: today's behaviour (the window driver is unchanged).
+CPU_ONLY = os.environ.get("CLEARSYNAPSE_DEVICE") == "cpu"
+
+
+def _no_card(*_a, **_k):
+    raise RuntimeError("CLEARSYNAPSE_DEVICE=cpu: this run is CPU-only and may not use the card (torch.xpu)")
+
+
+if CPU_ONLY:
+    if "transformers.masking_utils" in sys.modules:
+        raise SystemExit("CLEARSYNAPSE_DEVICE=cpu: transformers was imported before common, so it has already asked "
+                         "for the card; import common first")
+    torch.xpu.is_available = lambda: False
+    torch.xpu.device_count = lambda: 0
+    torch.xpu._lazy_init = _no_card
 from transformers import AutoModelForCausalLM, AutoTokenizer  # noqa: E402
 import pinned_prefill  # noqa: E402  (F-13: test_a_v4.build_prefill with the date pinned)
 import stabilizer  # noqa: E402  (ROUND-SPEC §9)
