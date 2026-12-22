@@ -299,7 +299,7 @@ Severity: H high, M medium, L low. "Fixed" means fixed on this branch with a tes
 - `gc` + `torch.xpu.empty_cache()`;
 - filling the allocator's free pool with NaN before the first backward, or with zeros before the second.
 
-The first non-finite hop is deterministic for a first backward (hop index 116 in backward order) and varies for later ones (the backward is not deterministic). Round 1's finite-first pattern (3 of 3) belonged to Dec 21's prompt (F-13): the gradient was on the edge of overflow (1.7×10²⁶ when finite) and run-to-run backward variation decided which side it fell.
+The first non-finite hop is deterministic for a first backward (hop index 116 in backward order, in all nine first backwards, re-runs on committed code included) and varies for later ones (the backward is not deterministic). The `bwd-anom` steps record `grads_finite: true` with no w2 norm: that is vacuous, because anomaly mode aborts the backward before any gradient lands. Round 1's finite-first pattern (3 of 3) belonged to Dec 21's prompt (F-13): the gradient was on the edge of overflow (1.7×10²⁶ when finite) and run-to-run backward variation decided which side it fell.
 
 **Narrowing, in order** (all ledgered):
 
@@ -307,7 +307,7 @@ The first non-finite hop is deterministic for a first backward (hop index 116 in
 |---|---|
 | Anomaly mode on the second backward | first NaN in `AddmmBackward0`, output 1 (the link Linear's input gradient, `grad_out @ W2` with W2 = 0, so `grad_out` already held inf); in the re-run on committed code, `MulBackward0`, output 1. Either way an inf gradient was already there |
 | Hop gradients in backward order, (40, 3), B70 bf16 | ×4×10¹⁹ in the **first** backward step (0.0058 → 2.2×10¹⁷), plateaus, ×10⁶ at hand-offs, inf around 10³⁵ |
-| Same, CPU fp32 / CPU bf16 | largest hop gradient 54 / 61 (12, 1); no jump |
+| Same, CPU fp32 / CPU bf16 | largest hop gradient 39.8 / 61 at (12, 1), 53.5 / 724 at (40, 3); no jump (the B70 bf16: 2.3×10³ at (12, 1), 7×10³⁴ at (40, 3)) |
 | Eager attention instead of SDPA (B70) | non-finite from the first step: not SDPA-specific |
 | One latent step alone, replayed (`r2-one-step`) | sane (0.08 at h38) until the teacher-forced answer forward is included; then ×10 per layer down to 7.8×10²¹ on the B70, 0.002 on CPU fp32 and bf16 |
 | Attention alone at those shapes (`r2-attn-repro`) | B70 bf16: dq 5–36×, dk 4–9× too large in SDPA (bool or additive mask), eager, and with or without GQA; dv right. CPU bf16: within 1–5% |
@@ -360,7 +360,7 @@ This belongs upstream (intel-extension / PyTorch XPU). It is not reported from h
 - One growing tensor per prefix, read literally, would be quadratic: each checkpointed step keeps its input alive, and each step's input would be a fresh full-length copy (about 20 GB at (80, 3)).
 - **Exact:** on CPU fp32 with perturbed links at (12, 2), ckpt at B = 0, 4 and 16 gives loss and every link gradient **bitwise equal** to naive autograd (`r2-kv-exact-…014420560Z`).
 - Memory is unchanged within 0.06 GiB.
-- **On the B70 (bf16, (80, 3))**, `eager_decomposed` gives the identical loss at block 0 and block 16 (7.948296). SDPA at block 16 repeats exactly (9.561233 twice), but SDPA at block 0 does not repeat itself (10.580 then 10.519) (`r2-step-time-…025418616Z`). Consolidation does not change the values that reach attention: it is bitwise exact on CPU, and on the B70 the eager-family path is identical across blocks. What SDPA does with them is another matter. Its block-0-versus-16 gap (about 1.0 in loss) is much larger than its block-0 run-to-run spread (0.06) and **is not explained**: a kernel choice that depends on how the K/V tensor was built is the obvious suspect, untested. It is one more reason to leave SDPA out of training on the B70. The adversarial pass raised it (M3).
+- **On the B70 (bf16, (80, 3))**, `eager_decomposed` gives the identical loss at block 0 and block 16 (7.948296). SDPA at block 16 repeats exactly (9.561233 twice). SDPA at block 0 gives 10.580244 when it is the first configuration in the process and 10.518813 when it runs third, bit for bit in both processes (`r2-step-time-…025418616Z`, `…031614369Z`); `…020926281Z` also gave 10.5188 after other cells had run. So SDPA's result at block 0 depends reproducibly on what ran earlier in the process (a kernel or allocator state), not on random noise. That is separate from 10.1: the NaN does not depend on prior state, and the first backward in a fresh process is already NaN. Consolidation does not change the values that reach attention: it is bitwise exact on CPU, and on the B70 the eager-family path is identical across blocks. What SDPA does with them is another matter. Its block-0-versus-16 gap (about 1.0 in loss) is much larger than its process-history effect (0.06) and **is not explained**: a kernel choice that depends on how the K/V tensor was built is the obvious suspect, untested. It is one more reason to leave SDPA out of training on the B70. The adversarial pass raised it (M3).
 
 **Step times, B70 bf16 beside the resident model** (fwd + bwd seconds, one item; `r2-step-time-…020926281Z` for SDPA, `…031318512Z` (re-run on committed code, no other load on the machine) and `…023705154Z` for `eager_decomposed`. The first ledger's `eager_decomposed` rows predate the mask fix (F-15). The earlier `…022133650Z` ran while the CPU fp32 reference was loading the CPU: its losses equal the re-run's, but its small cells were up to 57% slower):
 
@@ -423,13 +423,13 @@ This belongs upstream (intel-extension / PyTorch XPU). It is not reported from h
 | # | Finding | Status |
 |---|---|---|
 | H1 | On any failure, `common.guarded` rewrote the ledger as `crashed` with empty results, erasing the window's take-down and restore events | **fixed** (`2d01146`): a crash keeps the last config, results and status written; checked with a scripted crash |
-| H2 | On a failed restore, a raise from `mem_get_info` or `cap.close()` could pre-empt the `RESTORE-NOT-CONFIRMED` entry and exit 3 | **fixed**: the verdict and its ledger entry come first, free memory is read under `try`, and `os._exit(3)` follows at once, before capture is closed |
+| H2 | On a failed restore, a raise from `mem_get_info` or `cap.close()` could pre-empt the `RESTORE-NOT-CONFIRMED` entry and exit 3 | **fixed**: the verdict and its ledger entry come first, free memory is read under `try`, and `os._exit(3)` follows at once, before capture is closed. Only the confirmed path has run (two rehearsals and the window); the not-confirmed path and exit 3 are unexercised |
 | H3 | SIGALRM cannot cut a running backward or a hung kernel short; a SIGKILL of the driver leaves the unit stopped | **documented** in the driver's docstring, not fixed. Fixing it needs a watchdog outside the process, which belongs with furnace777's Card, not this spike. For §1's windows: recommendation below |
-| M1 | Card's TERM/INT/HUP handlers could `sys.exit()` out of the restore check | **fixed**: ignored during the check (at most 320 s) |
+| M1 | Card's TERM/INT/HUP handlers could `sys.exit()` out of the restore check | **fixed** for the restore check: ignored there (at most 320 s). Still live during the timer resume and the error handler, before the ignore is installed. Not exercised by a test |
 | M2 | The verdict was taken before a 20 s wait and never re-probed; the memory claim in FEEDBACK did not follow from the numbers | **fixed**: probed again after the wait, and that probe is the verdict; FEEDBACK corrected (10.2) |
 | M3 | On the B70, block 16 changed SDPA's loss at (80, 3) | **measured** (10.3): not the consolidation; SDPA's gap remains unexplained |
 | M4 | Provenance: the "marked superseded" claim was false; many ledgers ran uncommitted code | **corrected and re-run**: see "Provenance" below |
-| M5 | An unreadable timer was logged as "not paused, next firing after the window" | **fixed**: an unreadable timer refuses the window |
+| M5 | An unreadable timer was logged as "not paused, next firing after the window" | **fixed**: an unreadable timer refuses the window. Not exercised: the timer has always been readable |
 | L1 | The rehearsal ledger used take-down event names | **fixed** in code (`rehearsal-no-card`, `rehearsal-done`). The old rehearsal ledger `…022458679Z` still says `lock-taken-and-service-stopped` for 02:25:02Z: **no take-down happened then**; its `rehearsal: true` and empty `card` show it |
 | L2 | On the error path, a traceback may hold XPU memory while the service restarts | open; probably under 2 GiB at (80, 3) |
 | L3 | A failing `topk_fn` now surfaces at the shard's flush, not the next tap | accepted: it still fails the writer |
@@ -438,7 +438,7 @@ This belongs upstream (intel-extension / PyTorch XPU). It is not reported from h
 | L6 | The workaround was validated at lengths 257–600 only; the bug reaches 1025 | open: covers every context in the matrix (the longest is 573 + answer), not longer ones |
 
 - **Recommendation for §1's windows (H3):** run training under a watchdog outside the training process, for example Card's own restart on a timer, so that a hung kernel or an OOM-kill cannot leave the service down. That is a furnace777 change, so this round only records it.
-- **Reduction pass (diff):** −3 net · 1 duplicate removed (the decomposed softmax lived in `xpu_attn.py` and again in `r2_softmax_fix.py`; it now lives only in `xpu_attn.py`) · 0 dead paths removed · 0 protected kept · 1 finding below.
+- **Reduction pass (diff):** −4 net · 1 duplicate removed (the decomposed softmax lived in `xpu_attn.py` and again in `r2_softmax_fix.py`; it now lives only in `xpu_attn.py`) · 0 dead paths removed · 0 protected kept · 1 finding below.
   - Finding: the nine `r2_*` diagnostics each repeat a few lines of setup. They are one-off evidence producers, each tied to its ledgers, so merging them would change the code those ledgers name for no gain in this round.
 
 ## Provenance
