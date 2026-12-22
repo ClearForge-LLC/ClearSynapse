@@ -111,3 +111,11 @@ def test_distance_per_link():
         L.r_in.w2.weight[0, 0] = 3.0; L.r_out_sr.w3.weight[1, 1] += 4.0
     d = f21.distance(L, L0)
     assert d["r_in"]["frobenius"] == 3.0 and d["r_out_sr"]["frobenius"] == 4.0 and d["r_out_rs"]["frobenius"] == 0.0
+
+
+def test_the_radius_is_the_first_point_below_the_bar():
+    ag = lambda c: {"cos_median": c}  # noqa: E731
+    assert f21.radius_of([(0, ag(1.0)), (1, None), (2, ag(0.95)), (3, ag(0.5)), (4, ag(0.99))]) == {"radius_between": [2, 3], "first_below": 3}
+    assert f21.radius_of([(0, ag(0.2))]) == {"radius_between": [None, 0], "first_below": 0}
+    assert f21.radius_of([(0, ag(0.99)), (1, {"finite": False})]) == {"radius_between": [0, 1], "first_below": 1}
+    assert f21.radius_of([(0, ag(0.99)), (1, ag(0.9))]) == {"radius_above": 1}

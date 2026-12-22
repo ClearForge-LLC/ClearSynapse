@@ -22,6 +22,10 @@ Phases
           output perturbed by delta (relative, a fixed random direction). Per-step growth = the ratio between hops.
           --nonexpanding divides the inner link's output by max(1, its Jacobian's spectral norm relative to the fixed
           scale), so the link cannot expand.
+  radius  (no model) the reproducibility radius along the identity + eps * N(0,1) line, from s0_redesign's saved e2e
+          gradients at both cells: per link and line point, the jitter seeds' pairwise cosines and the distance from
+          identity; the radius is bracketed between the last point whose median pairwise seed cosine is >= RADIUS_COS
+          and the first below it (rule fixed before the results were read).
   fp64    --eps E,... [--sigmas 5e-7,6e-8,1e-12] [--seeds 3]
           (12, 1) end to end in float64 (every hard fp32 cast lifted: Tensor.float on float64 tensors, Granite's RMSNorm;
           RoPE's cos/sin stay fp32-computed constants of position): the reference, and jitter at each sigma.
@@ -30,6 +34,7 @@ import argparse
 import contextlib
 import gc
 import itertools
+import json
 import math
 import shutil
 import statistics
@@ -366,6 +371,41 @@ def phase_growth(a):
                             "hops": "every tapped latent (thoughts and hand-offs), in episode order", "device": "cpu"}, out)
 
 
+# ---- radius -------------------------------------------------------------------------------------------------------------
+RADIUS_COS, LINE = 0.9, (0.0, 1e-5, 3e-5, 1e-4, 3e-4, 1e-3)
+
+
+def radius_of(points):
+    """points: [(distance, agreement or None)] in increasing distance. The bracket of the first point whose median
+    pairwise seed cosine is below RADIUS_COS (or non-finite), or a lower bound if none is."""
+    prev = None
+    for dist, ag in points:
+        if ag is None:
+            continue
+        if not ag.get("finite", True) or ag["cos_median"] < RADIUS_COS:
+            return {"radius_between": [prev, dist], "first_below": dist}
+        prev = dist
+    return {"radius_above": prev}
+
+
+def phase_radius(a):
+    L0, out = _links(None, 0.0), {}
+    for cell in CELLS:
+        rows = {}
+        for eps in LINE:
+            seeds = sorted(RD.glob(f"e2e-{cell}-eps{eps:g}-seed[0-9].pt"))
+            if not seeds:
+                continue
+            g = [per_link(torch.load(f)["grads"]) for f in seeds]
+            dist = distance(_links(None, eps), L0)
+            rows[f"{eps:g}"] = {l: {"distance": dist[l]["frobenius"], "agreement": agreement([x[l] for x in g])} for l in LINKS}
+            rows[f"{eps:g}"]["n_seeds"] = len(g); del g
+        out[cell] = {"points": rows, "radius": {l: radius_of([(r[l]["distance"], r[l]["agreement"]) for r in rows.values()]) for l in LINKS}}
+        print(cell, json.dumps(out[cell]["radius"]), flush=True)
+    C.ledger("f21-radius", {"rule": f"median pairwise jitter-seed cosine < {RADIUS_COS}", "line": "identity + eps * N(0,1), generator seed 1",
+                            "distance": "Frobenius, per link, from identity", "source": str(RD)}, out)
+
+
 # ---- fp64 ---------------------------------------------------------------------------------------------------------------
 def phase_fp64(a):
     cell = CELLS["12x1"]; sig = [float(s) for s in a.sigmas.split(",")]; rows = {}
@@ -391,7 +431,7 @@ def phase_fp64(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["traj", "probe", "useful", "growth", "fp64"])
+    ap.add_argument("phase", choices=["traj", "probe", "useful", "growth", "fp64", "radius"])
     ap.add_argument("--cell", choices=list(CELLS), default="12x1"); ap.add_argument("--opt", choices=["adamw", "sgd"])
     ap.add_argument("--lr", type=float); ap.add_argument("--steps", type=int, default=20); ap.add_argument("--eval-every", type=int, default=5)
     ap.add_argument("--tag"); ap.add_argument("--seeds", type=int, default=3)
@@ -400,7 +440,7 @@ def main():
     ap.add_argument("--m", type=int); ap.add_argument("--rounds", type=int, default=1); ap.add_argument("--nonexpanding", action="store_true")
     ap.add_argument("--sigmas", default="5e-7,6e-8,1e-12")
     a = ap.parse_args(); OUTF.mkdir(parents=True, exist_ok=True)
-    {"traj": phase_traj, "probe": phase_probe, "useful": phase_useful, "growth": phase_growth, "fp64": phase_fp64}[a.phase](a)
+    {"traj": phase_traj, "probe": phase_probe, "useful": phase_useful, "growth": phase_growth, "fp64": phase_fp64, "radius": phase_radius}[a.phase](a)
 
 
 if __name__ == "__main__":
