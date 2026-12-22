@@ -1655,6 +1655,16 @@ The ledger holds the losses. I computed the cosines afterwards from the run's sa
 
 Same guards. Estimate: about 50 minutes of decoding, plus about 20 minutes of growth.
 
+### B: the architect's ruling on the fork (after reviewing 3b4e121)
+
+1. **(a): today's read point and positions are kept,** so g = 1 is exactly today's chain.
+   - The architect's premise, "RoPE is relative", was wrong, as was my plan's line built on it.
+   - The ruled test "g = 0 is exactly the plain decode" is **replaced** by "every latent hidden" (the mask test) plus the two measured controls.
+2. **B1 stays anchored to the real plain model:** harm-free means the full receiver keeps at least 22 of 32. The plain control after the 2m gap, with both receivers, is **report only**: it says whether any harm comes from the position gap or from the read point. It is not a threshold.
+3. **Only the receiver is gated.** The sender's latent hand-off at (40, 3) is not gated; every B ledger says so (`gated`).
+4. **(b), reading from a real token after the latents so that g = 0 is plain,** is recorded as a candidate for after the verdict. It is not run now.
+5. **Order:** `control`; `decode` with both receivers at every g; `growth` at both cells with both receivers; the wrong-question pass where it applies; `bstop`.
+
 ## Commit ids after the rebase
 
 Round 2 was built on `f1809f3` and rebased onto main `492cbeb` (PR 4's squash) before parking. The rebase changed no file of round 2; the only tree difference is main's own WO text. The ledgers' `git_sha_at_start` names the pre-rebase commits, which are not on the remote. Their `code_sha256` is content-based and unchanged: `e5f997e…` is the code of `89b0613` (was `2d01146`). Old to new:

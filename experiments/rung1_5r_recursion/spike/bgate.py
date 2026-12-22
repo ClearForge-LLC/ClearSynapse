@@ -37,6 +37,7 @@ POSITIVE = GATES[1:]
 HARM_FREE = 22  # B1: the plain 24 of 32 less 2, the bar having been met with no margin
 TRANSMIT = 2    # B2: masked-receiver correct answers, and the margin over the wrong-question control
 TEMPLATE = "direct"
+GATED = "receiver only (architect ruling): the sender's latent hand-off at (40, 3) is not gated"
 
 
 def prompts(tok, q_sender, q_receiver_item, receiver):
@@ -93,7 +94,7 @@ def phase_decode(a):
         out[f"{g:g}"] = {**summary(rows), "items": rows}
         print(a.receiver, "wrong" if a.wrong else "right", f"g={g:g}", out[f"{g:g}"]["correct"], out[f"{g:g}"]["false_hits"], flush=True)
     C.ledger("bgate-decode", {"receiver": a.receiver, "wrong": a.wrong, "gates": a.gates, "cell": "12x1", "template": TEMPLATE,
-                              "links": "identity (untrained)", "max_new": f21.DECODE_MAX, "scorer": "common.first_int == gold",
+                              "links": "identity (untrained)", "gated": GATED, "max_new": f21.DECODE_MAX, "scorer": "common.first_int == gold",
                               "false_hit": "gold among the numbers of the whole decoded receiver prompt", "attn": ATTN,
                               "decode_items": [it["id"] for it in items], "device": "cpu"}, out)
 
@@ -154,7 +155,7 @@ def phase_growth(a):
         out[f"{g:g}"] = {**growth_rows(rel, cell[0]), "rel_per_hop": rel}
         print(a.cell, a.receiver, f"g={g:g}", out[f"{g:g}"]["total_growth"], flush=True)
     C.ledger("bgate-growth", {"cell": a.cell, "receiver": a.receiver, "gates": a.gates, "delta": a.delta, "template": TEMPLATE,
-                              "item": "stage 0 item (synth_items(0, 8)[1])", "links": "identity (untrained)",
+                              "item": "stage 0 item (synth_items(0, 8)[1])", "links": "identity (untrained)", "gated": GATED,
                               "perturbation": "first inner-link output + delta * |out| * u (u fixed, seed 11)", "attn": ATTN, "device": "cpu"}, out)
 
 
