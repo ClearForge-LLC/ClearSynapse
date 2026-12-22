@@ -146,25 +146,27 @@ def phase_sensitivity(a):
 
 def phase_noise(a):
     """Added after the window missed (no window, CPU only): emulate a device whose matmuls round differently. Every
-    nn.Linear output in the frozen base and the links is multiplied by (1 + sigma * N(0, 1)), drawn from a generator
-    seeded --seed; sigma 5e-7 matches the B70's measured fp32 linear error against float64 (8.1e-7, CPU 2.5e-7:
-    r2-fp32-kernels). Same inputs as the reference otherwise (16 threads, eps 1e-3). Compared with cpu-t16.pt."""
+    nn.Linear weight in the frozen base and the links is multiplied once by (1 + sigma * N(0, 1)), drawn from a
+    generator seeded --seed; sigma 5e-7 matches the B70's measured fp32 linear error against float64 (8.1e-7, CPU
+    2.5e-7: r2-fp32-kernels). A static weight jitter, not a per-call output jitter: ckpt recomputes the forward during
+    backward, and per-call noise would give the gradients a different trajectory from the loss (the first version of
+    this phase did that; its ledgers, 0819-0826Z, are void). Same inputs as the reference otherwise (16 threads,
+    eps 1e-3). Compared with cpu-t16.pt."""
     torch.set_num_threads(16)
     ref = torch.load(OUT / "cpu-t16.pt")
     tok, model = C.load("cpu", "fp32"); model.set_attn_implementation(ATTN)
     it, scale, full, masked, y, L = build(tok, model, ref["scale"])
     g = torch.Generator().manual_seed(a.seed)
-
-    def jitter(mod, inp, out):
-        return out * (1 + a.sigma * torch.randn(out.shape, generator=g, dtype=out.dtype))
-    hooks = [mod.register_forward_hook(jitter) for mod in [*model.modules(), *L.modules()] if isinstance(mod, torch.nn.Linear)]
+    lin = [mod for mod in [*model.modules(), *L.modules()] if isinstance(mod, torch.nn.Linear)]
+    with torch.no_grad():
+        for mod in lin:
+            mod.weight.mul_(1 + a.sigma * torch.randn(mod.weight.shape, generator=g, dtype=mod.weight.dtype))
     r = run(model, L, full, masked, y, "cpu")
-    for h in hooks:
-        h.remove()
-    torch.save(r, OUT / f"noise-s{a.sigma:g}-seed{a.seed}.pt")
+    torch.save(r, OUT / f"noise-w-s{a.sigma:g}-seed{a.seed}.pt")
     m = compare(r, ref)
     C.ledger("r2-stage0-noise", {"cell": "40x3", "attn": ATTN, "dtype": "fp32", "device": "cpu", "threads": 16, "sigma": a.sigma, "seed": a.seed,
-                                 "links": f"identity + {EPS} * N(0,1) (gen seed 1)", "reference": "cpu-t16.pt", "hooks": len(hooks)},
+                                 "jitter": "static, on every nn.Linear weight", "links": f"identity + {EPS} * N(0,1) (gen seed 1)",
+                                 "reference": "cpu-t16.pt", "linears": len(lin)},
              {"loss": float(r["loss"]), "comparison": m})
 
 
