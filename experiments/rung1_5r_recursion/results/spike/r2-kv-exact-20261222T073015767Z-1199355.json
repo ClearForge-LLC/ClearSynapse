@@ -1,0 +1,87 @@
+{
+  "run_id": "r2-kv-exact-20261222T073015767Z-1199355",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "6ac8c2fba27c1b3bc456a8d825d6c361ff5fcb7b",
+  "git_dirty_at_start": true,
+  "code_sha256": "c3b61535390eeb9b0d317d1eaa1f8dc00cbfa47319eeb79e4ed2e0f7a5f30a2b",
+  "argv": [
+    "r2_kv_exact.py"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "Intel(R) Graphics [0xe223]",
+    "xpu_driver_version": "1.14.37020"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T07:30:15.767025+00:00",
+  "written_at_utc": "2026-12-22T07:38:13.977259+00:00",
+  "status": "completed",
+  "seeds": {
+    "items": 0,
+    "torch": 0,
+    "perturbation": 1
+  },
+  "config": {
+    "device": "cpu",
+    "dtype": "fp32",
+    "cell": "12x2",
+    "links": "perturbed 0.01*randn seed 1",
+    "item": "s0-1",
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {
+    "rows": [
+      {
+        "mode": "naive",
+        "block": 0,
+        "loss": 9.120259284973145,
+        "seconds": 17.6
+      },
+      {
+        "mode": "ckpt",
+        "block": 0,
+        "loss": 9.120259284973145,
+        "loss_equal": true,
+        "max_rel_grad_diff": 0.0,
+        "grads_bitwise_equal": true,
+        "seconds": 379.0
+      },
+      {
+        "mode": "ckpt",
+        "block": 4,
+        "loss": 9.120259284973145,
+        "loss_equal": true,
+        "max_rel_grad_diff": 0.0,
+        "grads_bitwise_equal": true,
+        "seconds": 30.8
+      },
+      {
+        "mode": "ckpt",
+        "block": 16,
+        "loss": 9.120259284973145,
+        "loss_equal": true,
+        "max_rel_grad_diff": 0.0,
+        "grads_bitwise_equal": true,
+        "seconds": 44.8
+      }
+    ]
+  },
+  "notes": null
+}

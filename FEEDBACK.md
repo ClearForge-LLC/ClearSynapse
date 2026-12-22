@@ -475,6 +475,74 @@ The fp32 window was not re-run: the okay covered one measurement.
 | F-13 | Granite's chat template inserts today's date: every prompt, and therefore every number, depends on the day it ran. Round 1's "forward shifted" (10.0333 on Dec 21 → 9.8088 on Dec 22 at (12, 1), same code) is this, verified with round 1's exact code from a `git archive` of `f1809f3` | `q3d-grad-repeat-20261222T015329619Z`; the decoded prefill | risk (invariant 9) | Pin the date in the template (a fixed `date_string`, or a fixed system prompt) for every run from §1 on, and record it in the ledger. `test_a_v4.build_prefill` is fenced, so this needs a ruling on where the pin lives | **yes** |
 | F-14 | Residual: with the workaround, B70 bf16 gradients still grow ×10⁵ beyond CPU bf16 over round 1's first sender steps (short contexts). Not isolated | 10.1 | risk | Train in fp32 (stage 0 checks it); do not train in bf16 on the B70 | with F-1 |
 | F-15 | A custom attention name gets no mask at all unless registered with `AttentionMaskInterface` too (transformers' `_preprocess_mask_arguments`). Caught by the forward check and fixed. The ledgers themselves carry no mark; the runs made with the maskless version are `r2-nan-isolate-…020733606Z` and the `eager_decomposed` rows of `r2-step-time-…020926281Z`, and nothing in this section rests on them | `r2-attn-forward-…021847993Z` (wrong) vs `…021929978Z` | note | Keep the forward check as a test in §1 | no |
+| F-16 | CPU fp32 results depend on the thread count: the same pinned item at (12, 2) gives a naive loss of 8.42 at 8 threads and 9.12 at 16. The latent loop amplifies reduction-order differences, as on the B70 (F-2) | `r2-kv-exact-…070626882Z` vs `…073015767Z` | risk (invariant 9) | Fix `OMP_NUM_THREADS` (or `torch.set_num_threads`) for every CPU reference run in §1 and record it; `env.torch_num_threads` is now in every ledger | no (a builder default) unless the architect wants it in ROUND-SPEC |
+
+## Round 2 rulings (architect review of PR 6 at `85e36df`, 2026-12-22)
+
+The review passed PR 6 and gave two technical rulings, folded into the same PR. The work was CPU only: no card window, no training. The watchdog (H3) stays a recommendation for a furnace777 change, which is Scotty's to decide; furnace777 was not touched.
+
+**Ruling 1: numerics for §1.** Training on the B70 uses fp32 with `eager_decomposed`; SDPA and bf16 are not used for training there. This settles F-1 and F-14 on the technical side. The window itself stays with Scotty.
+- Recorded in `ROUND-SPEC.md` §7. §4's "cast to bf16 at the model boundary" now says the base runs in fp32 as well.
+- **The F-15 check is now a suite test,** `tests/test_xpu_attn.py`, on CPU. It builds a tiny random Granite (8 query heads over 2 KV heads, 300 tokens; the kernel bug is XPU-only, so this checks the workaround's semantics, not the bug) and checks `eager_decomposed` against eager attention on four things:
+  - the prefill logits;
+  - a cached 10-token step;
+  - causality: changing tokens 200 and later leaves positions before 200 bitwise unchanged;
+  - the gradients of the input and of every q/k projection. Those reach the loss only through the softmax, so they test its backward.
+
+**Ruling 2: the F-13 date pin.**
+- `experiments/rung1_5r_recursion/pinned_prefill.py` calls `test_a_v4.build_prefill` unchanged (the fenced file is untouched) on a tokenizer wrapper. The wrapper hands the chat template a `strftime_now` that formats the pinned date, **2026-12-21**. A template variable shadows transformers' jinja global of the same name, so the template text is unchanged and only the date is fixed.
+- `pin(tok)` covers the one prompt built outside `build_prefill`, the Q6 receiver.
+- **Used everywhere the spike builds a prompt:** `common.prefill_ids`, which every probe calls, and `q6_nl_arm.receiver_ids`.
+- **Recorded in every ledger config** as `prompt: {pinned_date, chat_template_sha256}`, crash entries included. The current template's hash is `0bea7711…02fc5b56`.
+- **Tests** (`tests/test_pinned_prefill.py`):
+  - With the clock set to the pinned date, it is token-for-token equal to `build_prefill` for 3 questions in both modes. Given today's date on the real clock, it is equal as well.
+  - Its output is the same under four different system dates, while the unpinned prefill changes with each, which shows the test really moves the clock. The rendered text reads "Today's Date: December 21, 2026."
+  - Both spike prompt paths produce the pinned prompt under a moved clock.
+  - `tests/test_spike_ledger.py` checks that a ledger config carries the provenance. It also puts round 2's crash-preservation fix (H1) under a suite test.
+- **Real runs** (CPU fp32, `r2_kv_exact`). Configs carry the pinned date and the template hash, and checkpointed K/V stays bitwise equal to naive with pinned prompts:
+
+| Ledger | Date in prompt | Threads | Naive loss |
+|---|---|---|---|
+| `r2-kv-exact-20261222T014420560Z` (round 2, unpinned) | Dec 22 | 16 | 5.4016 |
+| `…070626882Z` (pinned, clean tree) | Dec 21 | 8 | 8.4211 |
+| `…073015767Z` (pinned, code `6ac8c2f`; dirty flag from FEEDBACK.md only) | Dec 21 | 16 | 9.1203 |
+
+  - At a fixed 16 threads the date moves the loss from 5.40 to 9.12: that is F-13.
+  - At a fixed date, the thread count moves it from 8.42 to 9.12: that is the new **F-16**. The adversarial pass caught my first draft quoting 8.42 against 5.40, which mixes the two.
+- **Earlier numbers are unpinned.** Round 1's belong to Dec 21 and round 2's to Dec 22. None of them is re-run here: the ruling applies "from now on".
+- The code hash now also covers `experiments/rung1_5r_recursion/*.py`, which is where `pinned_prefill.py` lives.
+
+**Gates for this diff:**
+- Tests: 55 passed (40 before; 15 new).
+- **Mutation:** one mutant per new guard, 11 of 11 caught:
+  - the mask registration removed;
+  - the softmax denominator detached. The first version of the gradient test, on the input gradient only, missed this mutant, so it now checks the q/k gradients;
+  - the date override dropped;
+  - the wrong date format;
+  - `prefill_ids` left unpinned;
+  - Q6 left unpinned;
+  - the ledger provenance dropped;
+  - a crash wiping the entry;
+  - `torch.softmax` restored in place of the exp/sum. That is numerically identical on CPU; a graph test now catches it, because the workaround's point is that no `SoftmaxBackward` node appears;
+  - the `started` entry without provenance;
+  - the thread count dropped from the ledger.
+- **Adversarial pass** (fresh Opus agent, CPU only, read-only) on `85e36df..fdf2ef5`. No high findings; it confirmed that the pin holds on every transformers 5.20.2 call path it tried. Status of each finding:
+
+| # | Finding | Status |
+|---|---|---|
+| M1 | FEEDBACK compared 8.42 (Dec 21, 8 threads) with 5.40 (Dec 22, 16 threads): two variables at once. CPU fp32 loss depends on the thread count, and an unset `OMP_NUM_THREADS` left no trace in the ledger | **fixed**: wording corrected with a same-thread-count run (above); `env.torch_num_threads` is now recorded in every ledger; new finding F-16 |
+| M2 | Provenance was asserted, not observed: `pin` and `build_prefill_pinned` took a `date`, so a caller could build another date while the ledger said 2026-12-21; the tests checked only the hash's length | **fixed**: the spike-facing API has no date argument, and the tests assert the exact template hash |
+| L3 | Nothing stopped a new spike script from calling `apply_chat_template` unpinned | **fixed**: a static test over `spike/*.py` |
+| L4 | `torch.softmax` in place of exp/sum survived the attention tests | **fixed**: graph test (above) |
+| L5 | The `started` placeholder carried no prompt provenance | **fixed** |
+| L6 | The `_Pinned` proxy recursed under `copy` and `pickle`; it is also not a `PreTrainedTokenizerBase` and has no `len` | recursion **fixed**; the rest accepted, because the proxy is short-lived and used only by `build_prefill` and Q6 |
+| L7 | Stale text: ROUND-SPEC §1 and the Q1 ledger label. The code hash did not cover `test_a_v4.py`, which builds the prompt | **fixed**: `test_a_v4.py` is now hashed. That changed the hash's definition, so hashes from before `6ac8c2f` reproduce only with the `common.py` of their own commit. The earlier "`e5f997e…` is the code of `89b0613`" was computed that way |
+| L8 | `start_run` probes the XPU even in the CPU suite; the real-clock test could fail across midnight; the pin tests skip if the HF cache is missing | accepted: harmless here, and there is no CI for this repo |
+
+- **Reduction pass (diff):** ±0 net lines · 2 duplicates removed:
+  - `common.py` no longer imports `test_a_v4` itself; the pin is the one route.
+  - The provenance fallback now derives its keys from `provenance()` instead of listing them again.
+  - 0 dead paths · 0 protected kept · 0 findings.
 
 ## Commit ids after the rebase
 
