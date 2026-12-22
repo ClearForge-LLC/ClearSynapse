@@ -176,7 +176,8 @@ def ledger(name, config, results, status="completed", seeds=None, notes=None):
     """Final ledger entry (invariants 8, 9); replaces this run's 'started' entry. Spike runs land under results/spike/."""
     if not _RUN:
         start_run(name)
-    return _write({"status": status, "seeds": seeds or {}, "config": config, "results": results, "notes": notes})
+    _RUN["last"] = {"status": status, "seeds": seeds or {}, "config": config, "results": results, "notes": notes}
+    return _write(_RUN["last"])
 
 
 def sha256_bytes(b):
@@ -192,5 +193,7 @@ def guarded(name, fn):
     try:
         return fn()
     except BaseException as e:
-        ledger(name, {"argv": sys.argv}, {}, status="crashed", notes={"error": f"{type(e).__name__}: {e}", "traceback": traceback.format_exc()[-2000:]})
+        last = _RUN.get("last", {})  # keep what the run already wrote (a window's events, partial results): never overwrite it
+        ledger(name, last.get("config", {"argv": sys.argv}), last.get("results", {}), status="crashed", seeds=last.get("seeds"),
+               notes={"status_before_crash": last.get("status"), "error": f"{type(e).__name__}: {e}", "traceback": traceback.format_exc()[-2000:]})
         raise

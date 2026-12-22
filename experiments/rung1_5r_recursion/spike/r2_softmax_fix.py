@@ -1,13 +1,9 @@
 """SYN-WO-1000 spike round 2, step 1 (§10.1): workaround candidates for the XPU fp32 softmax backward bug, checked
 against CPU fp32 at the lengths the episode uses (257..600, 64 rows each): (a) softmax decomposed into exp / sum
-(its backward never calls the softmax backward kernel); (b) padding the row to 512 or 1024 with -inf keys."""
+(its backward never calls the softmax backward kernel); (b) padding the row to 1024 with -inf keys."""
 import torch
 import common as C
-
-
-def decomposed(x):
-    e = (x - x.detach().amax(-1, keepdim=True)).exp()
-    return e / e.sum(-1, keepdim=True)
+from xpu_attn import _softmax_fp32 as decomposed  # the workaround itself, not a copy of it
 
 
 def padded(x, to):

@@ -8,10 +8,13 @@ polkit and started again on every exit path. furnace-inference-bench.timer (a fo
 is paused for the window if its next firing could fall inside it.
 
 Everything slow happens before the window: the fp32 model is loaded and the RMS scale calibrated on the CPU. Inside:
-model to xpu, one episode at (80, 3) in ckpt mode, one backward, peak memory and times, model freed; a hard deadline
-(SIGALRM) ends the window if the measurement overruns. After the window: the unit active, /health 200 {"status": "ok"},
-the authenticated /v1/models answering (401: a completion needs the API key, which forge must not read), and the
-service's VRAM back. Every event goes into this run's ledger entry as it happens, with UTC timestamps.
+model to xpu, one episode at (80, 3) in ckpt mode, one backward, peak memory and times, model freed. A deadline (SIGALRM)
+raises only when Python regains control: it cannot cut a running backward or a hung kernel short, and a SIGKILL of
+this process leaves the unit stopped (nothing outside restarts it). After the window: the unit active, /health 200
+{"status": "ok"}, the authenticated /v1/models answering (401: a completion needs the API key, which forge must not
+read), probed again 20 s later (the service's model load), and the card's free memory recorded (not gated). TERM, INT
+and HUP are ignored during that check (at most 320 s). Every event goes into this run's ledger entry as it happens,
+with UTC timestamps; a crash keeps them (common.guarded).
 """
 import argparse
 import contextlib
@@ -106,15 +109,17 @@ def main():
         event("bench-timer-paused" if paused else "bench-timer-pause-FAILED", next_firing_in_s=round(nxt), stderr=p.stderr.strip()[:200])
         if not paused:
             raise SystemExit("could not pause the bench timer: no window")
+    elif nxt is None:
+        raise SystemExit("could not read the bench timer's next firing: no window")
     else:
-        event("bench-timer-not-paused", reason="its next firing is after the window can end", next_firing_in_s=None if nxt is None else round(nxt))
+        event("bench-timer-not-paused", reason="its next firing is after the window can end", next_firing_in_s=round(nxt))
 
     def overrun(*_):
         raise TimeoutError(f"measurement overran the {a.deadline_min} min deadline")
     rec, err = {}, None
     try:
         with (contextlib.nullcontext() if a.rehearse else E.Card(stop_service=True, rec=rec)):
-            event("card-window-entered", card=dict(rec.get("window", {})), unit=E.unit_state())
+            event("rehearsal-no-card" if a.rehearse else "card-window-entered", card=dict(rec.get("window", {})), unit=E.unit_state())
             signal.signal(signal.SIGALRM, overrun); signal.alarm(int(a.deadline_min * 60))
             try:
                 if a.rehearse:  # sharing the card: stay inside the free memory, as every beside-the-resident run
@@ -138,7 +143,7 @@ def main():
                 model.to("cpu"); L = out = g = None
                 torch.xpu.synchronize(); torch.xpu.empty_cache()
             event("measurement-done-releasing", **RES.get("measurement", {}))
-        event("card-window-exited", card=dict(rec.get("window", {})))
+        event("rehearsal-done" if a.rehearse else "card-window-exited", card=dict(rec.get("window", {})))
     except BaseException as e:  # noqa: BLE001 - the restore below is confirmed whatever happened; re-raised after it
         err = e
         event("window-ended-with-error", error=f"{type(e).__name__}: {e}"[:400], card=dict(rec.get("window", {})))
@@ -147,22 +152,35 @@ def main():
             p = user_systemctl("start", TIMER)
             event("bench-timer-resumed" if p.returncode == 0 else "bench-timer-resume-FAILED", stderr=p.stderr.strip()[:200])
     # ---- after the window: the restore, confirmed ------------------------------------------------------------------------
-    t0, health, models, unit = time.time(), None, None, None
-    while time.time() - t0 < 300:
-        unit, health, models = E.unit_state(), http_code("http://127.0.0.1:880/health"), http_code("http://127.0.0.1:880/v1/models")[0]
-        if unit == "active" and health[0] == 200 and '"ok"' in health[1] and models == 401:
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):  # Card's handlers would sys.exit() out of the check
+        signal.signal(sig, signal.SIG_IGN)
+
+    def probe():
+        u, h, mo = E.unit_state(), http_code("http://127.0.0.1:880/health"), http_code("http://127.0.0.1:880/v1/models")[0]
+        return u, h, mo, (u == "active" and h[0] == 200 and '"ok"' in h[1] and mo == 401)
+    t0 = time.time()
+    while True:
+        unit, health, models, ok = probe()
+        if ok or time.time() - t0 >= 300:
             break
         time.sleep(3)
-    ok = unit == "active" and health[0] == 200 and '"ok"' in health[1] and models == 401
-    time.sleep(20)  # the service's model load onto the card
+    first_ok_s = round(time.time() - t0, 1)
+    if ok:
+        time.sleep(20)  # the service's model load onto the card; the verdict is this later probe
+        unit, health, models, ok = probe()
+    try:
+        free = round(torch.xpu.mem_get_info()[0] / 2**30, 2)
+    except Exception as e:  # noqa: BLE001 - the verdict must be written whatever the card's state
+        free = f"unreadable: {type(e).__name__}: {e}"[:200]
     RES["restore"] = {"unit": unit, "health": health, "v1_models_status": models, "confirmed": ok,
-                      "b70_free_gib_after": round(torch.xpu.mem_get_info()[0] / 2**30, 2), "seconds_to_confirm": round(time.time() - t0 - 20, 1)}
+                      "b70_free_gib_after": free, "seconds_to_first_ok": first_ok_s}
     event("restore-confirmed" if ok else "RESTORE-NOT-CONFIRMED", **RES["restore"])
+    if not ok:
+        C.ledger("r2-fp32-window", CONFIG, {"events": EV, **RES}, status="restore-not-confirmed")
+        os._exit(3)  # RESTORE NOT CONFIRMED: the driver notifies the architect at once
     cap.close(); vr = verify(paths.run_dir() / "capture", rid)
     RES["capture_verify"] = {"ok": vr.ok, "records_verified": vr.records_verified, "sealed": vr.sealed, "problems": vr.problems[:5], "seal_sha256": vr.seal_sha256}
-    C.ledger("r2-fp32-window", CONFIG, {"events": EV, **RES}, status=("completed" if err is None else "measurement-failed") if ok else "restore-not-confirmed")
-    if not ok:
-        os._exit(3)  # RESTORE NOT CONFIRMED: the driver notifies the architect at once
+    C.ledger("r2-fp32-window", CONFIG, {"events": EV, **RES}, status="completed" if err is None else "measurement-failed")
     if err is not None:
         raise err
 
