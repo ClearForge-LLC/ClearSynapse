@@ -1,0 +1,3720 @@
+{
+  "run_id": "f21-20261222T202038967Z-1205535",
+  "work_order": "SYN-WO-1000 spike",
+  "git_sha_at_start": "162147d90e49d459dfe5e7db0699cb47ba7c331b",
+  "git_dirty_at_start": false,
+  "code_sha256": "2f9de4deeae6b76a4169ce59c3c758ec35670f208389811ed726a7bd6329116e",
+  "argv": [
+    "f21.py",
+    "traj",
+    "--cell",
+    "12x1",
+    "--opt",
+    "adamw",
+    "--lr",
+    "0.0005",
+    "--steps",
+    "20",
+    "--jitter-seed",
+    "1"
+  ],
+  "env": {
+    "CLEARSYNAPSE_DEVICE": "cpu",
+    "ZE_AFFINITY_MASK": "99",
+    "HF_HUB_OFFLINE": "1",
+    "OMP_NUM_THREADS": "16",
+    "torch_num_threads": 16,
+    "xpu_device": "not queried: this run did not use the card"
+  },
+  "model_id": "ibm-granite/granite-3.3-2b-instruct",
+  "model_revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+  "packages": {
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "intel-sycl-rt": "2026.1.0",
+    "huggingface_hub": "2.3.0",
+    "numpy": "2.5.4",
+    "triton-xpu": "3.8.0",
+    "torch": "2.14.1+xpu",
+    "transformers": "5.20.2",
+    "python": "3.14.4"
+  },
+  "started_at_utc": "2026-12-22T20:20:38.967831+00:00",
+  "written_at_utc": "2026-12-22T20:35:00.941095+00:00",
+  "status": "completed",
+  "seeds": {},
+  "config": {
+    "kind": "training",
+    "measurement": "F-21 trajectory (not kept; states saved for the probe)",
+    "tag": "12x1-adamw-0.0005-n20-j1",
+    "cell": "12x1",
+    "opt": "adamw",
+    "lr": 0.0005,
+    "decode_items": [
+      "s3-0",
+      "s3-1",
+      "s3-2",
+      "s3-3",
+      "s3-4",
+      "s3-5",
+      "s3-6",
+      "s3-7",
+      "s3-8",
+      "s3-9",
+      "s3-10",
+      "s3-11",
+      "s3-12",
+      "s3-13",
+      "s3-14",
+      "s3-15",
+      "s3-16",
+      "s3-17",
+      "s3-18",
+      "s3-19",
+      "s3-20",
+      "s3-21",
+      "s3-22",
+      "s3-23",
+      "s3-24",
+      "s3-25",
+      "s3-26",
+      "s3-27",
+      "s3-28",
+      "s3-29",
+      "s3-30",
+      "s3-31"
+    ],
+    "optimizer": "adamw lr 0.0005 (torch defaults: weight_decay 0.01)",
+    "clip": 1.0,
+    "accum": 1,
+    "steps": 20,
+    "items": "synth_items(1, steps)",
+    "eval_items": [
+      "s2-0",
+      "s2-1",
+      "s2-2",
+      "s2-3"
+    ],
+    "eval_every": 5,
+    "links": "identity (W2 = 0, W3 = I)",
+    "jitter_seed": 1,
+    "sigma": 5e-07,
+    "jitter": "model and start links, once before step 0 (s0_redesign.jitter)",
+    "decode": {
+      "items": "eval_items (decode) and decode_items (decode32)",
+      "max_new": 8,
+      "eos": "tokenizer eos",
+      "scorer": "common.first_int == gold",
+      "links": [
+        "trained (last state)",
+        "start (state-0)"
+      ],
+      "model": "this run's own"
+    },
+    "distance_from": "identity, unjittered",
+    "attn": "eager_decomposed",
+    "dtype": "fp32",
+    "device": "cpu",
+    "threads": 16,
+    "block": 16,
+    "scale": 0.0013714654085478122,
+    "states": "/home/forge/clearsynapse-run/f21/traj-12x1-adamw-0.0005-n20-j1",
+    "prompt": {
+      "pinned_date": "2026-12-21",
+      "chat_template_sha256": "0bea7711316005a1c37c9941a7ee2a26311d223c979abee416aab0a402fc5b56"
+    }
+  },
+  "results": {
+    "status": "completed",
+    "steps": [
+      {
+        "loss": 9.74998950958252,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.05239088938028753,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.017261781551161218,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.012496817666038626,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.02077609699711348,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.0216343997809154,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 0.024234048983255888,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 0.02034270822118976,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 0.01612083572144203,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 0.015450802003232544,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 0.02963158184024228,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 0.018627312623282873,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 0.015518999634955219,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 690.7743498608414,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 0.029639284638096626,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 0.05101944893184776,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 0.061644710823609304,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 0.10300552473491582,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 0.9315828797990859,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 12.038953122400661,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 2.300417210223134,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 15.356114972620222,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 2.9328568250338987,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 33.091644431527335,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 11.174801097358172,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 134.8338165484667,
+            "finite": true
+          }
+        ],
+        "grad_norm": 215354.86828431342,
+        "clip_factor": 4.643498463567543e-06,
+        "clipped": true,
+        "step": 0,
+        "item": "s1-0",
+        "distance_after": {
+          "r_in": {
+            "frobenius": 1.0234264436839187,
+            "rms_per_element": 0.00035326912371545267
+          },
+          "r_out_sr": {
+            "frobenius": 1.3039401467938685,
+            "rms_per_element": 0.0003675330535688933
+          },
+          "r_out_rs": {
+            "frobenius": 0.0002633986640762358,
+            "rms_per_element": 7.424245319230119e-08
+          }
+        },
+        "secs": 14.4
+      },
+      {
+        "loss": 8.868942260742188,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.036761469821515756,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.005734712704486155,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.004243913983492941,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.002659275497873652,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.0019237422865306711,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 0.0015768705249624491,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 0.001453903768438888,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 0.0014153376139037638,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 0.0015786966295246421,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 0.0018161643408467767,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 0.0033874691921123765,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 0.004316614911211854,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 22.233188471399117,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 0.004543267227483405,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 0.005013034091938617,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 0.007487600928896443,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 0.07025073270291142,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 0.06855232018934763,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 0.07850485236449667,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 0.08549734704335177,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 0.09883183577355428,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 0.31274059331984083,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 3.553288104567283,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 1.950282431808837,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 31.480784291236265,
+            "finite": true
+          }
+        ],
+        "grad_norm": 35255.475685874204,
+        "clip_factor": 2.8364388241701403e-05,
+        "clipped": true,
+        "step": 1,
+        "item": "s1-1",
+        "distance_after": {
+          "r_in": {
+            "frobenius": 1.691548285778511,
+            "rms_per_element": 0.0005838932385686025
+          },
+          "r_out_sr": {
+            "frobenius": 2.118725072370153,
+            "rms_per_element": 0.0005971911344518766
+          },
+          "r_out_rs": {
+            "frobenius": 0.0005243895633868031,
+            "rms_per_element": 1.4780624552829112e-07
+          }
+        },
+        "secs": 14.1
+      },
+      {
+        "loss": 4.330160140991211,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.03942354462464561,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.022252410053085238,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.022231539392496148,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.06059859995538808,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.06933118543608964,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 1.0018881852354997,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 0.5780414886790622,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 1.3992694693540142,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 0.4223582077477495,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 1.2866807294610396,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 1.0666235865619234,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 2.7094533274117625,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 7099.451013023991,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 4.437895341708412,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 44.35049584756524,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 141.05834098628713,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 772.0614572048687,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 941.4325726466003,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 2519.557205059329,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 6040.262743209875,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 9726.093389816426,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 190971.79540999388,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 27894.471019896187,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 256631.9974158489,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 478795.73707599245,
+            "finite": true
+          }
+        ],
+        "grad_norm": 706582954.5045325,
+        "clip_factor": 1.4152619924170353e-09,
+        "clipped": true,
+        "step": 2,
+        "item": "s1-2",
+        "distance_after": {
+          "r_in": {
+            "frobenius": 2.326904049223065,
+            "rms_per_element": 0.0008032070692643248
+          },
+          "r_out_sr": {
+            "frobenius": 2.798701935553006,
+            "rms_per_element": 0.0007888517513109256
+          },
+          "r_out_rs": {
+            "frobenius": 0.0007858062340608418,
+            "rms_per_element": 2.2149004724486774e-07
+          }
+        },
+        "secs": 14.1
+      },
+      {
+        "loss": 3.7211902141571045,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.024299007981629595,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.004596525043079569,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.002911064488488342,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.003004993070901915,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.0026112456249933334,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 0.002524310803884885,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 0.002314447946874911,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 0.0021440764839516834,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 0.0032441178266792554,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 0.003906909703926271,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 0.005931398501963474,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 0.008576885344711757,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 26.063923691129727,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 0.011521769417233277,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 0.009454108653882298,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 0.008147609500359669,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 0.007859406885563342,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 0.010398957926962148,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 0.009659213503354722,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 0.011711162880980687,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 0.014840304582106428,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 0.04154231454555172,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 0.5547343192698727,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 4.535785939723228,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 1.2600102262742354,
+            "finite": true
+          }
+        ],
+        "grad_norm": 4483.851803517358,
+        "clip_factor": 0.0002230225359400928,
+        "clipped": true,
+        "step": 3,
+        "item": "s1-3",
+        "distance_after": {
+          "r_in": {
+            "frobenius": 2.9191669727407823,
+            "rms_per_element": 0.0010076459962546414
+          },
+          "r_out_sr": {
+            "frobenius": 3.138915912039437,
+            "rms_per_element": 0.0008847456326001259
+          },
+          "r_out_rs": {
+            "frobenius": 0.001047329666151232,
+            "rms_per_element": 2.9520394110137237e-07
+          }
+        },
+        "secs": 14.6
+      },
+      {
+        "loss": 2.861003875732422,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.040184619288834066,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.02920161797625249,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.042157478463178175,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.0458909887418987,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.044237999037342775,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 0.07606142981573603,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 0.08997123764912483,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 0.10686406405592193,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 0.1109554011363184,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 0.20683242107431085,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 0.15557346105439043,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 0.24176672418357043,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 954.8009965239829,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 0.598956183060046,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 0.44268682823927935,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 0.2512258386008766,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 1.4426574342007374,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 40.6599433829811,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 36.145715145292264,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 6038.472197700396,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 1449.9161750123994,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 2697.975761196069,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 131414.46954184351,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 1136977.1192327586,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 652510.9122608793,
+            "finite": true
+          }
+        ],
+        "grad_norm": 994974131.5002583,
+        "clip_factor": 1.0050512554453688e-09,
+        "clipped": true,
+        "step": 4,
+        "item": "s1-4",
+        "distance_after": {
+          "r_in": {
+            "frobenius": 3.4816703575190924,
+            "rms_per_element": 0.0012018124447121547
+          },
+          "r_out_sr": {
+            "frobenius": 3.5694773438800693,
+            "rms_per_element": 0.001006105158328724
+          },
+          "r_out_rs": {
+            "frobenius": 0.001308895665376515,
+            "rms_per_element": 3.6892983307689125e-07
+          }
+        },
+        "secs": 14.5
+      },
+      {
+        "loss": 3.3483517169952393,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.04264072777764657,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.0629962700199274,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.030930243095404042,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.010610400192463771,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.05487315867237488,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 0.014384311642497174,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 1.0008860364270278,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 1.259086081670904,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 1.4092247708068386,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 0.672698184544086,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 0.19588344081387832,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 77.84308514833164,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 31319.873386088577,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 22.30039556170631,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 91.50506671442847,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 52.324679889144505,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 26.638978634731004,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 590.9805392955822,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 4719.777282126465,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 142258.3496563884,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 1880521.9070650318,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 4881545.311443756,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 54251254.37492214,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 18676610.22066155,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 115641166.08473413,
+            "finite": true
+          }
+        ],
+        "grad_norm": 103591621522.64748,
+        "clip_factor": 9.653290346279379e-12,
+        "clipped": true,
+        "step": 5,
+        "item": "s1-5",
+        "distance_after": {
+          "r_in": {
+            "frobenius": 3.956399188764438,
+            "rms_per_element": 0.0013656806340202473
+          },
+          "r_out_sr": {
+            "frobenius": 4.009763758272944,
+            "rms_per_element": 0.001130205801080307
+          },
+          "r_out_rs": {
+            "frobenius": 0.001570482805713812,
+            "rms_per_element": 4.426616839589394e-07
+          }
+        },
+        "secs": 15.0
+      },
+      {
+        "loss": 5.375613689422607,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.037048081387916376,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.04407159701895142,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.23962548185683577,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.06833212261285475,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.10143488786230567,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 0.15120165982279346,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 0.10777823105211429,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 0.10900283734908296,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 0.3263658066052405,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 0.5970780234727399,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 1.919923894656012,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 0.9188798534716699,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 952.8585730783255,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 0.7222194250021653,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 0.5190026433130265,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 0.41776308461950046,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 0.6751614654640657,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 0.660670597629013,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 1.5721089957942438,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 5.1654566572278116,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 4.790663330873617,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 20.646037797435497,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 10.141570131055206,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 38.07559124998527,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 350.67208563427596,
+            "finite": true
+          }
+        ],
+        "grad_norm": 342722.98743898154,
+        "clip_factor": 2.9178083660876123e-06,
+        "clipped": true,
+        "step": 6,
+        "item": "s1-6",
+        "distance_after": {
+          "r_in": {
+            "frobenius": 4.351841717338429,
+            "rms_per_element": 0.0015021805617007379
+          },
+          "r_out_sr": {
+            "frobenius": 4.383241974242211,
+            "rms_per_element": 0.0012354756552942112
+          },
+          "r_out_rs": {
+            "frobenius": 0.001832081897927049,
+            "rms_per_element": 5.163969036378382e-07
+          }
+        },
+        "secs": 14.0
+      },
+      {
+        "loss": 7.0976033210754395,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.04708967990710483,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.009715722536433059,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.018038840008725635,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.009333062308537187,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.011478218700091141,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 0.009586687928662916,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 0.009590414661488994,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 0.017596731704054566,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 0.01615001068669399,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 0.020339807359542005,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 0.06144257772569715,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 0.061358604292320325,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 67.9974914309927,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 0.06835315412590205,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 0.17633513552741,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 0.28902618665625834,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 0.10354365445279075,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 0.23202461264846766,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 0.5316250515837497,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 0.9794509672414456,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 1.5012482618339922,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 24.844470488001758,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 58.91579919063951,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 436.99286825445904,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 2501.9146695423506,
+            "finite": true
+          }
+        ],
+        "grad_norm": 2192441.462770646,
+        "clip_factor": 4.561125197551563e-07,
+        "clipped": true,
+        "step": 7,
+        "item": "s1-7",
+        "distance_after": {
+          "r_in": {
+            "frobenius": 4.736139250317515,
+            "rms_per_element": 0.0016348334294855977
+          },
+          "r_out_sr": {
+            "frobenius": 4.766067348490891,
+            "rms_per_element": 0.0013433801316823546
+          },
+          "r_out_rs": {
+            "frobenius": 0.002093688342910556,
+            "rms_per_element": 5.90134195793849e-07
+          }
+        },
+        "secs": 16.9
+      },
+      {
+        "loss": 4.481832027435303,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.039180196894884355,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.031099363964007896,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.02665671483907132,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.02857431306529112,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.03573552431767081,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 0.04111614217156698,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 0.03508967044447737,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 0.05143888955555975,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 0.037017712726739496,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 0.041715189385730336,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 0.06595479044094438,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 0.16799820031782337,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 1043.9676544978115,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 0.41005828537685035,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 0.49568332989349256,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 0.48030070447053247,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 3.4319501575321953,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 5.887378425772258,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 13.22814886114487,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 22.335230493971242,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 46.19685207526992,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 8.617927518295133,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 28.79719012973065,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 12.767530673921343,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 50.40978818662091,
+            "finite": true
+          }
+        ],
+        "grad_norm": 63729.75155050865,
+        "clip_factor": 1.569125841024903e-05,
+        "clipped": true,
+        "step": 8,
+        "item": "s1-8",
+        "distance_after": {
+          "r_in": {
+            "frobenius": 5.099494143524581,
+            "rms_per_element": 0.0017602572599066007
+          },
+          "r_out_sr": {
+            "frobenius": 5.030647123118012,
+            "rms_per_element": 0.0014179554967559541
+          },
+          "r_out_rs": {
+            "frobenius": 0.0023552995821123955,
+            "rms_per_element": 6.638728392647244e-07
+          }
+        },
+        "secs": 15.1
+      },
+      {
+        "loss": 3.2243664264678955,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.03882396462089115,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.11674268987032353,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.015776018170316992,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.030886076311071396,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.01361650864692383,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 0.48367855365612933,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 0.574427017144844,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 1.037361523050033,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 1.3038138488818884,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 0.38183407944599834,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 0.5649660010710452,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 0.163145239790753,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 69.23430794058007,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 0.04417766225978468,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 0.05538117876985594,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 0.031336814487990354,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 0.04284016274758103,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 0.027444591189190053,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 0.04430097080035701,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 0.0264872105470751,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 0.0435142659880478,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 0.0390331519558568,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 0.07587247306515012,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 0.05604873414199309,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 0.10255696607755056,
+            "finite": true
+          }
+        ],
+        "grad_norm": 1212.5867677285958,
+        "clip_factor": 0.0008246832528720308,
+        "clipped": true,
+        "step": 9,
+        "item": "s1-9",
+        "distance_after": {
+          "r_in": {
+            "frobenius": 5.433250104623777,
+            "rms_per_element": 0.0018754640504287504
+          },
+          "r_out_sr": {
+            "frobenius": 5.198289732107308,
+            "rms_per_element": 0.0014652078189899072
+          },
+          "r_out_rs": {
+            "frobenius": 0.0026169140770854224,
+            "rms_per_element": 7.376124004184625e-07
+          }
+        },
+        "secs": 14.3
+      },
+      {
+        "loss": 4.2970075607299805,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.03189391017298943,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.007277250511597634,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.013381583128506616,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.47683834415348975,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 20.461443522311438,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 2.61904848315751,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 1.303855172303793,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 1.5775733467895332,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 4.484797987536296,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 226.0417465271798,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 362.88294741909124,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 80.07714980175797,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 35824.97272316213,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 25.401008921354695,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 22.430345939385603,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 19.31765978116065,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 14.758822036541186,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 18.858148602175323,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 15.93466283378758,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 19.721700296312207,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 15.997234272397245,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 18.474224788124527,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 16.578442683187657,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 19.184673302918263,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 18.70095584567379,
+            "finite": true
+          }
+        ],
+        "grad_norm": 384110.54723375646,
+        "clip_factor": 2.603417186020238e-06,
+        "clipped": true,
+        "step": 10,
+        "item": "s1-10",
+        "distance_after": {
+          "r_in": {
+            "frobenius": 5.770188392141575,
+            "rms_per_element": 0.001991769325040513
+          },
+          "r_out_sr": {
+            "frobenius": 5.351843153962052,
+            "rms_per_element": 0.0015084889144903345
+          },
+          "r_out_rs": {
+            "frobenius": 0.002878530846696935,
+            "rms_per_element": 8.113526027096258e-07
+          }
+        },
+        "secs": 14.1
+      },
+      {
+        "loss": 5.758066654205322,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.04658367539624421,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.045508186125351804,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.100750921996547,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.12645308856948986,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.1686334913181468,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 1.6923808540615333,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 3.322852554944751,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 4.523465429434016,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 7.2370267587491295,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 11.971377360786638,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 28.30009017101372,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 151.9411951997826,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 28978.162071501025,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 18.769511194036976,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 49.591676470373464,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 1293.4137874239036,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 466.6636458073464,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 270.17290806143717,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 10338.336438864839,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 78365.61320599004,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 22612.322914749013,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 6990.541432624176,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 55423.44161354905,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 438689.911616719,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 136290.92417805697,
+            "finite": true
+          }
+        ],
+        "grad_norm": 374153618.9156936,
+        "clip_factor": 2.672698991654884e-09,
+        "clipped": true,
+        "step": 11,
+        "item": "s1-11",
+        "distance_after": {
+          "r_in": {
+            "frobenius": 6.0781468814829935,
+            "rms_per_element": 0.0020980712740880374
+          },
+          "r_out_sr": {
+            "frobenius": 5.57844922676418,
+            "rms_per_element": 0.0015723608813892776
+          },
+          "r_out_rs": {
+            "frobenius": 0.0031401492590929976,
+            "rms_per_element": 8.850932680416911e-07
+          }
+        },
+        "secs": 17.7
+      },
+      {
+        "loss": 5.964875221252441,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.06480822060506633,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.13138282868826698,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.7578548056072828,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.11601740089936448,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.06707137372130742,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 0.1561259867433895,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 0.2992825205068735,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 13.022885427235877,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 830.1448914284999,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 132.58533513791352,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 90.45262124754028,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 2147.3248085821356,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 221697.68900437816,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 175.8255566938478,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 80.65562660256371,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 100.75219785260909,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 3980.881188337158,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 168.7614673295842,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 265.26331209750117,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 8392.008244007533,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 84532.55546604021,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 10664.2843040551,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 10507.699353394035,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 65375.70225198538,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 18646.69802307147,
+            "finite": true
+          }
+        ],
+        "grad_norm": 90628477.34201083,
+        "clip_factor": 1.1034059374364553e-08,
+        "clipped": true,
+        "step": 12,
+        "item": "s1-12",
+        "distance_after": {
+          "r_in": {
+            "frobenius": 6.3604632252521345,
+            "rms_per_element": 0.002195521997576161
+          },
+          "r_out_sr": {
+            "frobenius": 5.845373968645802,
+            "rms_per_element": 0.001647597206996752
+          },
+          "r_out_rs": {
+            "frobenius": 0.0034017688559625833,
+            "rms_per_element": 9.588342672335367e-07
+          }
+        },
+        "secs": 14.4
+      },
+      {
+        "loss": 3.0814645290374756,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.03213686909998839,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.04493680071441924,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.0091397352842616,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.010568537504091886,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.003978874798898696,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 0.005907659480485413,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 0.0038388269276112964,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 0.011398539742411519,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 0.0035924683663152604,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 0.0050540960030904854,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 0.0033883069907151057,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 0.004147645270370058,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 10.960420103508913,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 0.0030889416375197744,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 0.01728322943593987,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 0.00507374277486003,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 0.09612543461605713,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 0.009466011056343789,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 0.01169399340454026,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 0.11134016387478958,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 0.6343184759159259,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 0.12263044631999857,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 0.5396122469402478,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 3.3947917139255726,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 0.813595810045957,
+            "finite": true
+          }
+        ],
+        "grad_norm": 2665.770954855437,
+        "clip_factor": 0.00037512600179644064,
+        "clipped": true,
+        "step": 13,
+        "item": "s1-13",
+        "distance_after": {
+          "r_in": {
+            "frobenius": 6.623050370359383,
+            "rms_per_element": 0.0022861625426035767
+          },
+          "r_out_sr": {
+            "frobenius": 6.133369704763167,
+            "rms_per_element": 0.0017287726754952836
+          },
+          "r_out_rs": {
+            "frobenius": 0.0036633893002346657,
+            "rms_per_element": 1.032575505277164e-06
+          }
+        },
+        "secs": 20.1
+      },
+      {
+        "loss": 3.990703582763672,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.04024054583873505,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.020644327965644905,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.0018294712525245328,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.005162792339862585,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.004516621061308896,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 0.0028391837614838546,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 0.001481242478291498,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 0.003197145119166055,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 0.0007953490126504121,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 0.0013350554229513449,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 0.0009691526153357742,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 0.0011805917642801972,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 4.520781325625889,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 0.0020995450981814317,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 0.0020262071446522168,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 0.0036114891898891117,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 0.0065938084850902185,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 0.013607931768062529,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 1.2665207965135385,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 86.78252139260728,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 14.874063633810428,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 18.98201668875239,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 117.84149788407092,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 1230.7275384548368,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 342.0027053138591,
+            "finite": true
+          }
+        ],
+        "grad_norm": 1024188.3714572696,
+        "clip_factor": 9.763828880200493e-07,
+        "clipped": true,
+        "step": 14,
+        "item": "s1-14",
+        "distance_after": {
+          "r_in": {
+            "frobenius": 6.851044026149007,
+            "rms_per_element": 0.0023648620128884764
+          },
+          "r_out_sr": {
+            "frobenius": 6.426507831206411,
+            "rms_per_element": 0.001811397595813947
+          },
+          "r_out_rs": {
+            "frobenius": 0.003925010369904007,
+            "rms_per_element": 1.1063169195974131e-06
+          }
+        },
+        "secs": 14.9
+      },
+      {
+        "loss": 5.039369583129883,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.03892370147670948,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.02857542983739125,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.008001393469267207,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.008126591703217896,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.005027797407657725,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 0.005348540872857125,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 0.004675432411216737,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 0.00491036865095853,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 0.004959811408874978,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 0.004669242155875695,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 0.0051584786403063455,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 0.004051181970669933,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 7.839709773120101,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 0.004573588217190497,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 0.0031413427974344424,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 0.0031973525846212747,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 0.0028804868512301712,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 0.002825388362223744,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 0.002742811188806658,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 0.0033898571588334087,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 0.0028445581896347108,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 0.003589325640436564,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 0.002641682611699078,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 0.0033111574269581974,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 0.0024798959975163145,
+            "finite": true
+          }
+        ],
+        "grad_norm": 59.62347908572752,
+        "clip_factor": 0.01677191628757834,
+        "clipped": true,
+        "step": 15,
+        "item": "s1-15",
+        "distance_after": {
+          "r_in": {
+            "frobenius": 7.062739263742612,
+            "rms_per_element": 0.0024379355508461534
+          },
+          "r_out_sr": {
+            "frobenius": 6.635727758195028,
+            "rms_per_element": 0.0018703690438690264
+          },
+          "r_out_rs": {
+            "frobenius": 0.004186631892129928,
+            "rms_per_element": 1.180058461476816e-06
+          }
+        },
+        "secs": 14.2
+      },
+      {
+        "loss": 3.3658804893493652,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.057271827537719394,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.03281983069272999,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.010445996401658676,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.004501162839794359,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.0016589577900535592,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 0.002640986679850553,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 0.0018732176582199364,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 0.003135343907888325,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 0.002450915914862291,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 0.002045044224072036,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 0.0020462014740935336,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 0.002776050082021919,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 4.261473994575106,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 0.00359284253005739,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 0.0012860239226938355,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 0.001691448412253454,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 0.0010661448946042552,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 0.0019760701727190833,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 0.0010033371642779324,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 0.001944011843365244,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 0.000986995082039351,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 0.0017995457464049373,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 0.0009372038708306066,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 0.0021711466664292266,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 0.0009228488083589437,
+            "finite": true
+          }
+        ],
+        "grad_norm": 33.035927116604,
+        "clip_factor": 0.030270075256867715,
+        "clipped": true,
+        "step": 16,
+        "item": "s1-16",
+        "distance_after": {
+          "r_in": {
+            "frobenius": 7.282201540723756,
+            "rms_per_element": 0.002513690136587219
+          },
+          "r_out_sr": {
+            "frobenius": 6.8610228511053215,
+            "rms_per_element": 0.0019338714934676563
+          },
+          "r_out_rs": {
+            "frobenius": 0.004448253713375261,
+            "rms_per_element": 1.2538000876388587e-06
+          }
+        },
+        "secs": 14.1
+      },
+      {
+        "loss": 2.9820544719696045,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.03270606138506914,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.0064378896436578835,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.001977874775715154,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.0026835808725160547,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.0017063737714271916,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 0.0016477310444247615,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 0.0016029315202324924,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 0.0021173798984431965,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 0.0016261754352298599,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 0.0026813938871273475,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 0.0015464796043430785,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 0.001931318619087485,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 2.6825033820588646,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 0.0017865549819111879,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 0.0010110046030480486,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 0.0010163267234627874,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 0.0009944028599254068,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 0.000994891979079828,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 0.0010031719908407768,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 0.0011271811484876854,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 0.0009756536447015976,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 0.0010919161627396623,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 0.0009385602033407434,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 0.001581584157916069,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 0.0013137774599722633,
+            "finite": true
+          }
+        ],
+        "grad_norm": 18.475910955078227,
+        "clip_factor": 0.05412453017506795,
+        "clipped": true,
+        "step": 17,
+        "item": "s1-17",
+        "distance_after": {
+          "r_in": {
+            "frobenius": 7.490085611278182,
+            "rms_per_element": 0.0025854481255393243
+          },
+          "r_out_sr": {
+            "frobenius": 7.1058510390050715,
+            "rms_per_element": 0.0020028796083874883
+          },
+          "r_out_rs": {
+            "frobenius": 0.004709875750169792,
+            "rms_per_element": 1.3275417745563396e-06
+          }
+        },
+        "secs": 15.0
+      },
+      {
+        "loss": 2.458327054977417,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.03141238091321207,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.008273865622700901,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.002459445756472853,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.0026553440096352527,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.002145046799415082,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 0.0017598782703221675,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 0.002073573000585343,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 0.001980535818776833,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 0.0021705482908929157,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 0.0028910434991039897,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 0.0021129649632423016,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 0.003207309496441233,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 3.8900992808937658,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 0.001979271202165251,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 0.001201273402799546,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 0.001934683640933562,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 0.001218982949473892,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 0.0017274416113497602,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 0.001293308618050439,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 0.0018735240004508083,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 0.0011679694075145473,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 0.0020415034545953176,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 0.0011959293222765525,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 0.0019230114363974692,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 0.0011812302754019845,
+            "finite": true
+          }
+        ],
+        "grad_norm": 22.208582942412132,
+        "clip_factor": 0.04502763650400593,
+        "clipped": true,
+        "step": 18,
+        "item": "s1-18",
+        "distance_after": {
+          "r_in": {
+            "frobenius": 7.677452306067446,
+            "rms_per_element": 0.002650123870914247
+          },
+          "r_out_sr": {
+            "frobenius": 7.336856615229546,
+            "rms_per_element": 0.0020679916344494057
+          },
+          "r_out_rs": {
+            "frobenius": 0.004971497922070735,
+            "rms_per_element": 1.401283499555378e-06
+          }
+        },
+        "secs": 14.2
+      },
+      {
+        "loss": 1.9427334070205688,
+        "clip": 1.0,
+        "hop_grad_norms": [
+          {
+            "hop": "inner-step:r1:s11:receiver",
+            "norm": 0.026673088309644495,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:receiver",
+            "norm": 0.016925691960620153,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:receiver",
+            "norm": 0.11310270363962718,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:receiver",
+            "norm": 0.019983953294546396,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:receiver",
+            "norm": 0.07808974556179248,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:receiver",
+            "norm": 0.02403526613193379,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:receiver",
+            "norm": 0.10928017803515262,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:receiver",
+            "norm": 0.037708449617570874,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:receiver",
+            "norm": 0.1499827797527643,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:receiver",
+            "norm": 0.03384062438512242,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:receiver",
+            "norm": 0.09576680165422498,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:receiver",
+            "norm": 0.015150262680120449,
+            "finite": true
+          },
+          {
+            "hop": "agent-handoff:r1:s-1:sender",
+            "norm": 10.401145792635468,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s11:sender",
+            "norm": 0.008172178590501884,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s10:sender",
+            "norm": 0.01752647816472973,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s9:sender",
+            "norm": 0.004417682356307201,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s8:sender",
+            "norm": 0.010196010297322346,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s7:sender",
+            "norm": 0.0042020475925127,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s6:sender",
+            "norm": 0.0032108546163022132,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s5:sender",
+            "norm": 0.004337326477891104,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s4:sender",
+            "norm": 0.0019469499015733417,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s3:sender",
+            "norm": 0.011439207785170694,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s2:sender",
+            "norm": 0.0019542340097667525,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s1:sender",
+            "norm": 0.005094083484592224,
+            "finite": true
+          },
+          {
+            "hop": "inner-step:r1:s0:sender",
+            "norm": 0.0018823757562460319,
+            "finite": true
+          }
+        ],
+        "grad_norm": 108.86087389173987,
+        "clip_factor": 0.009186036858334258,
+        "clipped": true,
+        "step": 19,
+        "item": "s1-19",
+        "distance_after": {
+          "r_in": {
+            "frobenius": 7.836935161277528,
+            "rms_per_element": 0.0027051745966946966
+          },
+          "r_out_sr": {
+            "frobenius": 7.5905657145654235,
+            "rms_per_element": 0.0021395029536049695
+          },
+          "r_out_rs": {
+            "frobenius": 0.005233120120734712,
+            "rms_per_element": 1.4750252320979375e-06
+          }
+        },
+        "secs": 14.0
+      }
+    ],
+    "evals": [
+      {
+        "step": 0,
+        "held_out_loss_mean": 8.192502319812775,
+        "held_out_losses": [
+          10.588109970092773,
+          3.9511940479278564,
+          8.264652252197266,
+          9.966053009033203
+        ],
+        "distance": {
+          "r_in": {
+            "frobenius": 1.3105208459362128e-05,
+            "rms_per_element": 4.523691504278789e-09
+          },
+          "r_out_sr": {
+            "frobenius": 2.640070979084002e-05,
+            "rms_per_element": 7.441394844442594e-09
+          },
+          "r_out_rs": {
+            "frobenius": 2.5986368190466988e-05,
+            "rms_per_element": 7.324607096185775e-09
+          }
+        }
+      },
+      {
+        "step": 5,
+        "held_out_loss_mean": 3.430108368396759,
+        "held_out_losses": [
+          2.4007046222686768,
+          3.2828705310821533,
+          3.6167099475860596,
+          4.4201483726501465
+        ],
+        "distance": {
+          "r_in": {
+            "frobenius": 3.4816703575190924,
+            "rms_per_element": 0.0012018124447121547
+          },
+          "r_out_sr": {
+            "frobenius": 3.5694773438800693,
+            "rms_per_element": 0.001006105158328724
+          },
+          "r_out_rs": {
+            "frobenius": 0.001308895665376515,
+            "rms_per_element": 3.6892983307689125e-07
+          }
+        }
+      },
+      {
+        "step": 10,
+        "held_out_loss_mean": 4.09047394990921,
+        "held_out_losses": [
+          2.1109278202056885,
+          4.35012674331665,
+          5.435258865356445,
+          4.465582370758057
+        ],
+        "distance": {
+          "r_in": {
+            "frobenius": 5.433250104623777,
+            "rms_per_element": 0.0018754640504287504
+          },
+          "r_out_sr": {
+            "frobenius": 5.198289732107308,
+            "rms_per_element": 0.0014652078189899072
+          },
+          "r_out_rs": {
+            "frobenius": 0.0026169140770854224,
+            "rms_per_element": 7.376124004184625e-07
+          }
+        }
+      },
+      {
+        "step": 15,
+        "held_out_loss_mean": 4.610864162445068,
+        "held_out_losses": [
+          4.192544937133789,
+          4.041426181793213,
+          4.929086685180664,
+          5.280398845672607
+        ],
+        "distance": {
+          "r_in": {
+            "frobenius": 6.851044026149007,
+            "rms_per_element": 0.0023648620128884764
+          },
+          "r_out_sr": {
+            "frobenius": 6.426507831206411,
+            "rms_per_element": 0.001811397595813947
+          },
+          "r_out_rs": {
+            "frobenius": 0.003925010369904007,
+            "rms_per_element": 1.1063169195974131e-06
+          }
+        }
+      },
+      {
+        "step": 20,
+        "held_out_loss_mean": 2.598855972290039,
+        "held_out_losses": [
+          2.102544069290161,
+          2.662558078765869,
+          2.7683498859405518,
+          2.861971855163574
+        ],
+        "distance": {
+          "r_in": {
+            "frobenius": 7.836935161277528,
+            "rms_per_element": 0.0027051745966946966
+          },
+          "r_out_sr": {
+            "frobenius": 7.5905657145654235,
+            "rms_per_element": 0.0021395029536049695
+          },
+          "r_out_rs": {
+            "frobenius": 0.005233120120734712,
+            "rms_per_element": 1.4750252320979375e-06
+          }
+        }
+      }
+    ],
+    "params_finite": true,
+    "decode": {
+      "trained": [
+        {
+          "id": "s2-0",
+          "gold": "20",
+          "text": "\n--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------",
+          "correct": false
+        },
+        {
+          "id": "s2-1",
+          "gold": "28",
+          "text": "\n A 20000",
+          "correct": false
+        },
+        {
+          "id": "s2-2",
+          "gold": "24",
+          "text": "\n A 2000????",
+          "correct": false
+        },
+        {
+          "id": "s2-3",
+          "gold": "26",
+          "text": "\n A 20000",
+          "correct": false
+        }
+      ],
+      "start": [
+        {
+          "id": "s2-0",
+          "gold": "20",
+          "text": " \u0436\u0430,,,,,,",
+          "correct": false
+        },
+        {
+          "id": "s2-1",
+          "gold": "28",
+          "text": " A, a, a, and a",
+          "correct": false
+        },
+        {
+          "id": "s2-2",
+          "gold": "24",
+          "text": ",,,,,,\n\n",
+          "correct": false
+        },
+        {
+          "id": "s2-3",
+          "gold": "26",
+          "text": " \ufffd \ufffd \ufffd\n\n\n\n\n",
+          "correct": false
+        }
+      ]
+    },
+    "decode32": {
+      "trained": [
+        {
+          "id": "s3-0",
+          "gold": "13",
+          "text": "\n A 20000",
+          "correct": false
+        },
+        {
+          "id": "s3-1",
+          "gold": "27",
+          "text": "\n--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------",
+          "correct": false
+        },
+        {
+          "id": "s3-2",
+          "gold": "24",
+          "text": "\n--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------",
+          "correct": false
+        },
+        {
+          "id": "s3-3",
+          "gold": "26",
+          "text": "\n A 20000",
+          "correct": false
+        },
+        {
+          "id": "s3-4",
+          "gold": "15",
+          "text": "\n A 2000????",
+          "correct": false
+        },
+        {
+          "id": "s3-5",
+          "gold": "13",
+          "text": "\n--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------",
+          "correct": false
+        },
+        {
+          "id": "s3-6",
+          "gold": "18",
+          "text": "\n A.\n A. 1",
+          "correct": false
+        },
+        {
+          "id": "s3-7",
+          "gold": "9",
+          "text": "\n--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------",
+          "correct": false
+        },
+        {
+          "id": "s3-8",
+          "gold": "48",
+          "text": "\n A 20000",
+          "correct": false
+        },
+        {
+          "id": "s3-9",
+          "gold": "21",
+          "text": "\n A 20000",
+          "correct": false
+        },
+        {
+          "id": "s3-10",
+          "gold": "32",
+          "text": "\n--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------",
+          "correct": false
+        },
+        {
+          "id": "s3-11",
+          "gold": "26",
+          "text": "\n A 20000",
+          "correct": false
+        },
+        {
+          "id": "s3-12",
+          "gold": "28",
+          "text": "\n A 20000",
+          "correct": false
+        },
+        {
+          "id": "s3-13",
+          "gold": "21",
+          "text": "\n A 101.\n",
+          "correct": false
+        },
+        {
+          "id": "s3-14",
+          "gold": "24",
+          "text": "\n A 20000",
+          "correct": false
+        },
+        {
+          "id": "s3-15",
+          "gold": "64",
+          "text": "\n A 2000????",
+          "correct": false
+        },
+        {
+          "id": "s3-16",
+          "gold": "34",
+          "text": "\n--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------",
+          "correct": false
+        },
+        {
+          "id": "s3-17",
+          "gold": "10",
+          "text": "\n A 20000",
+          "correct": false
+        },
+        {
+          "id": "s3-18",
+          "gold": "24",
+          "text": "\n--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------",
+          "correct": false
+        },
+        {
+          "id": "s3-19",
+          "gold": "20",
+          "text": "\n A 20000",
+          "correct": false
+        },
+        {
+          "id": "s3-20",
+          "gold": "49",
+          "text": "\n A 2000????",
+          "correct": false
+        },
+        {
+          "id": "s3-21",
+          "gold": "22",
+          "text": "\n A 20000",
+          "correct": false
+        },
+        {
+          "id": "s3-22",
+          "gold": "28",
+          "text": "\n--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------",
+          "correct": false
+        },
+        {
+          "id": "s3-23",
+          "gold": "48",
+          "text": "\n A 20000",
+          "correct": false
+        },
+        {
+          "id": "s3-24",
+          "gold": "16",
+          "text": "\n A 20000",
+          "correct": false
+        },
+        {
+          "id": "s3-25",
+          "gold": "34",
+          "text": "\n--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------",
+          "correct": false
+        },
+        {
+          "id": "s3-26",
+          "gold": "63",
+          "text": "\n A 2000????",
+          "correct": false
+        },
+        {
+          "id": "s3-27",
+          "gold": "18",
+          "text": "\n A 20000",
+          "correct": false
+        },
+        {
+          "id": "s3-28",
+          "gold": "23",
+          "text": "\n--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------",
+          "correct": false
+        },
+        {
+          "id": "s3-29",
+          "gold": "28",
+          "text": "\n A 20000",
+          "correct": false
+        },
+        {
+          "id": "s3-30",
+          "gold": "36",
+          "text": "\n A 20000",
+          "correct": false
+        },
+        {
+          "id": "s3-31",
+          "gold": "26",
+          "text": "\n--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------",
+          "correct": false
+        }
+      ],
+      "start": [
+        {
+          "id": "s3-0",
+          "gold": "13",
+          "text": " \u0437 \u0437 \u0437 \u0437\u0443,,,",
+          "correct": false
+        },
+        {
+          "id": "s3-1",
+          "gold": "27",
+          "text": " a a a a a a a a",
+          "correct": false
+        },
+        {
+          "id": "s3-2",
+          "gold": "24",
+          "text": " A\n\n\n\n\n\n\n",
+          "correct": false
+        },
+        {
+          "id": "s3-3",
+          "gold": "26",
+          "text": ",,,,,,,,",
+          "correct": false
+        },
+        {
+          "id": "s3-4",
+          "gold": "15",
+          "text": " A, and B:, which are",
+          "correct": false
+        },
+        {
+          "id": "s3-5",
+          "gold": "13",
+          "text": "\n\n\n\n\n\n\n\n",
+          "correct": false
+        },
+        {
+          "id": "s3-6",
+          "gold": "18",
+          "text": " ! ! ! ! ! ! ! !",
+          "correct": false
+        },
+        {
+          "id": "s3-7",
+          "gold": "9",
+          "text": ":\n\n\n\n\n\n\n",
+          "correct": false
+        },
+        {
+          "id": "s3-8",
+          "gold": "48",
+          "text": ",,,,,,,,",
+          "correct": false
+        },
+        {
+          "id": "s3-9",
+          "gold": "21",
+          "text": "0. To determine the final answer:",
+          "correct": false
+        },
+        {
+          "id": "s3-10",
+          "gold": "32",
+          "text": " ! ! ! ! ! ! ! !",
+          "correct": false
+        },
+        {
+          "id": "s3-11",
+          "gold": "26",
+          "text": ":\n\n\n\n\n\n\n",
+          "correct": false
+        },
+        {
+          "id": "s3-12",
+          "gold": "28",
+          "text": " \u0432\u044b\u0434\u0430,,,,,,",
+          "correct": false
+        },
+        {
+          "id": "s3-13",
+          "gold": "21",
+          "text": " \u0437,,,,,,,",
+          "correct": false
+        },
+        {
+          "id": "s3-14",
+          "gold": "24",
+          "text": "\n\n\n\n\n\n\n\n",
+          "correct": false
+        },
+        {
+          "id": "s3-15",
+          "gold": "64",
+          "text": "\n\n\n\n\n\n\n\n",
+          "correct": false
+        },
+        {
+          "id": "s3-16",
+          "gold": "34",
+          "text": " \ub354 \ub354\n \uadf8\n \uadf8\n \uadf8",
+          "correct": false
+        },
+        {
+          "id": "s3-17",
+          "gold": "10",
+          "text": " A- A,,,,,",
+          "correct": false
+        },
+        {
+          "id": "s3-18",
+          "gold": "24",
+          "text": " \uc758 \ub530\ub77c,,, A A A",
+          "correct": false
+        },
+        {
+          "id": "s3-19",
+          "gold": "20",
+          "text": "the --: a no direct object",
+          "correct": false
+        },
+        {
+          "id": "s3-20",
+          "gold": "49",
+          "text": ",,,,,,,,",
+          "correct": false
+        },
+        {
+          "id": "s3-21",
+          "gold": "22",
+          "text": "Answer: Mia's' ANSW",
+          "correct": false
+        },
+        {
+          "id": "s3-22",
+          "gold": "28",
+          "text": " ?\n\n\n\n\n\n\n",
+          "correct": false
+        },
+        {
+          "id": "s3-23",
+          "gold": "48",
+          "text": ",,,,,,,,",
+          "correct": false
+        },
+        {
+          "id": "s3-24",
+          "gold": "16",
+          "text": " s s s s s s s s",
+          "correct": false
+        },
+        {
+          "id": "s3-25",
+          "gold": "34",
+          "text": " \u0442,,,,,,,",
+          "correct": false
+        },
+        {
+          "id": "s3-26",
+          "gold": "63",
+          "text": " ! ! !\n ! ! ! !",
+          "correct": false
+        },
+        {
+          "id": "s3-27",
+          "gold": "18",
+          "text": "\n\n\n\n\n\n\n\n",
+          "correct": false
+        },
+        {
+          "id": "s3-28",
+          "gold": "23",
+          "text": " \u0437,,,,,,,",
+          "correct": false
+        },
+        {
+          "id": "s3-29",
+          "gold": "28",
+          "text": " \u0442 \u0442,,,,,,",
+          "correct": false
+        },
+        {
+          "id": "s3-30",
+          "gold": "36",
+          "text": ",,,,,,,,",
+          "correct": false
+        },
+        {
+          "id": "s3-31",
+          "gold": "26",
+          "text": "\n\n\n\n\n\n\n\n",
+          "correct": false
+        }
+      ]
+    }
+  },
+  "notes": null
+}
