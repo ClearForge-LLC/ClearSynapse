@@ -15,6 +15,11 @@ agents without decoding to text -- was introduced by **RecursiveMAS** as the
 - Related work we build on conceptually: LatentMAS (training-free latent working
   memory); vec2vec (unsupervised embedding translation), arXiv:2505.12540 -- which
   we treat as a **security** consideration (latent stores are translatable), not a feature.
+- Related work we cite as an example, not a basis: **Nemotron-Labs Dory** (NVIDIA), a looped
+  4B language model, and its training recipe, "One Model to Loop Them All: Elastic Latent
+  Recurrence for Language Models," arXiv:2610.12582; predecessor "Dory1.0-4B: A Looped
+  Normalized-GPT," arXiv:2611.03998. Weights are under OpenMDW-1.1. We use none of its code
+  or weights. See `docs/theory-map.md` §3.1.
 
 **This repository is NOT a fork of the RecursiveMAS code.** The harness here is
 written from scratch from the paper's ideas. We rename concepts for a different

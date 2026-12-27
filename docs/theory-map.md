@@ -65,6 +65,47 @@ A and B are two different meanings of "recursive hidden states". A recurses alon
 - **[hypothesis]** Lever B is the closer fit to Scotty's goal than lever A: it keeps one model, needs only small adapters (north-star invariant 7: one loop at identity means "off is unchanged"), and its savings show up directly as latency. It is also untested here. Phase 3 is where it gets its first honest run.
 - **[hypothesis]** The retrofit paper's retention failure is a warning for us: adapters taught a second job may erase the first. Any multi-skill tuning needs a retention check on the sealed set.
 
+### 3.1 A worked example at product scale: NVIDIA's Dory
+
+Nemotron-Labs Dory is NVIDIA's family of small open-weight models built around lever B. It is a clear public example of a model that does more of its thinking in hidden states and writes less. It is an example of **one** lever, not of the whole ClearSynapse idea; both halves are set out below.
+
+**How NVIDIA built Dory2.0-4B** (released 2026-12-22):
+
+- **[cited]** **Shape.** About 4B parameters in 52 layers: 14 input, 24 shared, 14 output. The layers are 23 Gated DeltaProduct (a recurrent, linear-attention type), 6 attention and 23 MLP. Context up to 256K tokens; 8.2 GB of BF16 weights; OpenMDW-1.1 license. (model card, `config.json`)
+- **[cited]** **What loops.** Only the 24 shared layers, on the hidden state the input block produces. Each pass adds the input block's output back in, runs the shared layers, then moves the state toward the result by a learned step, set per token and channel. One loop runs 52 layers and four loops run 124, on the same weights. (ELR paper, arXiv:2610.12582; model card)
+- **[cited]** **Who sets the loop count.** The caller, from 1 to 4 per request. Each pass is told its position and the loop budget. There is no learned halting; the paper leaves adaptive depth as future work.
+- **[cited]** **Training.** 7T tokens of pretraining, the first half at one loop and the second half at a mix of one to four, then 50B tokens to extend the context, supervised fine-tuning and 200 steps of reinforcement learning. The per-loop conditioning starts at zero, so adding it leaves the one-loop model's output unchanged at the moment of the switch. The data is NVIDIA's Nemotron 3 Ultra pretraining and Nemotron 3.5 Super post-training sets, which include synthetic data written by other models. (ELR paper; model card; blog)
+- **[cited]** **"Teaches itself".** In a last stage, depth distillation, the model at loop k+1 scores its own answers from loop k, and the four-loop teacher is a frozen copy of itself. That stage has no larger teacher, verifier or reference answers. **(blog, summary page; the model card does not list this stage)**
+
+**What NVIDIA claims.** Its own harness, public benchmarks, one run per setting:
+
+- **[cited]** The 13-benchmark average is 43.3, 55.0, 57.8 and 58.6 at one to four loops **(blog, summary page)**. Output tokens fall 34%, 42% and 44% at two, three and four loops against one (model card).
+- **[cited]** The controlled comparison is in the paper. A 4B base model trained with the core of this recipe (no per-loop conditioning) sits 0.52 points below a non-looped twin trained on the same data at one loop, and gains 7.25 points by four loops, on a ten-task average.
+- **[cited]** Loops are not free. In that 4B model, four loops take 2.06× the decode time per token. In the paper's post-trained Koi-4B, shorter answers bring that to about 1.4× per answer at four loops and 1.06× at two.
+- **[cited]** Its predecessor Dory1.0-4B (arXiv:2611.03998, a different 72-layer design) was trained as an ordinary model for about 4.5T tokens before loops were added for about 1.5T more. Its base model was trained at up to four loops and levels off there: six and eight loops bring no consistent gain.
+
+**Where it matches ClearSynapse.** **[hypothesis, our reading]** Dory spends compute on refining a hidden state instead of on written steps, and its scores rise while its output shrinks. That is the trade §1 describes. Its zero start at the switch follows the same instinct as north-star invariant 7, but it is weaker: training then continues, so one loop ends up *similar* to the plain model, not identical to it.
+
+**Where it does not.**
+
+- **It still reasons in words.** The loops run inside each token, and in thinking mode the model still writes a reasoning trace, only a shorter one. There is no chain of latent thoughts (lever A).
+- **Nothing passes between models.** Looping inside one model is not a latent hand-off (lever C), so Dory is no evidence for or against ClearAxon.
+- **It is not a retrofit.** NVIDIA trained the whole model on trillions of tokens. We plan small adapters on a frozen base (lever D), and the paper itself separates its method from retrofits.
+- **Fewer tokens is not the same as faster.** The timings above qualify the latency hypothesis in §3: a loop pays for itself only if the answer shortens enough.
+
+**How it connects to the programs already mapped here:**
+
+| Program | Lever | What Dory shares with it | Where they part |
+|---|---|---|---|
+| Geiping et al. (§3) | B | The same family: a shared block run repeatedly, with the input fed back in | That model trails its fixed-depth baseline at one loop, as the ELR paper reports; Dory's recipe was designed to close that gap |
+| Shapiro's retrofit (§3) | B | The same three-part split, and a start that leaves one loop unchanged | The retrofit adds loops to an existing 0.5B model with small modules, which is closer to our budget; Dory is evidence of scale, not of that method |
+| Coconut (§2) | A | Hidden-state work in place of some written steps | Coconut adds latent steps along the sequence; Dory adds passes in depth |
+| RecursiveMAS (§2, §4) | A, C | Reported gains that grow with repeated passes | Its rounds run through trained links and across agents; Dory's stay inside one model |
+| LatentMAS (§4) | C | Hidden state kept in KV caches | LatentMAS shares those caches between agents, with no training; Dory's never leave the model |
+| Recurva (§6) | E | **[hypothesis]** A system improving itself: depth distillation is a small inner loop | Dory's distillation used only math and code prompts, and NVIDIA reports instruction following (IFBench) fell at every loop count afterwards **(blog, summary page)**. We read that as a mild case of Recurva's warning about inner loops |
+
+This entry changes no ruling, phase or model choice. NVIDIA's numbers are not ClearSynapse results: they were not scored on a sealed set (north-star invariant 2).
+
 ## 4. Lever C: latent passing between agents
 
 - **[cited]** RecursiveMAS's outer link transfers latent state between agents and is co-trained with the inner link in an inner–outer loop; it reports +8.3% accuracy, up to 2.4× speed-up and up to 75.6% fewer tokens across nine benchmarks. Only the last agent emits text.
@@ -88,9 +129,9 @@ A and B are two different meanings of "recursive hidden states". A recurses alon
 
 **[hypothesis]** Internal recursive passes compound: accuracy on hard items keeps rising with the number of latent rounds (lever A) or loops (lever B), past the depth the model was trained on, while tokens stay flat, until a light-to-mid model matches or beats its own written chain of thought at a fraction of the cost.
 
-What supports it: RecursiveMAS's gains growing over three rounds [cited]; recurrent-depth models improving with test-time iterations [cited (abstract)]; the retrofit paper extrapolating to about 1.5× trained depth [cited (summary)].
+What supports it: RecursiveMAS's gains growing over three rounds [cited]; recurrent-depth models improving with test-time iterations [cited (abstract)]; the retrofit paper extrapolating to about 1.5× trained depth [cited (summary)]; Dory2.0's average rising with every loop from one to four while its output shrinks, *within* its trained range [cited (summary), §3.1].
 
-What cuts against it: our every single-round variant collapsed [measured]; the retrofit paper's extrapolation is bounded and its learned halting failed [cited (summary)]; Coconut did not beat written reasoning on arithmetic at small scale [cited (abstract)]; Recurva's inner loops overfit [cited (abstract)].
+What cuts against it: our every single-round variant collapsed [measured]; the retrofit paper's extrapolation is bounded and its learned halting failed [cited (summary)]; Coconut did not beat written reasoning on arithmetic at small scale [cited (abstract)]; Recurva's inner loops overfit [cited (abstract)]; Dory's gains shrink after the second loop, and Dory1.0's base model shows no consistent gain past the depth it was trained on [cited, §3.1].
 
 **What would falsify it here:** on the sealed set, accuracy at round (or loop) 3 is not higher than at round 1, with a confidence interval that excludes zero, for any configuration in a pre-registered matrix. Phase 1 (lever A) and Phase 3 (lever B) each carry this test with the stopping rule fixed before the first run (`roadmap.md`).
 
@@ -108,7 +149,7 @@ What cuts against it: our every single-round variant collapsed [measured]; the r
 |---|---|---|
 | Does sequence + recursion + scale clear the masked-receiver floor on a 2B model? | It decides whether lever A is alive at our scale | Phase 1 matrix, sealed set |
 | Does a LatentMAS-style training-free KV working memory beat our Rung 1 arrangement? | If yes, lever C may not need training at all for same-model agents | Phase 1 reference arm |
-| Does a retrofitted looped block help on tasks Scotty cares about, not only synthetic depth tasks? | Lever B's published evidence is synthetic | Phase 3, on the own-task baseline |
+| Does a retrofitted looped block help on tasks Scotty cares about, not only synthetic depth tasks? | The retrofit evidence is synthetic; Dory's covers public benchmarks, but for a model trained with loops (§3.1) | Phase 3, on the own-task baseline |
 | Do levers A and B combine, or compete for the same capacity? | Decides the end-state architecture | After Phases 1 and 3 |
 | Can drift be labelled cheaply enough to train the probe? | The long-form claim rests on it | Phase 4 spike |
 
@@ -118,7 +159,10 @@ What cuts against it: our every single-round variant collapsed [measured]; the r
 |---|---|---|
 | 2026-12-21 | Created. | Revival of ClearSynapse; the threads it draws on were scattered across the README, `CLAUDE.md`, the 2026-06 docs and the main chat. |
 | 2026-12-22 | §2: the Rung 1.5R spike's measured lessons (options A and B, the plain baseline, the position gap) and the pointer to where to pick up. | The round was parked (ClearSynapse not a priority now); the architect asked that the research be durable in the repo, outside FEEDBACK. |
+| 2026-12-27 | §3.1 added: NVIDIA's Dory as a worked example of lever B, with its links to the mapped programs. §7 and §9 updated to match. | The project owner asked for it as another example of the idea behind ClearSynapse. |
 
 ## 11. Provenance
 
 Written 2026-12-21 by Claude (Opus 5.5) in the revival thread. Sources read that day: this repo's README, `CLAUDE.md`, `CREDITS.md`, all of `docs/`, the Rung 1.5 scripts' headers; the arXiv abstract page for LatentMAS (2511.20639); summary pages for Recurva (2612.29132) and the recurrent-depth retrofit paper (2608.11233); search results confirming Coconut (2412.06769) and Geiping et al. (2502.05171). Statements tagged **(abstract)** or **(summary)** were not checked against the full paper; check them before any of them carries a ruling.
+
+§3.1 was added 2026-12-27 by Claude. Read that day: the Dory2.0-4B model card and `config.json` (Hugging Face, `nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16`); the main text of the ELR paper (arXiv:2610.12582); the Dory1.0 paper (arXiv:2611.03998) through its quantization section. NVIDIA's Dory2.0 blog post (research.nvidia.com/labs/nemotron/dory2.0/) was read only through a summary tool, so claims resting on it are tagged **(blog, summary page)**. No Dory code or weights are used in this repo.
